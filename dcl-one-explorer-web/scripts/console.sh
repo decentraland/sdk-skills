@@ -4,7 +4,7 @@
 #
 #   DCL_AUTOMATION_TOKEN=<token> console.sh '/world_state'
 #   console.sh --image frame.jpg '/screenshot --max-width 640 --jpg'   # the frame to disk
-#   console.sh --port 15703 --timeout 120 '/walk 0 1 --seconds 5'
+#   console.sh --port 15703 --timeout 120 '/teleport 10 20 --wait'
 #
 # Prints the command's output on stdout and exits 0 when the command answered ok, 1 when it
 # failed (its output, a refusal or an error text, still goes to stdout), 2 on a transport or

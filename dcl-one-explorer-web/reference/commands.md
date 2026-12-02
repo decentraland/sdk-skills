@@ -2,87 +2,81 @@
 
 The shared scene test scripts (the `sdk7-test-scenes` repository's `MCP_SHOWCASE.md` and the
 scene READMEs) are written against the Unity Explorer's MCP tools. Each row gives the console
-line that does the same on the dcl-one Explorer and the reply fields the script reads. The
-console keeps a small set of commands, so several tools map to one command with a flag: take the
-line from the row, never from the tool's name. An argument `camelCase` is `--kebab-case` unless
-the row says otherwise.
+line that does the same on the dcl-one Explorer and the reply fields the script reads. Take the
+line from the row, never from the tool's name: several tools map to one command with a flag, and
+some have no line at all (the last table). An argument `camelCase` is `--kebab-case` unless the
+row says otherwise. *Preview* marks a command that exists only while the client runs a scene in
+preview.
 
 ## Seeing and state
 
 | Unity tool | Console line | Reply fields the scripts read |
 | --- | --- | --- |
-| `screenshot {maxWidth, jpg, worldOnly}` | `/screenshot --max-width N --jpg --world-only` | JSON `image` (base64), `caption` (frame size, `screen`, parcel, a camera-transition wait) |
-| `capture_sequence {count, intervalSec, maxWidth}` | `/screenshot --count N --interval-seconds S --max-width N [--jpg] [--dir path]` | `directory`, `frames[]` with `path`, `tick`, `late` (a frame the encoder fell behind on comes late, never dropped); never inline images. Natively files; on the web memory, read one with `/screenshot --frame <path>`. A reused `--dir` keeps an earlier sequence's frames: `staleFrames` and a `warning`, so read only the listed paths. A `--dir` that cannot be made is refused |
-| `get_player_state` | `/player_state` | `position`, `rotation`, `parcel`, `velocity`, `grounded`, `camera.mode`, camera pose, `cameraRotationEuler`, `modeChangeAllowed`, `heldBy`, `pointerLocked`; `gestures` (what is running or held); `reticle` (next row) |
+| `screenshot {maxWidth, jpg, worldOnly}` | `/screenshot --max-width N --jpg --world-only` | JSON `image` (base64), `width`, `height`, `screen`, `parcel`, `blendWaitMs`, `caption` (the sizes, the parcel, any wait for a camera blend) |
+| `capture_sequence {count, intervalSec, maxWidth}` | `/screenshot --count N --interval-seconds S --max-width N [--jpg] [--dir path]` | `directory`, `frames[]` with `path`, `tick`, `late`, `atSeconds`; never inline images. Native: files. Web: memory, read one with `/screenshot --frame <path>`. A reused `--dir` reports `staleFrames` and a `warning`: read only the listed paths |
+| `get_player_state` | `/world_state`; `/camera_state`; `/movement_state` | `/world_state`: `inWorld`, position, `arrivals`, `keyboardClaimed`. `/camera_state`: `level` and `levelInEffect` (`first_person`, `third_person`, `drone`), `blending`, `fov`, `override` (a scene's hold). `/movement_state`: velocities, grounded, height over the ground |
 | `get_scene_state` | `/scene_loading_state` | `isReady`, `state` (`loading`, `starting`, `running`, `blocked`, `broken`, `failed`, `refused`, `none`), `blockedBy`, `sceneHash`, `playerParcel`, `outOfWorld`, `stage`; `unavailable` says why a field is null. Title, SDK version and tick: `/current_scene_state` |
-| `get_scene_logs {limit, sinceSeq, severity, includeClient}` | `/scene_logs [count] [--since seq] [--severity level] [--client]` | header `latestSeq=N dropped=N source=scene`, then lines; `[client:<target>]` lines with `--client` |
-| `get_reticle` | `/player_state`, its `reticle` section | `available`, `kind`, `crdtEntityId`, `hasPointerEvents`, `withinRange`, `hoverText`, `cursorLocked`, `rayFromScreenCenter`, `cursor`, `ray`, `screen`, both distances. A pure read: no hover, no press |
-| `get_audio_state {onlyPlaying}` | `/media_state --audio [--only-playing]` | per emitter `crdtEntityId`, `requested`, `playing`, `state`, `volume.authored`, `volume.live`, `loop`, `spatial`, `currentTime`, `duration`, distance; a `summary`. Nearest first; the scene under the player only. Without `--audio` the reply is the stream and video list |
-| `get_visible_entities {limit}` | `/scene_entities --visible [--limit N] [--min-coverage F]` | `crdtEntityId`, `screenRect`, `center` (normalized), `coverage`, distances, `screen`. Frustum and bounds only, no occlusion |
-| `list_scene_entities` | `/scene_entities --labels [--name text]` | `crdtEntityId` with `gltf <src>`, `mesh Box`, `text "<excerpt>"`, `hidden`, `parent <id>` |
-| `get_entity_details` (a board's text) | `/inspect_component <crdtId> TextShape` (components: `/entity_components <crdtId>`) | the component's fields (`text`) |
-| `get_performance_stats` | `/performance_state` | frame-rate target and override |
+| `get_scene_logs {limit, sinceSeq, severity, includeClient}` | `/scene_logs [count] [--since seq] [--severity level] [--client]` | header `latestSeq=N dropped=N source=scene` (`scene+client` with `--client`), then lines `<seq> [<time>] [scene] <level> <text>` or `[client:<target>]`. A scene line's time is the scene's clock, a client line's the engine's: order by `seq`. Scene lines are `info` or `error`, so `--severity error` reads every failure |
+| `get_reticle` | `/debug_pointer` (*preview*) | `kind` (`scene_entity`, `ui`, `avatar`, `nothing`), `container`, `scene`, `mesh`, `inPlayerScene`, `hitPoint`, `playerDistance`, `cameraDistance`, `entries` (each with its `hoverText` and `enabled`), `rayFromScreenCenter`, `aimedByCommand`, `ray`. A pure read: no hover, no press. Screen-space UI has null distances and `inPlayerScene` |
+| `get_audio_state` | `/media_state` | video players and audio streams only; scene `AudioSource` clips have no reading |
+| `list_scene_entities` | `/scene_entities [Component]` | the live ids, filtered to those with the component (PascalCase) |
+| `get_visible_entities` | `/entity_screen_position <id> [--bounds]` per id | `x`, `y` (pixels), `normalized`, `screen`; `null` behind the camera. Frustum only, no occlusion |
+| `get_entity_details` (a board's text) | `/inspect_component <id> TextShape` (components: `/entity_components <id>`) | the component's fields (`text`) |
+| `get_performance_stats` | `/performance_state` | frame-rate target and override, the latest snapshot |
 | `get_scene_content_stats` | `/current_scene_content` | counts |
 
 ## Controlling the player and the camera
 
 | Unity tool | Console line | Reply fields the scripts read |
 | --- | --- | --- |
-| `teleport {parcel, waitForReady}` | `/teleport x y [realm] --wait [--timeout-seconds S]` | `arrived`, `sceneReady`, `sceneHash`, `settled`, `sceneState`, `ticksWaited`, `renderedFrames`, `settleMs`; `settled:false` with a `warning` naming what it waited for. A parcel whose scene refuses the player (a scene or world ban) settles on landing with `sceneState:"refused"` and a `warning` |
-| `move_to {x, y, z, lookAt}` | `/move_player_to x y z --look-at x y z [--timeout-seconds S]` (preview builds only) | the settled pose; `aimErrorDegrees`. Without a flag it replies a sentence and does not wait |
-| `walk {directionX, directionY, seconds, kind, jump, ignoreInputModifiers}` | `/walk dx dy [--seconds S] [--kind walk\|jog\|run] [--jump] [--ignore-input-modifiers]` | `startPosition`, `endPosition`, `distance`, `parcel`, `seconds`, `modifierActive`, `modifier` |
-| `look_at {x, y, z}` | `/camera_look --at x y z [--timeout-seconds S]` | `target`, `aimErrorDegrees`, `settled`, `warning` (pitch clamp or third-person orbit) |
-| `camera_look {deltaX, deltaY, seconds}` | `/camera_look --dx D --dy D [--seconds S]` (degrees per second) | `turned`, `cameraRotationEuler`, the rate |
-| `set_camera_mode {mode}` | `/camera_mode first_person\|third_person\|free` | mode before and after, once the transition has landed; refused naming the `CameraModeArea` or `VirtualCamera` holding the view; `drone` is not a mode here |
-| `set_camera_pose {x, y, z, lookAt*, fov, timeoutSec}` | `/camera_mode free [--position x y z] [--look-at x y z] [--fov F] [--timeout-seconds S]` (`--fov` 10 to 120) | `position`, `rotationEuler`, `fov`, `mode` (`free`), `settled`, `opened`, `lookAt`, `aimErrorDegrees`; opens the free camera when needed. A `--position` more than 50 m from the player is refused (`cause.limit` `reach`); if the player moves off while the camera opens, it lands at the nearest point in reach with `settled:false` and a `warning` |
+| `teleport {parcel, waitForReady}` | `/teleport x y [realm] --wait [--timeout-seconds S]` | `arrived`, `sceneReady`, `sceneHash`, `settled`, `sceneState`, `ticksWaited`, `renderedFrames`, `settleMs`; `settled:false` with a `warning` naming what it waited for. A parcel whose scene refuses the player settles on landing with `sceneState:"refused"` |
+| `move_to {x, y, z, lookAt}` | `/move_player_to x y z [duration] --camera-target x y z [--avatar-target x y z] --wait [--timeout-seconds S]` (*preview*) | `position`, `parcel`, `settled`, `settleMs`, `warning` (the move, the landing or the stillness). Settled means landed and still for 0.25 s, not the scene ready. The camera target is aimed from the feet |
+| `set_camera_mode {mode}` | `/camera_mode first_person\|third_person\|drone` | `before`, `after`, `changed`, at once; the camera then blends (`/camera_state` `blending`). Refused with `cause.holder` `photo_mode`, or `scene` with the scene's `scene`, `sceneHash` and the `mode` it holds |
+| `set_camera_pose {x, y, z, lookAt*, fov, timeoutSec}` | `/photo_mode --position x y z [--look-at x y z] [--fov F] [--timeout-seconds S]` | the photo mode state with `placed` (where it landed), `settled`, `settleMs`, `fov`; opens photo mode first. Refused past 50 m from the player (`cause.limit` `reach`), while a scene holds the camera (`cause.holder` `scene`), out of world, or while another pose lands. `/photo_mode off` hands the camera back |
 | `send_chat` | `/chat nearby "<text>"` | |
-| `reload_scene` | `/reload --current --wait` | `settled`, `sceneState`, `ticksWaited`, `renderedFrames`, `warning` |
-| `trigger_emote` | `/emote <urn> [--loop]` | |
+| `reload_scene` | `/reload --current --wait` | `reloaded`, `settled`, `sceneState`, `ticksWaited`, `renderedFrames`, `hint`, `warning` |
+| `trigger_emote` | `/emote <urn\|slot> [--loop] [--upper-body]` | |
 
-## The world pointer
+## The pointer and input
 
 | Unity tool | Console line | Reply fields the scripts read |
 | --- | --- | --- |
-| `click_entity {entityId \| x,y,z, button, eventType, timeoutSec}` | `/click_entity [<id>] [--at x y z] [--bounds] [--button <action>] [--event click\|down\|up] [--hold S] [--timeout-seconds S]` | `hit` (`entity`, `container`, `scene`, `playerDistance`, `cameraDistance`), `crdtEntityId`, `hitPoint`, `distance`, `hoverText`, `blockedByUi`, `rootBroadcast`, `button`, `entries`, `events[]` (`event`, `button`, `tick`), `diagnosis`, `warning`. A miss: `{"refused", "cause": {"rootBroadcast": false}}` |
-| `click_at {x, y, force}` | `/click_at x y --normalized [--button] [--force]` | `x`, `y`, `normalized`, `button`, `screen`, `hoverEnded` when it ended a parked UI hover; refused with `hit:false` and `blockedByUi` naming the scene UI element |
-| `hover_entity {entityId \| x,y,z, seconds}` | `/hover_entity [<id>] [--at x y z] [--seconds S]`; `/hover_entity --clear` ends any aim | as the click, with `hoverText`; `diagnosis` `out of reach: ...` when the hover entry is past its distance |
-| `press_input {action, holdSeconds, entityId \| x,y,z}` | `/click_entity [<id>] [--at x y z] --button <action> [--hold S]`; no target presses without aiming | the click's reply plus `action`, `entityBound`, `aimed`, `holdSeconds`, `rootEvents[]`, `hint` |
-| `sweep_pointer {entityId, deltaX, deltaY, seconds}` | `/camera_look --entity <id> \| --at x y z --dx D --dy D --seconds S --hold pointer\|primary\|secondary` | `pressed` (its `hit`), `swept` (degrees), `released`, `aimSettled`, `aimErrorDegrees`, `warning`. It holds the pointer until it replies |
+| `click_entity {entityId, button, eventType, timeoutSec}` | `/click_entity <id> [--bounds] [--button <action>] [--event click\|down\|up] [--timeout-frames N]` | `hit` (`entity`, `container`, `scene`, `playerDistance`, `cameraDistance`, or `null`), `entries`, `events[]` (`event`, `button`, `tick`), `diagnosis` |
+| `hover_entity {entityId, seconds}` | `/hover_entity <id> [--bounds] [--frames N]`; `/hover_entity --clear` ends any aim | as the click; `--frames` at most 1800 |
+| `press_input {action, holdSeconds, entityId}` | `/click_entity <id> --button <action> --event down`, then `--event up`; with no entity, `/press_key <code> [--state down\|up]` | the click's reply |
+| `click_at {x, y}` | `/click_at x y --normalized [--button left\|right\|middle]` | `x`, `y`, `normalized`, `button`, `screen`; on the web `input` (`trusted` or `synthetic`) |
 
-Diagnoses are resolved replies with `diagnosis` set, not failures: `blocked by entity <id>`,
-`blocked by an avatar or another scene's entity`, `blocked by the player's own avatar: ...` (aim
-in first person), `out of reach: ...`, `entity not live`, `input held by the HUD`,
+`--button` names: `pointer` (default), `primary`, `secondary`, `forward`, `backward`, `right`,
+`left`, `jump`, `walk`, `action_3` to `action_6`, `modifier`. The scene gets them as
+`IaPointer`, `IaJump`, ... in `events[].button`.
+
+Diagnoses are resolved replies with `diagnosis` set, not failures: `blocked by entity <id>`
+(another collider first), `entity not live`, `input held by the HUD`,
 `timed out waiting for target|hover|tick|release`.
 
-## Scene UI
+## Tools with no console line
 
-| Unity tool | Console line | Reply fields the scripts read |
-| --- | --- | --- |
-| `ui_list {stack: sdk}` | `/ui_list [--kind input\|dropdown\|scroll\|pointerTarget\|text] [--limit N]`; `--at x y [--normalized]` names what sits at a point | per element `crdtId`, `kind`, `screenRect` (logical pixels), `center` (normalized), `disabled`, `pointerEventTypes`, text, value or options, `coveredBy`; `screen`; with `--at`, `takenBy`. The HUD (`stack: ugui`) is `/hud_list` instead |
-| `ui_click {crdtId, device, force}` | `/ui_click <crdtId> [--device] [--force]` | `delivered` (`enter`, `down`, `up`: `consumed`, `not_declared`, `not_sent`, `not_drained`), `rootEvents[]`; refused with `blockedBy` or the disabled state, and fails before pressing when the element declares no down or up handler (use `--event hover` on a hover-only element) |
-| `ui_set_text {crdtId, text, submit, optionIndex}` | `/ui_write <crdtId> --text "<text>" [--submit]`; `--option-index N` or `--text <option>` for a dropdown | `delivered`; a disabled element is refused |
-| `ui_scroll {crdtId, dx, dy}` | `/ui_write <crdtId> [--scroll-dx px] [--scroll-dy px]` | `before`, `after`, `max`, `clamped`, `info`, `delivered` |
-| `ui_drag {fromX, fromY, toX, toY, durationFrames, path}` | `/click_at x y --normalized --drag-to x y [--duration-frames N] [--path auto\|sdk\|device]` | `pointerOver` {start, end}, `delivered` {down, up}, `entered`, `left` |
-| `ui_hover {crdtId, leave, force}` | `/ui_click <crdtId> --event hover [--force]`; `/ui_click --event leave` | `hovering`, `delivered.enter`, `left`; the next gesture's reply carries `hoverEnded` |
+Run the step another way, or report it as not runnable on this client.
+
+| Unity tool | What to do instead |
+| --- | --- |
+| `walk` | `/press_key KeyW --state down`, wait, `/press_key KeyW --state up`; or `/click_entity <id> --button forward --event down` and `up`, which also moves the avatar. Read the result from `/world_state` |
+| `look_at`, `camera_look` | `/move_player_to` with `--camera-target` (*preview*); a photo mode pose for a view only |
+| `sweep_pointer` | none: report it |
+| `ui_list`, `ui_click`, `ui_set_text`, `ui_scroll`, `ui_drag`, `ui_hover` | scene UI has no id-level command. Find the element in a `/screenshot` and press it with `/click_at`; type with `/press_key`. Verify through the scene's log or a board, and say the step ran by position |
+| `get_audio_state` for `AudioSource` | none: verify through the scene's own log |
 
 ## Differences by design
 
-Where a script expects Unity's behaviour, the dcl-one client answers differently on purpose; report
+Where a script expects Unity's behaviour, the dcl-one client answers differently on purpose. Report
 the difference as a finding and keep the dcl-one behaviour:
 
-- A world aim that reaches nothing is refused without a press; Unity posts a `PET_DOWN` to the
-  scene root on a miss.
-- The skill's wire and gotchas name more: the root fallback for a press with no entry, world aims
-  through scene UI, and the parked hover that `/click_entity` or a canvas `/click_at` ends.
-- `camera_look` is in degrees per second, so a turn is the same at any frame rate.
-- The free camera is photo mode's: a `/camera_mode free` pose lands the same frame (no blend),
-  through walls, and `/camera_look` turns it while it holds the view; its pitch clamp is
-  straight up or down. The movement keys fly it from there, within 50 m of the player.
+- The world pointer commands aim at an entity by id, never at a world point. A ray that reaches
+  another collider first is the diagnosis `blocked by entity <id>`, with no press on the target.
+- `/camera_mode` has no free mode. The free view is photo mode's camera: a pose lands without a
+  blend, goes through walls, stays within 50 m of the player and is not what a player sees.
+- `drone` is a zoom level here: scenes see it as third person.
 - `warning` is absent rather than `null` when there is none.
-- A held pointer only paints a stroke through `/camera_look --hold`: a separate press, turn and
-  release leaves the ray on its first aim.
 - A capture sequence on the web stays in the engine's memory (`/screenshot --frame` reads a frame).
-- Every pointer reply lists `rootEvents`: what the scene root got. `rootBroadcast` is true for
-  either half of a click, so an element with a down handler only shows a lone up there.
 - Commands run one at a time on one transport, so a second capture overlapping a running one
   needs a second transport to provoke.
