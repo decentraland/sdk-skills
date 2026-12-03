@@ -31,7 +31,7 @@
 
 [Your answer — or delete this block]
 
-*What happens next: the Creator Success team reviews your GDD, may invite you to a short call, and responds with a decision or targeted questions. You get feedback either way.*
+*What happens next: the Creator Success team reviews applications monthly, so a decision can take up to a month. You can apply once a month; if this one is not selected, keep developing and apply again the following month. You can join the Creator Fund with a published scene while you wait.*
 
 ---
 

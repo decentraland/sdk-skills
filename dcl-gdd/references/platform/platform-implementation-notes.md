@@ -187,6 +187,9 @@ Gatekeeper documents scene Signed Fetch for
 [bans](https://docs.decentraland.org/apis/apis/comms-gatekeeper/scene-bans.md) and
 [stream access](https://docs.decentraland.org/apis/apis/comms-gatekeeper/scene-stream-access.md).
 These can support event operations after ownership/admin and current place metadata checks.
+In scene code, `@dcl/sdk/cast` (SDK 7.35.1+) follows the place's live stream and drives DCL Cast
+presentations and the stream key from a scene-made screen or admin panel; implementation:
+audio-video (`{baseDir}/../audio-video/SKILL.md` → Live stream and DCL Cast).
 Private/community voice uses a separate service authorization route; select the specific
 endpoint and operator role rather than treating all social APIs as one scene interface.
 

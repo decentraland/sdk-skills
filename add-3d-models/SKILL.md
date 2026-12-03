@@ -136,6 +136,8 @@ Check whether the GLB contains `_collider` meshes (mesh or node name includes `_
 
 **Model has NO `_collider` meshes**: `visibleMeshesCollisionMask: 3, invisibleMeshesCollisionMask: 0`
 
+**Visible-mesh colliders cost the model's whole visible geometry.** Any visible layer other than none duplicates every visible triangle into the collider. Keep a non-zero `visibleMeshesCollisionMask` to models under **10,000 visible triangles**; above that the Creator Hub's GLTF panel warns (`VISIBLE_COLLIDER_TRIANGLE_LIMIT`, counting only nodes and meshes whose name does not contain `collider`). For a heavier model set the visible mask to `0` and collide on a simple `_collider` mesh (`{baseDir}/references/blender-authoring.md` → *RULE: No materials on collider meshes*) or an invisible primitive entity.
+
 Choose the mask based on role:
 
 | Role                    | visibleMeshesCollisionMask | Why                    |

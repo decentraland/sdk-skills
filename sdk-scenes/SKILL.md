@@ -204,7 +204,7 @@ Every skill named below ships in the same `decentraland/sdk-skills` package. If 
 
 ### Audio & Video
 
-**Skill: `audio-video`** — `AudioSource`, `AudioStream`, `VideoPlayer`, media permissions.
+**Skill: `audio-video`** — `AudioSource`, `AudioStream`, `VideoPlayer`, live streams and DCL Cast (`@dcl/sdk/cast`), media permissions.
 
 ### Audio Analysis (Reactive Visualizers)
 

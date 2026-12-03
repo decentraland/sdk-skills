@@ -1,6 +1,6 @@
 ---
 name: audio-video
-description: "Sound and video in Decentraland scenes with AudioSource, AudioStream and VideoPlayer. Use when the user wants sound effects (including UI click sounds), music, ambience, radio, live streams or video screens, needs audio clips sourced or sound designed (real recordings, REAPER), or wants a soundscape with silences and stingers. For emotes see player-avatar; for audio-reactive visuals see audio-analysis."
+description: "Sound and video in Decentraland scenes with AudioSource, AudioStream and VideoPlayer. Use when the user wants sound effects (including UI click sounds), music, ambience, radio, live streams or DCL Cast presentations, or video screens, needs audio clips sourced or sound designed (real recordings, REAPER), or wants a soundscape with silences and stingers. For emotes see player-avatar; for audio-reactive visuals see audio-analysis."
 ---
 
 # Audio and Video in Decentraland
@@ -151,6 +151,20 @@ Share one VideoPlayer across multiple screens by referencing the same `videoPlay
 
 To play video on a non-primitive shape (curved screens), use `GltfNodeModifiers` to swap the material of a GLTF model.
 
+**Restarting a playing video from 0 takes two updates.** Writing `position: 0` again does not seek: the Unity Explorer applies `position` only on the update where `playing` flips (`UpdateMediaPlayerSystem.UpdateVideoStream`), and the Bevy Explorer seeks only when `position` moves ≥ 0.5 s from the last value it was given (`av/src/plugin.rs`). Write `playing: false, position: -1`, then in a later tick, ~200 ms on, `playing: true, position: 0` (dcl-one ADR `2026-11-26-toolkit-video-restarts`; the Admin Tools Restart does exactly this). Two writes in the same tick collapse into one update.
+
+## Live stream and DCL Cast (`@dcl/sdk/cast`)
+
+`import { openCast } from '@dcl/sdk/cast'` (`@dcl/sdk` 7.35.1+). It follows the scene's live stream (`livekit-video://current-stream`: an RTMP/OBS stream key, a DCL Cast screen share or a Cast slide presentation) and lets scene code drive it, for an in-world screen or a custom admin panel beside Admin Tools.
+
+- `openCast(role)`, `role: 'viewer' | 'admin' | 'owner'`. A viewer reads the stream and slide state with no server request; an admin also reads the presenters and gets `send(cmd)` for Cast commands; the owner role adds the stream key. The role only decides what the handle sends: the server still checks the wallet, and a refusal arrives as `state.error`.
+- `cast.show(screen, fit = true)` writes only `VideoPlayer.src = 'livekit-video://current-stream'` on the entity (creating the `VideoPlayer` when missing) and, while the aspect ratio is known, fits `Transform.scale` x/y to the picture inside the size the entity has at that call. The plane mesh and `Material.Texture.Video` are yours to set up, as for any screen.
+- `cast.onChange(fn)` returns an unsubscribe function and fires when something showable changes, not on every poll. `cast.state` reads the current value. `cast.close()` clears the source, restores fitted sizes and stops the polling system.
+- `state.tag`: `'connecting'`, `'unavailable'` (in local preview always, `error.code === 'preview'`), `'following'` (carries `stream`, `video`, `key`, `presenters`, `show`, `error?`) or `'closed'`. Test Cast and stream keys in the deployed scene.
+- The mobile app has no DCL Cast support (docs mobile missing-features list).
+
+Commands, state fields, error codes and the polling budget: `{baseDir}/references/media-reference.md` → *Live stream and DCL Cast*.
+
 ## Scene open in the Creator Hub
 
 Dragging an audio or `.mp4` file from **Local Assets** onto the viewport spawns a ready sound or Video Screen Smart Item pointed at it (**creator-hub-mcp**).
@@ -159,7 +173,7 @@ Dragging an audio or `.mp4` file from **Local Assets** onto the viewport spawns 
 
 ⚠️ **A freshly placed Video Screen plays a demo stream with sound.** Every screen item ships with a CDN demo playlist in `VideoPlayer.src` and `VideoScreen.defaultURL`, with `playing: true`, `loop: true` and `volume: 1`. In a scene with its own music, set `asset-packs::VideoScreen.defaultURL` and `VideoPlayer.src` to `""` and `playing: false`, so the screen stays silent until an admin starts something.
 
-**Admin Tools video screen.** The screen is a Video Screen listed in Admin Tools `videoControl.videoPlayers` (**script-components** → smart-items.md → Admin Tools). It plays `defaultURL` until an admin sets a URL, **DCL Cast → Activate room**, or a stream key. Stream-key and DCL Cast requests are refused in local preview ("LocalPreview not supported"), so test streaming only in the deployed scene. Admin Tools re-applies its state only when the screen's `src` differs from what the admin last set, so a scene-code write to `playing` with the same `src` stays until the next admin action [UNVERIFIED at runtime].
+**Admin Tools video screen.** The screen is a Video Screen listed in Admin Tools `videoControl.videoPlayers` (**script-components** → smart-items.md → Admin Tools). It plays `defaultURL` until an admin sets a URL, **DCL Cast → Activate room**, or a stream key. Stream-key and DCL Cast requests are refused in local preview ("LocalPreview not supported"), so test streaming only in the deployed scene. **Restart** pauses at `position: -1`, then plays from 0 after ≥ 200 ms, on every client; pause, volume and resume keep an authored `VideoPlayer.position`. It needs the scene built with `@dcl/asset-packs` 2.30.3+ (`@dcl/sdk` 7.35.2 ships 2.31.0); a scene built earlier keeps the old Restart until it is rebuilt and redeployed. Admin Tools re-applies its state only when the screen's `src` differs from what the admin last set, so a scene-code write to `playing` with the same `src` stays until the next admin action [UNVERIFIED at runtime].
 
 ⚠️ **Silence in the editor is not a diagnosis.** Babylon plays no scene audio and the Bevy editor opens every scene muted (viewport speaker toggle, *Unmute scene audio*) (**creator-hub-mcp** → Gotchas); verify audio in a real preview before changing `volume` or `playing`.
 
