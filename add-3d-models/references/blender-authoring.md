@@ -233,7 +233,7 @@ Collider meshes (name ending in `_collider`) are never rendered — the engine s
 - Clear all material slots on every `_collider` mesh before export (`obj.data.materials.clear()`).
 - Keep colliders ultra-low-poly: boxes, planes, or convex hulls approximating the visible shape — never a copy of the detailed mesh.
 - Name them `<meshName>_collider` and keep them in the export; the entity then needs `visibleMeshesCollisionMask: 0, invisibleMeshesCollisionMask: 3` on its `GltfContainer` (see the parent SKILL.md for the mask patterns).
-- Simple props often don't need a collider mesh at all — colliding on the visible mesh (`visibleMeshesCollisionMask: 3`) is fine when the visible mesh is already low-poly.
+- Simple props often don't need a collider mesh at all — colliding on the visible mesh (`visibleMeshesCollisionMask: 3`) is fine when the visible mesh is already low-poly: under 10,000 visible triangles, the threshold above which the Creator Hub warns. Above it, add a `_collider` mesh.
 
 ## RULE: Stay within scene limits
 

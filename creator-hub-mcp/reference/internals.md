@@ -1,6 +1,6 @@
 # Creator Hub MCP internals
 
-Source-level mechanisms behind the rules in `SKILL.md`. Read this when a rule's behavior surprises you, when you need to report a Hub bug with specifics, or when checking whether a rule still holds against newer Creator Hub source. Paths are in the `decentraland/creator-hub` repo unless noted.
+Source-level mechanisms behind the rules in `SKILL.md`. Read this when a rule's behavior surprises you, when you need to report a Hub bug with specifics, or when checking whether a rule still holds against newer Creator Hub source. Paths are in the Creator Hub workspace, `apps/creator-hub/` of `decentraland/dcl-one` (`main/…`, `renderer/…`, `preload/…` under `packages/creator-hub/`), unless noted.
 
 ## Data layer process
 
@@ -35,6 +35,7 @@ Not the dev server's doing: `@dcl/sdk-commands` re-walks the project on every co
 
 ## Gotcha sources
 
+- **Dependency changes:** `watchDependencies` / `restartForDependencies` in `main/src/modules/bevy-realm.ts` (`DEPENDENCY_FILES = ['package.json', 'package-lock.json']`, `DEPENDENCY_SETTLE_MS = 2_000`, normalized-JSON snapshot compare, so a rewrite with the same content restarts nothing; a planned restart does not mark the realm down, so tools do not answer `DATA_LAYER_DOWN` during it). Publish: `main/src/deploy-runner.ts`, started per publish by `runDeployCommand` in `main/src/modules/cli.ts`; it imports the scene's `node_modules/@dcl/sdk-commands` in a new Node process, because the Hub's main process cached module paths for its whole life (the old `Could not resolve …/@dcl/ecs` after an SDK update).
 - **`No scene is open.`:** `currentProjectDir` in `scene-mcp.ts` is set by `setSceneMcpProject`, called from `mcp-discovery.ts` `sceneOpened` (editor opens a scene) and from `ai.ts` when an embedded turn starts, and cleared by `sceneClosed`. Every tool checks it first, mutations included (`requestSceneOp`); `No editor window is open.` is only the main window missing.
 - **Bevy mute:** `packages/inspector/scripts/bevy-engine-host/editor-audio.js` (master gain + forced-muted media); `BevyRenderer.ts` starts with `#muted = true`.
 - **Scene RPC timeout:** `REQUEST_TIMEOUT_MS` (5 s) in `renderer/src/modules/rpc/scene/client.ts`. Seen twice on `create_entity` while the Bevy editor was in Play (2026-10-08).

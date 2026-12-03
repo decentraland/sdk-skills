@@ -74,7 +74,7 @@ audioEventsSystem.hasAudioEventsEntity(entity)          // is a callback registe
 audioEventsSystem.removeAudioEventsEntity(entity)       // unregister
 ```
 
-For AudioSource clips the engine also flips the component's `playing` field back to `false` on natural finish — pollable with the read-only `AudioSource.get(entity).playing` (see SKILL.md). Requires a DCL 2.0 desktop client with playback-completion support.
+For AudioSource clips the engine also flips the component's `playing` field back to `false` on natural finish — pollable with the read-only `AudioSource.get(entity).playing` (see SKILL.md).
 
 ## AudioStream — Full Fields
 
@@ -148,12 +148,59 @@ VideoPlayer.create(entity, {
   playing: true
 })
 
-// LiveKit video stream
+// LiveKit video stream: the scene's stream key, DCL Cast or a Cast presentation
 VideoPlayer.create(entity, {
   src: 'livekit-video://current-stream',
   playing: true
 })
 ```
+
+To know whether that stream is live, from what source, and to drive DCL Cast from code, use `@dcl/sdk/cast` (next section).
+
+### Live stream and DCL Cast (`@dcl/sdk/cast`)
+
+`@dcl/sdk` 7.35.1+. Source: dcl-one `library/js-sdk-toolchain/packages/@dcl/sdk/src/cast/` (`README.md`, `machine.ts`, `runtime.ts`).
+
+Exports: `openCast`, `contain`, `ratio`, and the types `Cast`, `CastError`, `Code`, `Command`, `Following`, `Key`, `Kind`, `Playback`, `Retry`, `Role`, `Show`, `Size`, `Slides`, `State`, `Stream`, `StreamKey`, `Video`.
+
+```typescript
+import { openCast } from '@dcl/sdk/cast'
+
+// screen: an entity with Transform (scale = the max size), a plane mesh and Material.Texture.Video({ videoPlayerEntity: screen })
+const cast = openCast('admin')
+cast.show(screen) // VideoPlayer.src = 'livekit-video://current-stream', scale fitted to the picture
+cast.onChange((state) => {
+  if (state.tag !== 'following') return
+  if (state.stream.tag === 'live') console.log('live from', state.stream.source.kind)
+  if (state.show.tag === 'showing') console.log(`slide ${state.show.slides.slide + 1}/${state.show.slides.count}`)
+  if (state.error) console.log(state.error.of, state.error.code)
+})
+cast.send({ do: 'slide', to: 'next' })
+```
+
+**Roles and commands** (`Command<R>`; a command above the role fails with `error.code: 'forbidden'`, and the TypeScript type withholds `send` from a viewer):
+
+| Role | Reads | `send(cmd)` |
+| --- | --- | --- |
+| `'viewer'` | room tracks, slide state (no server request) | none |
+| `'admin'` | + presenters, while a stream is live | `{ do: 'promote' \| 'demote', who: string }`, `{ do: 'slide', to: 'next' \| 'prev' \| number }`, `{ do: 'play', video: number }`, `{ do: 'pause' }`, `{ do: 'stop' }` |
+| `'owner'` | + stream key | + `{ do: 'generate' \| 'reset' \| 'revoke' \| 'link' }`, `{ do: 'present', file: string }` |
+
+- `slide` / `play` / `pause` / `stop` are published to the presentation bot; they do nothing while `show.tag` is `'none'`.
+- Server writes go one at a time: another write while one is pending fails with `code: 'busy'` and `retry: { tag: 'at', ms }`. `present` needs a held stream key (`code: 'noKey'` otherwise).
+- The module never promotes a wallet on its own; an admin joins as presenter with `{ do: 'promote', who: state.me }`.
+
+**State** (`State`):
+- `{ tag: 'connecting', role, at, tries }` → realm read pending, retried with backoff.
+- `{ tag: 'unavailable', error }` → `error.code === 'preview'` in local preview; final.
+- `Following`: `role`, `me` (lowercased address), `stream: { tag: 'off' } | { tag: 'live', source: { identity, kind, size? } }` with `kind: 'presentation' | 'screen' | 'cast' | 'rtmp' | 'other'`; `video: 'loading' | 'playing' | 'stalled' | 'paused' | 'error'` (from the first shown screen's `videoEventsSystem` state); `key` (`'hidden'` for non-owners; owner: `'unknown' | 'none' | 'expired' | 'revoked'`, or `'active' | 'expiring' | 'replaced'` with `key: { key, endsAt, url?, links?: { stream, watch } }`; `'expiring'` = under 24 h left, `'replaced'` = another admin made a new key); `presenters: string[]`; `show: { tag: 'none' | 'detected' } | { tag: 'showing', slides: { id, file, slide, count, videos, video, size? } }` (`slides.video: 'idle' | 'loading' | 'playing' | 'paused' | 'error'`); `error?: CastError`.
+- `{ tag: 'closed' }` after `close()`.
+
+**`CastError`**: `{ code, of, status, message, retry }`, `code: 'preview' | 'forbidden' | 'pending' | 'live' | 'busy' | 'noKey' | 'timeout' | 'rejected' | 'unavailable' | 'invalid'`, `retry: { tag: 'never' } | { tag: 'at', ms }`. A failed read retries no sooner than its period, then with backoff up to 5 min.
+
+**Budget per handle**: tracks once a second and slide packets four times a second (both local to the explorer), each server read (stream key, presenters) at most once a minute, one write at a time. Several handles share one subscription to the `presentation` comms topic.
+
+**Screen shape**: `ratio(state)` is the slide size while a presentation shows, else the stream's size where the explorer reports it (Unity does, the web Explorer does not), else `0`. `contain([w, h], ratio)` returns the largest `[w, h]` of that ratio inside the box. `show(screen, false)` leaves the scale alone; calling it on a fitted screen restores its original size.
 
 ### Video Events
 
