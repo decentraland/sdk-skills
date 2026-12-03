@@ -279,6 +279,7 @@ The desktop preview already runs the same conversion locally, so catch conversio
 | ----------------- | --------------------------------------------- | ----------------------------------------------------------------- |
 | **Requirement**   | Own LAND parcels                              | Own DCL NAME or ENS domain                                        |
 | **Parcel limits** | Enforced (entity/triangle budgets per parcel) | Not constrained by LAND                                           |
+| **Max size**      | 100×100 parcels (**sdk-scenes** → *Size cap*) | 100×100 parcels (**sdk-scenes** → *Size cap*)                     |
 | **Visibility**    | Shown on the Genesis City map                 | Listed on Places page (opt-out available)                         |
 | **Deploy target** | Default Catalyst network                      | `--target-content https://worlds-content-server.decentraland.org` |
 | **Best for**      | Permanent installations, high-traffic scenes  | Testing, personal spaces, events                                  |

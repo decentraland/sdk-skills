@@ -142,6 +142,8 @@ Deploy steps, multi-scene Worlds and the storage budget: **deploy-worlds**.
 | **2x2 Square** | `["0,0", "1,0", "0,1", "1,1"]`    | Open plazas, arenas, medium games               |
 | **3x3 Square** | 9 parcels from `"0,0"` to `"2,2"` | Large games, multi-room buildings               |
 
+**Maximum size: 100×100 parcels**, in preview and deploy alike: how to clamp a larger request or an existing oversized scene is in **sdk-scenes** → *Size cap*.
+
 **Base parcel:** Always set `scene.base` to the southwest (lowest x,y) corner parcel.
 
 **Boundaries:** each parcel is 16m x 16m; a 2x2 scene spans 32m x 32m. The height limit is **330 meters** for every scene, regardless of parcel count. ⚠️ Anything placed above ~200 m may suffer multiplayer sync issues — keep gameplay-relevant content below that.

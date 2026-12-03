@@ -5,7 +5,7 @@ description: Deploy a scene to a Decentraland World (DCL NAME or ENS domain). Us
 
 # Deploying to Decentraland Worlds
 
-Worlds are personal 3D spaces not tied to LAND. They have no parcel limitations and are automatically listed on the Places page.
+Worlds are personal 3D spaces not tied to LAND, so a scene's parcels don't depend on LAND ownership. Each scene is still capped at 100×100 parcels (**sdk-scenes** → *Size cap*). Worlds are automatically listed on the Places page.
 
 ## Requirements
 

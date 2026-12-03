@@ -24,6 +24,14 @@ Any modification to `scene.parcels` in scene.json changes the scene's coordinate
 
 The rule is to **ask**, not to avoid the change. When the design needs more space than the parcels give, put the question to the user. Don't add parcels silently, and don't shrink the design to fit so you can skip the question: owners expect to be asked.
 
+**Size cap: 100×100 parcels.** Every scene's parcels fit inside a 100×100 box: `max x − min x + 1 ≤ 100`, and the same for y. Larger scenes degrade performance beyond the scene itself, so the cap holds for a local preview as well as a deploy. It applies to Genesis City and Worlds alike, and to every path that writes the layout (`scene.json`, `set_scene_settings`). Unlike the question above, the cap is not up to the user.
+
+**Clamp each axis on its own**: 120×10 → 100×10, 300×300 → 100×100. Keep `scene.base` and the parcels that extend from it toward the northeast (x and y from base to base + 99); in Genesis City, keep only parcels on LAND the creator can deploy to.
+
+- **A request over the cap:** write the clamped layout and warn the creator in the same reply, naming the size you wrote:
+  > "Decentraland scenes can be at most 100×100 parcels (1.6 × 1.6 km), so I've made yours 100×10 instead of 120×10. If you need more space, split it into several scenes."
+- **An existing `scene.json` over the cap:** tell the creator and propose the clamped layout (it moves the bounds, so confirm as above). Start a preview or deploy only once the layout fits.
+
 ### 2. Fetching assets from external sources
 
 Downloading any file not already in the project — 3D models (.glb), images, audio, video. The user may have their own assets in mind, may not want new files added, or may be targeting a specific visual style. Confirm before downloading:
