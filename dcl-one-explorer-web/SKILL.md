@@ -28,8 +28,12 @@ reply). The world pointer commands write engine input on every platform and need
 
 **Drive harness** (the dcl-one repository, no client running): in `apps/bevy-explorer/e2e`,
 `pnpm run drive --scene <scene dir> --position x,y < commands.txt` serves a built scene on a
-loopback realm, boots a guest web client there and runs each stdin line, printing one JSON reply
-per line. Its README has the prerequisites. It is the only path that needs a build.
+loopback realm, boots a guest web client there and runs each stdin line in turn (blank and `#`
+lines skipped). stdout gets one JSON line per command, `{"line", "ok", "reply", "ms"}`, and a
+failed command does not stop the run. When stdin closes it writes `final.png` and `replies.jsonl`
+to `report/drive`. It takes no wait lines: to pace a script, feed stdin from a script that reads
+each reply before writing the next line. Its README has the prerequisites. It is the only path
+that needs a build.
 
 ## The catalogue is the running client
 
