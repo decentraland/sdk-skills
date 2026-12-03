@@ -110,7 +110,7 @@ AvatarShape.getMutable(npc).expressionTriggerId = 'clap'
 ```
 
 ### Custom Emotes (Advanced)
-Play a custom emote by setting `expressionTriggerId` to a scene `_emote.glb` path or a published Marketplace emote URN; listing it in `emotes` is not needed (SKILL.md → *Playing expressions on an AvatarShape NPC*).
+Play a custom emote by setting `expressionTriggerId` to a scene `_emote.glb` path or a published Marketplace emote URN (the URN form is read from source, not yet seen in-world); listing it in `emotes` is not needed (SKILL.md → *Playing expressions on an AvatarShape NPC*).
 ```typescript
 AvatarShape.getMutable(npc).expressionTriggerId = 'urn:decentraland:matic:collections-v2:<contract>:<itemId>'
 ```
