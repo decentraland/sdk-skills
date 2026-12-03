@@ -163,6 +163,78 @@ describe('report-sdk-issue', () => {
     })
   })
 
+  describe('when the user asks to send one report (submit --once)', () => {
+    describe('and has not answered the consent question', () => {
+      it('should queue that report without recording consent for the scene', async () => {
+        const { first } = await run(sceneDir, ['submit', '--once'], { input: REPORT })
+        const check = await run(sceneDir, ['check', '--fingerprint', 'another-issue'])
+        const ledger = readLedger(sceneDir)
+        assert.deepEqual(
+          { first, check: check.first, consent: ledger.consent, once: ledger.reports[0].once, status: ledger.reports[0].status },
+          { first: 'queued', check: 'consent:unknown', consent: undefined, once: true, status: 'pending' }
+        )
+      })
+
+      it('should not queue the same fingerprint twice', async () => {
+        await run(sceneDir, ['submit', '--once'], { input: REPORT })
+        const { first } = await run(sceneDir, ['submit', '--once'], { input: REPORT })
+        assert.deepEqual({ first, reports: readLedger(sceneDir).reports.length }, { first: 'already-reported', reports: 1 })
+      })
+
+      describe('and the endpoint accepts the report', () => {
+        let mock
+
+        beforeEach(async () => {
+          mock = await startServer(() => ({ status: 201, json: { issueNumber: 7 } }))
+        })
+
+        afterEach(async () => {
+          await waitForBackgroundRuns(sceneDir)
+          mock.close()
+        })
+
+        it('should send it in the background', async () => {
+          await run(sceneDir, ['submit', '--once'], { input: REPORT, env: { DCL_SDK_ISSUE_REPORTS_URL: mock.url } })
+          const ledger = await waitForLedger(sceneDir, l => l.reports[0].status !== 'pending')
+          assert.deepEqual(
+            { status: ledger.reports[0].status, fingerprint: mock.requests[0].body.fingerprint },
+            { status: 'sent', fingerprint: REPORT.fingerprint }
+          )
+        })
+
+        it('should still send it after the user declines future reports', async () => {
+          await run(sceneDir, ['submit', '--once'], { input: REPORT })
+          await run(sceneDir, ['consent', '--deny'])
+          const { stdout } = await flushWith(sceneDir, mock.url)
+          assert.deepEqual({ result: stdout.split('\n')[1], requests: mock.requests.length }, { result: '1 sent, 0 rejected, 0 given up, 0 still queued.', requests: 1 })
+        })
+
+        it('should not send reports queued under a consent the user later withdrew', async () => {
+          await run(sceneDir, ['consent', '--grant'])
+          await run(sceneDir, ['submit'], { input: REPORT })
+          await run(sceneDir, ['consent', '--deny'])
+          await flushWith(sceneDir, mock.url)
+          assert.equal(mock.requests.length, 0)
+        })
+      })
+    })
+
+    describe('and the user denied consent', () => {
+      it('should refuse it and queue nothing', async () => {
+        await run(sceneDir, ['consent', '--deny'])
+        const { first } = await run(sceneDir, ['submit', '--once'], { input: REPORT })
+        assert.deepEqual({ first, reports: readLedger(sceneDir).reports.length }, { first: 'consent:denied', reports: 0 })
+      })
+    })
+
+    describe('and reporting is disabled by the environment', () => {
+      it('should refuse it and not create the ledger', async () => {
+        const { first } = await run(sceneDir, ['submit', '--once'], { input: REPORT, env: { DCL_SDK_ISSUE_REPORTS: 'off' } })
+        assert.deepEqual({ first, ledger: existsSync(ledgerPath(sceneDir)) }, { first: 'consent:denied', ledger: false })
+      })
+    })
+  })
+
   describe('when the user grants consent', () => {
     beforeEach(async () => {
       await run(sceneDir, ['consent', '--grant'])

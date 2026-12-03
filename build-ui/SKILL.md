@@ -374,7 +374,7 @@ Virtual-screen and version-gate tables, hybrid scenes, module-level state with c
 ## Player-supplied text and texture preloading
 
 - **Text players supply carries markup too.** A display name, team or room title shown in a `Label` (or a `TextShape`) can contain the same tags you use for styling. Strip `<`, `>` and control characters before display, on the server too if names pass through one. When a name hasn't loaded yet, show a neutral placeholder ("Player"), never the wallet address.
-- **Don't keep textures loaded by drawing hidden UI images.** The UI tree is rebuilt every frame, so each hidden image costs script time: 95 hidden 1-pixel images took one scene's idle tick from 4.5 to 7.1 ms (measured 2026-11). Preload with `AssetLoad` instead (**optimize-scene** → Asset Preloading), and preload art that only appears later after the player can move.
+- **Hidden UI images keep textures loaded at a script cost, and `AssetLoad` doesn't help UI textures.** The UI tree is rebuilt every frame, so each hidden image costs script time: 95 hidden 1-pixel images took one scene's idle tick from 4.5 to 7.1 ms (measured 2026-11). Preloading the `.png`/`.jpg` with `AssetLoad` is no substitute: `uiBackground` textures are cached under the same content-hash key as `Material` textures, not the URL key a preloaded image gets (desktop, from source; **optimize-scene** → `references/asset-preloading.md`). Keep hidden images for the few that must show with no delay, and accept a short load on first show for the rest.
 
 ## Gotchas (verified against engine test scenes)
 

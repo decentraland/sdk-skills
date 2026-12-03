@@ -11,7 +11,7 @@ AudioSource.create(entity, {
   loop: false,                         // Loop when finished
   volume: 1.0,                         // Volume 0.0 to 1.0 (default 1.0)
   pitch: 1.0,                          // Playback speed (0.5 = half, 2.0 = double, default 1.0)
-  currentTime: 0,                      // Playback position in seconds (default 0)
+  currentTime: 0,                      // Where playback starts, in seconds (default 0); never updated with the live position
   global: false                        // true = non-spatial, same volume everywhere (default false = spatial)
 })
 ```
