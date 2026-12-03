@@ -350,6 +350,6 @@ The trigger area event callback receives a `DeepReadonlyObject<PBTriggerAreaResu
 - `trigger.rotation` — Rotation of the entity that entered (an avatar's rotation; a scene entity's `Transform` rotation)
 - `trigger.scale` — Scale of the entity that entered (likewise)
 
-Positions are in the same frame as `Transform` and `getPlayer().position`, so compare them directly. Source: unity-explorer `TriggerAreaHandlerSystem.PropagateResultComponent`.
+For an avatar, and for a scene entity with no parent, positions are in scene coordinates, the frame of `getPlayer().position`, so compare them directly. A parented scene entity (the trigger area or the entity that entered) reports its local `Transform` values, relative to its parent: compose the parents' transforms to get its scene position before comparing it with the player's. Source: unity-explorer `TriggerAreaHandlerSystem.PropagateResultComponent` (`localPosition` for scene entities).
 
 > **Common mistake:** Filtering with `result.triggeredEntity !== engine.PlayerEntity` is always true (the trigger area entity is never the player entity) and the guard never fires. Use `result.trigger?.entity !== engine.PlayerEntity` to detect the local player.
