@@ -75,7 +75,7 @@ Scenes of **50 MiB or more** upload in 32 MiB batches (`@dcl/sdk-commands` 7.31.
 2. Pick **Publish to LAND**, then the parcel: only LAND the wallet can deploy to is listed, and the scene deploys there, not to the parcels still in `scene.json`.
 3. Check the Deploy step's `Total Size {size} / {limit}` (15 MiB per parcel; over it, Publish is disabled) and any **"Your scene will lose its Places listing"** warning, then **Publish** and sign with the wallet. Progress and **Cancel** need `@dcl/sdk` 7.31.0+.
 
-**Publish builds for production itself.** Like the CLI `deploy`, the Hub's **Publish** rebuilds `bin/index.js` with `--production` (minified, no inline source map) before collecting the files, so the Deploy step's `Total Size` already counts the production bundle and no manual build is needed.
+**Publish builds for production itself.** Like the CLI `deploy`, the Hub's **Publish** rebuilds `bin/index.js` with `--production` (minified, no inline source map) before collecting the files, so the Deploy step's `Total Size` counts the production bundle and no manual build is needed. The preview keeps running meanwhile: write no code or `main.composite` until that size shows, or its watcher can swap the dev bundle back in before the files are read (`references/creator-hub-publish.md`).
 
 Every screen, message, the Places-continuity rule and the **Manage → LANDs** pages: `{baseDir}/references/creator-hub-publish.md`.
 
