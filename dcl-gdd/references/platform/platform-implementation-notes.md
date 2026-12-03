@@ -212,8 +212,6 @@ Design context: [services and publishing](dcl-platform-facts.md#discovery-and-re
   for an assigned operator, an enabled studio budget and an eligible recipient. Seasonal goal
   credits and Studio/on-demand grants have different units and conditions; check the chosen
   branch. This supports an approved campaign, not an automatically available game currency.
-  For in-game payouts, the scene's Multiplayer Server pays from a program Decentraland pins
-  to the scene: **authoritative-server** → *Paying Players Credits*.
 - **Profile Badges:** [definitions and progress](https://docs.decentraland.org/apis/apis/badges/overview.md)
   can support recognition around platform activities. Badge processing is event-driven platform
   infrastructure; a custom scene achievement still needs its own issuance agreement or game save.

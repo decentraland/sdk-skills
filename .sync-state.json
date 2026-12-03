@@ -52,6 +52,11 @@
       "state": "off",
       "gates": "ExplorerUi.EU_SHOP (8) / EU_SHOP_NAMES (9) from a scene and the in-game Shop itself (dcl-one #3008, da9b2d2f84; unity-explorer FeaturesRegistry FeatureId.InGameShop). Also used by docs PR #274 event-listeners.md 'Open the in-game shop'",
       "lastChecked": "2026-12-03"
+    },
+    "scene-credits-server-side": {
+      "state": "off",
+      "gates": "NOT an explorer flag. ~system/SceneCredits.grantCredits (protocol scene_credits.proto via dcl-one #2601, authoritative-server payments #2444), plus the Studio 'Gift Credits' page (decentraland.org/shop/studio). The user confirmed on 2026-12-03 that Credits payouts are not available to content creators: only Decentraland's own Genesis Plaza uses them. Don't document either in the skills or the docs until the user says creators can get a program; the live flag lists can't show this, so ask rather than re-triage",
+      "lastChecked": "2026-12-03"
     }
   }
 }
