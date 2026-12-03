@@ -1,6 +1,6 @@
 ---
 name: authoritative-server
-description: Build multiplayer Decentraland scenes with a headless Multiplayer Server, and debug deployed ones. Use when the user wants authoritative multiplayer, anti-cheat, server-side validation, persistent storage, or server messages, or asks to search/tail deployed server logs, investigate errors or restarts, or diagnose server CPU, memory or performance of a deployed Multiplayer Server. Do NOT use for basic CRDT multiplayer without a server (see multiplayer-sync).
+description: "Build multiplayer Decentraland scenes with a headless Multiplayer Server, and debug deployed ones. Use when the user wants authoritative multiplayer, anti-cheat, server-side validation, persistent storage, server messages, or to pay players Decentraland Credits from the scene, or asks to search/tail deployed server logs, investigate errors or restarts, or diagnose server CPU, memory or performance of a deployed Multiplayer Server. Do NOT use for basic CRDT multiplayer without a server (see multiplayer-sync)."
 ---
 
 # Multiplayer Server
@@ -121,6 +121,22 @@ Configure values without hardcoding. **Server-only**. `EnvVar.get(key: string): 
 - **Write-only in the UI**: you can add, overwrite, or delete a variable, but you **cannot read the current value back** (intentional, to protect secrets).
 - Also ideal for **live-tunable game parameters / feature flags** (match duration, max player count) you want to adjust on the running scene without republishing.
 
+## Paying Players Credits
+
+`grantCredits` from `~system/SceneCredits` pays a player Decentraland Credits out of a **Credits program**. Only the deployed scene's Multiplayer Server can pay: every explorer (desktop, web, mobile) and the local preview's server answer `{ ok: false, error: GrantCreditsError.GCE_NOT_AVAILABLE }`, and still load a scene that imports the module. Call it in server code only, after the server itself decided the outcome (a match it ran, a goal it validated), never because a client message claims a win (*Clients send intent* under Messages). This is not the Rewards server, which gives wearables and emotes.
+
+- **Program first.** Decentraland sets a program up for a studio and pins it to the scene's place (World, or Genesis City base parcel) and the studio's deployer wallets; creators cannot create one, so ask the user to get a program id (a UUID) from their Decentraland contact. Redeploys by those wallets keep paying; once another wallet deploys there, calls get `GCE_NOT_AUTHORIZED`. The program owns amount, budget, schedule, per-player caps and eligibility; the scene names only `programId`, `recipient` and `outcomeId`, and holds no key (the server's own credential identifies the scene). The program id is not a secret: a constant, or `EnvVar` to switch programs without redeploying.
+- **Request** `{ programId, recipient, outcomeId }`: `recipient` is lowercase `0x` + 40 hex; `outcomeId` is 1–128 chars of `A-Za-z0-9._:-` naming what was earned (`win:<matchId>`). Other formats → `GCE_INVALID_REQUEST`.
+- **Response** `{ ok, replayed?, receiptId?, credits?, error? }`: `ok: true` sets `replayed`, `receiptId` and `credits` (whole-number decimal string, e.g. `"5"`); `ok: false` sets only `error`.
+- **Pay once.** A program pays one recipient for one `outcomeId` at most once; calling again returns the first receipt with `replayed: true`. Derive `outcomeId` from state that is unique across server restarts (the server's `Date.now()` at match start, a counter kept in Storage), never an in-memory counter that restarts at 1: a reused id returns the old receipt and pays nothing.
+- **Retry** only `GCE_UNAVAILABLE` (outcome unknown, may have been paid) and `GCE_RATE_LIMITED`, with backoff and the **same** `programId`, `recipient` and `outcomeId`. Every other code, including one you don't know, is a refusal: resend it only after its condition changes (a paused program resumes, a budget is refilled), with the same `outcomeId`. If retries run out on `GCE_UNAVAILABLE`, keep the request (Storage) and retry it later unchanged.
+- **Pay while the player is in the scene.** A new payment needs the recipient connected to the scene, else `GCE_RECIPIENT_NOT_CONNECTED`. A retry of an already-paid outcome returns its receipt even after they left.
+- **Limits:** at most 4 calls in flight per scene (more → `GCE_RATE_LIMITED`, never queued), so pay several winners one after another; each call times out after 15 s server-side (→ `GCE_UNAVAILABLE`).
+- **Typings:** `@dcl/js-runtime` 7.35.2+ declares `~system/SceneCredits`; an `auth-server` build can lag behind (`TS2307: Cannot find module '~system/SceneCredits'` fails the build). Check `node_modules/@dcl/js-runtime/apis.d.ts` for `declare module "~system/SceneCredits"`; if absent, add the local declaration from the reference below, and delete it once the installed typings declare the module (both together fail with `TS6200`).
+- Error table, payout function with retries, server → client result message and the local declaration: `{baseDir}/references/scene-credits.md`.
+
+Invited studios can also gift Credits by hand, without code, from the Studio page at [decentraland.org/shop/studio](https://decentraland.org/shop/studio) (invite-only beta).
+
 ## Recommended Project Structure
 
 ```
@@ -187,4 +203,4 @@ Client and server always move together (paired by hash). Existing players keep t
 - Published Multiplayer Server games in the docs example catalog (`{baseDir}/../sdk-scenes/references/example-scenes.md`), each with commit-pinned code highlights: **Goal Legends**, **Astro Crew**, **Sky Chaser**, **Flag Tag** (server-run matches, persistent leaderboards), **Fastlane Bowling** (server-simulated physics, batched state updates), **Bloom Garden** (persistent shared state, server-clock offset estimation), **Prime Drive** (leaderboard, record ghosts). Without a Multiplayer Server, the catalog's third-party **guest book**, **leaderboard** and **player authentication** examples keep data on an external HTTP service.
 - https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/0,-1-scene-feedback — the **Scene Feedback** playtest-questionnaire module, and the reference implementation of an **append-only log in Storage**: in-memory buffer, ack-on-buffer, 400 KB CSV parts written as write-once versions (`scene-feedback-<part>-<UTC time>-<random>.csv`, merged by row id, old versions deleted only after read-back) with a head-key hint, a fake-Storage race test suite (`test/flush.test.ts`), server-side dedup on a client-generated `requestId`, per-address rate cap, CSV escaping and spreadsheet-formula protection. Installing, configuring and analyzing it: **scene-feedback**.
 
-For full code examples (validation patterns, messages, Storage, EnvVar, performance), see `{baseDir}/references/auth-server-examples.md`. For server setup patterns, see `{baseDir}/references/server-patterns.md`.
+For full code examples (validation patterns, messages, Storage, EnvVar, performance), see `{baseDir}/references/auth-server-examples.md`. For server setup patterns, see `{baseDir}/references/server-patterns.md`. For paying players Credits, see `{baseDir}/references/scene-credits.md`.

@@ -52,11 +52,6 @@
       "state": "off",
       "gates": "ExplorerUi.EU_SHOP (8) / EU_SHOP_NAMES (9) from a scene and the in-game Shop itself (dcl-one #3008, da9b2d2f84; unity-explorer FeaturesRegistry FeatureId.InGameShop). Also used by docs PR #274 event-listeners.md 'Open the in-game shop'",
       "lastChecked": "2026-12-03"
-    },
-    "scene-credits-server-side": {
-      "state": "off",
-      "gates": "NOT an explorer flag (server-side gate, so the live flag lists never show it; keep it held back until payments are confirmed live for partners). ~system/SceneCredits.grantCredits (protocol scene_credits.proto via dcl-one #2601, authoritative-server payments #2444). Explorers always answer GCE_NOT_AVAILABLE; pays only from an orchestrated authoritative server for an ops-configured Credits program; gated server-side (CREDITS_DELEGATIONS_ENABLED, credits-server issuance), not an explorer flag",
-      "lastChecked": "2026-12-03"
     }
   }
 }
