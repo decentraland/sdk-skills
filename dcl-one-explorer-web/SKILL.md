@@ -32,8 +32,9 @@ loopback realm, boots a guest web client there and runs each stdin line in turn 
 lines skipped). stdout gets one JSON line per command, `{"line", "ok", "reply", "ms"}`, and a
 failed command does not stop the run. When stdin closes it writes `final.png` and `replies.jsonl`
 to `report/drive`. It takes no wait lines: to pace a script, feed stdin from a script that reads
-each reply before writing the next line. Its README has the prerequisites. It is the only path
-that needs a build.
+each reply before writing the next line. It boots a guest session, not a scene preview, so the
+preview-only commands below are absent there: `/help` shows which this client has. Its README has
+the prerequisites. It is the only path that needs a build.
 
 ## The catalogue is the running client
 
