@@ -84,7 +84,7 @@ Files matched by `.dclignore` (at the project root) are excluded from the upload
 3. Select **PUBLISH TO WORLD**
 4. Choose which NAME or ENS domain to publish to; the Deploy step shows `Total Size {size} / {limit}` against that World's limit and disables Publish over it.
 
-Before step 2, build for production: the Hub uploads `bin/index.js` as it finds it, and the preview's dev build carries about 10 MB of inline source map. Stop the Hub preview, run `npx @dcl/sdk-commands build --production`, check `grep -c 'sourceMappingURL=data' bin/index.js` prints `0`, and publish before starting the preview again (**deploy-scene** → Using Creator Hub).
+No manual production build is needed: **Publish** rebuilds `bin/index.js` with `--production` before uploading, so the size shown is the production bundle's, as long as no code or `main.composite` is saved while it builds (**deploy-scene** → Using Creator Hub).
 
 A placement that overlaps two or more of the World's scenes, or a single-scene publish that removes scenes the new one does not cover, starts a new Places listing; the Hub warns before confirming. Screens, messages and the World detail page: **deploy-scene** → `references/creator-hub-publish.md`.
 
