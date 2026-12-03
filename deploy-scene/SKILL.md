@@ -75,7 +75,7 @@ Scenes of **50 MiB or more** upload in 32 MiB batches (`@dcl/sdk-commands` 7.31.
 2. Pick **Publish to LAND**, then the parcel: only LAND the wallet can deploy to is listed, and the scene deploys there, not to the parcels still in `scene.json`.
 3. Check the Deploy step's `Total Size {size} / {limit}` (15 MiB per parcel; over it, Publish is disabled) and any **"Your scene will lose its Places listing"** warning, then **Publish** and sign with the wallet. Progress and **Cancel** need `@dcl/sdk` 7.31.0+.
 
-**Build for production before publishing from the Hub.** **Publish** uploads `bin/index.js` as it finds it; it does not rebuild with `--production` the way the CLI `deploy` does. Stop the Hub preview first (its dev server rewrites the file on every save), run `npx @dcl/sdk-commands build --production`, and check that `grep -c 'sourceMappingURL=data' bin/index.js` prints `0`. Then publish before starting the preview again. Observed 2026-11: a 12.7 MB dev bundle, about 9 MB of it an inline source map, built to 1.9 MB, and the same World's publish total fell from 96.90 MB to 86.63 MB. The map alone can push a scene past a 36 MB ENS World cap.
+**Publish builds for production itself.** Like the CLI `deploy`, the Hub's **Publish** rebuilds `bin/index.js` with `--production` (minified, no inline source map) before collecting the files, so the Deploy step's `Total Size` already counts the production bundle and no manual build is needed.
 
 Every screen, message, the Places-continuity rule and the **Manage → LANDs** pages: `{baseDir}/references/creator-hub-publish.md`.
 
