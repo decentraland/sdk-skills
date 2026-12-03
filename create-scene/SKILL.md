@@ -12,7 +12,7 @@ When the user wants to create a new scene, follow these steps:
 If the user hasn't described their scene, ask them:
 
 - What kind of scene? (gallery, game, social space, interactive art, etc.)
-- How many parcels? (default: 1 parcel = 16x16m)
+- How many parcels? (default: 1 parcel = 16x16m; maximum 100×100 parcels, larger requests are capped with a warning: `{baseDir}/references/scene-json.md` → *Maximum size*)
 - Any specific features? (3D models, interactivity, UI, multiplayer)
 
 Do not plan a login, nickname prompt, chat, friends list, emote menu, avatar editor or loading screen by default: the Explorer provides all of them. What a scene in a shared world can and cannot do, and the full list of what the Explorer provides: `{baseDir}/references/platform-provided.md`.
