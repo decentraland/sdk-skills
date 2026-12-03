@@ -142,7 +142,7 @@ Deploy steps, multi-scene Worlds and the storage budget: **deploy-worlds**.
 | **2x2 Square** | `["0,0", "1,0", "0,1", "1,1"]`    | Open plazas, arenas, medium games               |
 | **3x3 Square** | 9 parcels from `"0,0"` to `"2,2"` | Large games, multi-room buildings               |
 
-**Maximum size: 100×100 parcels.** The parcels must fit in a 100×100 box (`max x − min x + 1 ≤ 100`, same for y). Larger scenes degrade performance across Decentraland, a local preview included. Cap any larger request at 100×100 and warn the creator (**sdk-scenes** → *Size cap*).
+**Maximum size: 100×100 parcels**, in preview and deploy alike: how to clamp a larger request or an existing oversized scene is in **sdk-scenes** → *Size cap*.
 
 **Base parcel:** Always set `scene.base` to the southwest (lowest x,y) corner parcel.
 

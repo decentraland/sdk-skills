@@ -19,6 +19,8 @@ All limits below scale with parcel count `n`. Triangles, entities, and bodies sc
 | **Materials**      | log2(n+1) x 20  | 20       | 31        | 40        | 46        | 56        | 66        | 81         | 87         |
 | **Textures**       | log2(n+1) x 10  | 10       | 15        | 20        | 23        | 28        | 33        | 40         | 43         |
 
+**Size limit: 100×100 parcels per scene**, so `n` never exceeds 10,000 (**sdk-scenes** → *Size cap*).
+
 **Height limit: 330 m for every scene, regardless of parcel count.** Entities whose world position exceeds it are hidden. ⚠️ Anything above ~200 m may suffer multiplayer sync issues — keep gameplay-relevant and networked content below that height.
 
 **Read the Materials row as a memory signal**, not a count of authored materials (see *Repeated Models*).
