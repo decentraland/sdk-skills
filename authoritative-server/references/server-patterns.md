@@ -10,8 +10,11 @@ Recommended project structure: see `{baseDir}/SKILL.md` → Recommended Project 
 
 ```typescript
 import { isServer } from '@dcl/sdk/network'
+import './shared/messages' // static: registers the message schemas at module load
+import { registerValidators } from './shared/schemas'
 
 export async function main() {
+  registerValidators() // first, before any await; a no-op on clients
   if (isServer()) {
     const { initServer } = await import('./server/server')
     initServer()
@@ -27,7 +30,7 @@ export async function main() {
 
 ### Shared Schemas (shared/schemas.ts)
 
-The component definition itself is shared (both server and client need its `componentId`/type), but `validateBeforeChange()` calls must run **only on the server**. Calling them on the client produces errors. Wrap them in `isServer()`.
+The component definition itself is shared (both server and client need its `componentId`/type) and stays at module scope. The `validateBeforeChange()` calls go in a function that `main()` calls: at module scope `isServer()` is still `false` on the server, so a module-scope guard would never install them (**SKILL.md** → *Server/Client Branching*).
 
 ```typescript
 import { engine, Schemas, Entity } from '@dcl/sdk/ecs'
@@ -41,11 +44,12 @@ export const GameState = engine.defineComponent('game:State', {
   timeRemaining: Schemas.Int
 })
 
-// Server-only: register the validator inside an isServer() guard.
-// The callback receives { entity, currentValue, newValue, senderAddress, createdBy }.
-if (isServer()) {
+// Called first in main(). The callback receives
+// { entity, currentValue, newValue, senderAddress, createdBy }.
+export function registerValidators(): void {
+  if (!isServer()) return
   GameState.validateBeforeChange((value) => {
-    return value.senderAddress === AUTH_SERVER_PEER_ID
+    return value.senderAddress === AUTH_SERVER_PEER_ID // false for every client write
   })
 }
 
@@ -56,8 +60,8 @@ type ComponentWithValidation = {
   validateBeforeChange: (entity: Entity, cb: (value: { senderAddress: string }) => boolean) => void
 }
 
-// Per-entity validation for built-in components (Transform, GltfContainer, …).
-// Helper. Must only be invoked from inside isServer() — see server.ts.
+// Per-entity validation for one entity's components (Transform, GltfContainer, …).
+// Called from server code (server.ts), after main() has branched.
 export function protectServerEntity(entity: Entity, components: ComponentWithValidation[]) {
   for (const component of components) {
     component.validateBeforeChange(entity, (value) => {
@@ -123,6 +127,191 @@ export function initServer() {
   engine.addSystem(gameLoopSystem)
 }
 ```
+
+## Deny-by-default write guard
+
+A component without a validator accepts every client write, on any entity, including entities the client invents (**SKILL.md** → *Validator slots and defaults*). Close that with one global validator per component that refuses client writes unless a rule allows them. The server's own writes never pass through validators, so refusing everything does not stop the server.
+
+```typescript
+// server/writeGuard.ts — call installWriteGuard() once, from the server branch of main()
+import { engine, Entity, NetworkEntity } from '@dcl/sdk/ecs'
+
+type WriteCheck = (v: { entity: Entity; newValue: unknown; senderAddress: string; createdBy: string }) => boolean
+
+// Every client write the scene accepts, by component name. Here: a shared screen
+// any visitor may control, synced by clients under the fixed id 5500.
+const CLIENT_WRITABLE: Record<string, WriteCheck> = {
+  'myscene::ScreenState': (v) => {
+    const net = NetworkEntity.getOrNull(v.entity) // set by the server before validating
+    return net !== null && net.networkId === 0 && net.entityId === 5500 && isValidScreenState(v.newValue)
+  }
+}
+
+export function installWriteGuard(): void {
+  // main() runs after the engine is sealed, so this single pass already sees every
+  // component the scene will ever have: built-in, custom and SDK-internal.
+  for (const component of engine.componentsIter()) {
+    const check = CLIENT_WRITABLE[component.componentName]
+    component.validateBeforeChange((v) => (check ? check(v) : false))
+  }
+}
+```
+
+- **One global slot per component.** A module that calls `X.validateBeforeChange(cb)` later replaces the guard for `X`, and a module that registered one earlier is overwritten by it. Add each module's rule to `CLIENT_WRITABLE` instead. Per-entity validators (`protectServerEntity`) still apply on top: a write must pass both.
+- **Check values, not only who may write.** `isValidScreenState` (yours) bounds every field: an index within the scene's own list, timestamps near the server's `Date.now()`.
+- **Still open** (no validator reaches them): whole-entity deletes from clients, entities allocated for refused writes, and room messages. **SKILL.md** → *Validator slots and defaults*.
+
+## Request/reply over room messages
+
+Room messages have no request id and no error channel, and a `send()` before the room is ready waits in a queue (**SKILL.md** → *Messages*). Build each round trip so a waiting UI always ends:
+
+1. **Correlate.** The reply echoes a key from the request (`name`, `itemId`); the listener ignores replies for other keys.
+2. **Time out from readiness.** Bound the wait for the room (a cold start takes ~15 s) and start the reply timeout only once it is ready. Make the client's reply timeout longer than any upstream timeout on the server, so the player sees the server's error rather than a generic timeout.
+3. **Memoize only answers.** Drop a timed-out promise from the memo so a later call retries; otherwise every caller for the rest of the session awaits the same dead result.
+4. **Server: one reply on every accepted path**, a thrown `Storage.get` included, and every handler registered before the first `await` of startup.
+
+```typescript
+// client/requests.ts
+import { timers } from '@dcl/sdk/ecs'
+import { room } from '../shared/messages' // requestValue: { name }, valueResult: { name, value }
+
+const READY_TIMEOUT_MS = 30_000 // waiting for the room: covers a cold start
+const REPLY_TIMEOUT_MS = 8_000  // after the room is ready
+const pending = new Map<string, Promise<string>>()
+
+export function requestValue(name: string): Promise<string> {
+  const memo = pending.get(name)
+  if (memo) return memo
+  const promise = new Promise<string>((resolve) => {
+    let settled = false
+    let clockStarted = false
+    let timer = timers.setTimeout(() => finish('', false), READY_TIMEOUT_MS)
+    const startReplyClock = () => {
+      if (clockStarted) return
+      clockStarted = true
+      timers.clearTimeout(timer)
+      timer = timers.setTimeout(() => finish('', false), REPLY_TIMEOUT_MS)
+    }
+    const offReply = room.onMessage('valueResult', (data) => { if (data.name === name) finish(data.value, true) })
+    const offReady = room.onReady((ready) => { if (ready) startReplyClock() })
+    function finish(value: string, answered: boolean) {
+      if (settled) return
+      settled = true
+      timers.clearTimeout(timer)
+      offReply()
+      offReady()
+      if (!answered) pending.delete(name) // a later call retries
+      resolve(value)                       // '' is a value every caller already handles
+    }
+    if (room.isReady()) startReplyClock()  // onReady does not fire for the current state
+    room.send('requestValue', { name })    // queued until the room is ready
+  })
+  pending.set(name, promise)
+  return promise
+}
+```
+
+```typescript
+// server/requests.ts — call from server init before its first await
+import { Storage } from '@dcl/sdk/server'
+import { room } from '../shared/messages'
+
+const READABLE = new Set(['motd', 'eventSchedule']) // allow-list, never a deny-prefix
+const COOLDOWN_MS = 2_000
+const lastRequestAt = new Map<string, number>()      // prune on leave
+
+export function registerRequestHandlers(): void {
+  room.onMessage('requestValue', async (data, context) => {
+    if (!context) return
+    const from = context.from.toLowerCase()
+    const now = Date.now()
+    if (now - (lastRequestAt.get(from) ?? 0) < COOLDOWN_MS) return // throttled: the client times out
+    lastRequestAt.set(from, now)
+    let value = ''
+    try {
+      if (READABLE.has(data.name)) value = JSON.stringify((await Storage.get(data.name)) ?? '')
+    } catch (error) {
+      console.error('[SERVER] requestValue failed', data.name, error)
+    }
+    room.send('valueResult', { name: data.name, value }, { to: [context.from] }) // one reply, every accepted path
+  })
+}
+```
+
+**The server as one shared poller.** When every client would poll the same external source (a published sheet, a CMS), let the server poll it once, keep the last value in Storage, seed its cache from Storage at start-up and push only changes; clients keep a direct fetch as the fallback for when the server does not answer. After seeding, broadcast once: clients that asked during start-up got nothing, and the first poll matches the seed, so a change-only push would never send it. Keep the poll-and-diff code in one module both sides import, so the fallback cannot drift.
+
+## Chunking large room payloads
+
+A room message over ~13 KB is refused (**SKILL.md** → *Messages*). Split on code points while counting UTF-8 bytes (`string.length` counts UTF-16 units, so non-ASCII text overshoots), and reassemble per key and version so a live update racing a snapshot never mixes two versions.
+
+```typescript
+// shared/chunk.ts
+export const CHUNK_BYTES = 8000 // leaves room for the envelope fields under the limit
+
+export function chunkUtf8(text: string, maxBytes = CHUNK_BYTES): string[] {
+  const chunks: string[] = []
+  let current = ''
+  let bytes = 0
+  for (const ch of text) { // iterates code points: a surrogate pair is never split
+    const cp = ch.codePointAt(0)!
+    const size = cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4
+    if (bytes + size > maxBytes) { chunks.push(current); current = ''; bytes = 0 }
+    current += ch
+    bytes += size
+  }
+  chunks.push(current)
+  return chunks
+}
+
+// Sender: one message per chunk, { key, version, chunkIndex, chunkCount, payload }.
+// Receiver: one buffer per key, reset when version or chunkCount changes.
+type Buffer = { version: number; parts: string[]; received: number }
+const buffers = new Map<string, Buffer>()
+
+export function onChunk(m: { key: string; version: number; chunkIndex: number; chunkCount: number; payload: string }): string | null {
+  let b = buffers.get(m.key)
+  if (!b || b.version !== m.version || b.parts.length !== m.chunkCount) {
+    b = { version: m.version, parts: new Array(m.chunkCount), received: 0 }
+    buffers.set(m.key, b)
+  }
+  if (b.parts[m.chunkIndex] === undefined) b.received++
+  b.parts[m.chunkIndex] = m.payload
+  if (b.received < m.chunkCount) return null
+  buffers.delete(m.key)
+  return b.parts.join('') // complete text of this version
+}
+```
+
+## Client signs, server adds the secret
+
+A `fetch` or `signedFetch` made on the server is not signed as any player, so an API that requires the player's signed-fetch headers refuses it (a reward API answered `sign_required` once claims moved to the server, observed 2026-11). For a third-party API that needs both the player's signature and a secret (a rewards or claim API): the client asks the server which URL it will call, signs exactly that request with `getHeaders()` from `~system/SignedFetch`, and sends the headers in a room message. The server keeps only the `x-identity-*` headers, takes the beneficiary from `context.from`, adds the secret to the body and makes the call. The secret never reaches a client, and a client cannot set any other header on the server's request.
+
+```typescript
+// client
+import { getHeaders } from '~system/SignedFetch'
+const { headers } = await getHeaders({ url, init: { method: 'POST', headers: { 'Content-Type': 'application/json' } } })
+room.send('claim', { rewardId, signedHeaders: JSON.stringify(headers) })
+
+// server (EnvVar from '@dcl/sdk/server'), inside room.onMessage('claim', async (data, context) => { … })
+const forwarded: Record<string, string> = {}
+try {
+  for (const [k, v] of Object.entries(JSON.parse(data.signedHeaders) as Record<string, unknown>)) {
+    if (/^x-identity-/i.test(k) && typeof v === 'string') forwarded[k] = v
+  }
+} catch { return /* reply with an error: one reply on every path */ }
+const key = await EnvVar.get('REWARD_API_KEY')
+if (!key) return // fail closed (SKILL.md → Environment Variables)
+const res = await fetch(url, {
+  method: 'POST',
+  headers: { ...forwarded, 'Content-Type': 'application/json' },
+  body: JSON.stringify({ key, beneficiary: context.from })
+})
+```
+
+- It works only when the API does not bind the body to the signature: the server changes the body, so an API that checks a non-empty `metadata.hashPayload` (**scene-runtime** → *Your own backend*) refuses it.
+- The server must call the exact URL and method the client signed. The headers carry a timestamp the API checks, so forward them as soon as the message arrives rather than queueing them.
+- The forwarded headers are a credential for that URL until their timestamp expires: never log them, nor a successful response that carries a reward token.
+- Every other value the client sends (`rewardId`, a node name) is still client input: look it up in a server-side allow-list.
 
 ## State Reconciliation
 
@@ -424,7 +613,7 @@ Limits a scene creator can realistically hit and should design around:
 | Max open WebSockets | **32** concurrent | additional connections rejected |
 | Max WebSocket message | **1 MB** (1,048,576 bytes) | oversized send rejected locally |
 | Outbound `sendMessages` per tick | **512** | excess messages dropped |
-| Scene→comms message | **30,000 bytes** max | (separate transport guidance: keep synced messages under 13 KB — see SKILL.md) |
+| Scene→comms message | **13,269 bytes** max | refused with `message too large`, and the throw stops the rest of that tick's outgoing messages; room messages and CRDT sync both use this path: keep each under 13 KB (SKILL.md → Messages) |
 | Live entities | **100,000** max | — (very unlikely to hit) |
 
 The in-flight host-call cap is **isolate-wide**: one counter (`maxInflightHostCalls`, default 40, in `decentraland/hammurabi-headless`) shared by every host call the scene makes — `signedFetch`, runtime APIs, and each Storage request — not a per-Storage or storage-service queue. On breach the excess call **rejects** immediately with `Error('too many concurrent host calls')`; nothing is queued or retried. The SDK's Storage wrapper (`@dcl/sdk/server`) catches that rejection (internally `wrapSignedFetch` converts it into an error tuple), logs a `console.error`, and resolves the call to **`false`**: `Storage.set` / `Storage.player.set` never throw on a failed write, so an unchecked write fails silently and persisted state goes stale or is lost. Always check the boolean. The `delete` variants behave differently: a failed delete **throws**, and `false` only means the key did not exist.
