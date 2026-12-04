@@ -76,6 +76,12 @@ For full dialogue scripting, movement paths, state machines, and all config opti
 
 - **dcl-npc-toolkit must be statically imported from the entry point.** The toolkit calls `engine.defineComponent(...)` at module-load time. `engine.defineComponent` throws `"Engine is already sealed. No components can be added at this stage"` if it runs after the engine seals. A dynamic `await import('./client-setup')` defers that registration past the seal point. So any module that imports the toolkit must be reached via a **static** `import` from `index.ts`. In an authoritative-server scene, keep the client setup (which imports the toolkit) static and dynamically import only the server-only branch. See **authoritative-server**.
 
+### GLB NPCs, with or without the toolkit
+
+- **Every clip that can hold for an unknown time loops** (idle, talking, waiting for the player's click). A one-shot that ends leaves the NPC frozen or in its bind pose, depending on the client. Switch clips only on state changes: `playSingleAnimation` restarts a clip that is already playing. On mobile keep at most two clips playing at once (**animations-tweens** → *Blending, and the mobile client*).
+- **Give the NPC its own click target:** a child entity with `MeshCollider.setBox(child, ColliderLayer.CL_POINTER)` sized to the body. A slim model gives the pointer little to hit, and a pointer-only collider on an NPC that moves never shoves the player.
+- **Conversation cameras** (framing from the NPC's facing, hiding the player's own avatar, releasing everything when the talk ends): **camera-control** → `references/camera-patterns.md` → *Dialog shots*.
+
 ---
 
 ## Approach 2 — AvatarShape (Decentraland avatar look)
@@ -241,7 +247,7 @@ When the controller selection above favours HTN, load `htn-npcs` for the matchin
 Engine-team test scenes for the `AvatarShape` approach (exercised against the real engine):
 
 - [4,20-avatar-shape](https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/4,20-avatar-shape) — spawn AvatarShape NPCs with base-avatar wearables and with on-chain collection wearable URNs; `name: ''` to hide the name tag.
-- [4,19-avatar-shape-movement](https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/4,19-avatar-shape-movement) — moving an AvatarShape by mutating its `Transform` (walks to target) and by `Tween`/`TweenSequence`; an `AvatarAttach` box on the NPC's hand via its `id`.
+- [4,19-avatar-shape-movement](https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/4,19-avatar-shape-movement) — moving an AvatarShape by mutating its `Transform` (walks to target) and by `Tween`/`TweenSequence`; an `AvatarAttach` box on the NPC's hand via its `id` (Unity desktop only: **player-avatar** → *Attach to a Specific Player*).
 - [4,21-avatar-shape-emotes](https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/4,21-avatar-shape-emotes) — clone the local player onto an NPC using `getPlayer().wearables` / `.emotes`, then cycle emotes via `expressionTriggerId`.
 - [4,22-avatar-shape-scene-emotes](https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/4,22-avatar-shape-scene-emotes) — play custom scene emotes on an NPC by setting `expressionTriggerId` to an `_emote.glb` path.
 

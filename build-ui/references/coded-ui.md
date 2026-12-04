@@ -158,6 +158,22 @@ ReactEcsRenderer.addUiRenderer(owner, Modal, { virtualWidth: 1920, virtualHeight
 
 Keep scene renderers below `1000` — the Admin Tools smart item's toolkit UI lives there (`ui-components.md` → Renderer zIndex).
 
+**Mount a large panel only while it is open.** `addUiRenderer` on open and `removeUiRenderer` once its exit animation has finished: a closed panel then costs nothing per frame, and the re-added renderer is the newest, so it lands on top of whatever opened since. Guard the delayed removal with a token so a quick reopen is not torn down:
+
+```ts
+let showToken = 0
+export function closePanel() {
+  const token = ++showToken
+  startExitAnimation()
+  timers.setTimeout(() => { if (token === showToken) ReactEcsRenderer.removeUiRenderer(panelOwner) }, 300)
+}
+export function openPanel() { ++showToken; ReactEcsRenderer.addUiRenderer(panelOwner, Panel, OPTIONS) }
+```
+
+Its buttons stay live until the removal: guard each action on the panel's logical open flag, not on whether it is drawn (`SKILL.md` → *Interaction layers*, two-variable exit gate). Always-on HUD pieces belong in the main renderer instead.
+
+**One screen region, one owner.** When several independent modules can each put a panel in the same place (a bottom-centre HUD), the last one shown draws over the first and the last one hidden frees the region while another still uses it. Keep a module-level holder that a feature claims by name before drawing and releases on close; ambient UIs register a "hide yourself" callback so a claim can evict them, and a UI that must not be interrupted (a minigame in progress) registers none, so the claim fails.
+
 ## Hybrid scenes: a coded panel next to editable roots
 
 The editable aggregator (`src/ui/index.tsx`) owns `setUiRenderer` with no options. Mount the coded part from a module **outside** `src/ui/` (e.g. `src/coded-ui/Inventory.tsx`) with `addUiRenderer` from `main()`:
@@ -218,6 +234,8 @@ export function toggleMenu() { showMenu = !showMenu }
 ```
 
 `display: 'none'` hides an element without removing it. UI renders as a 2D overlay on top of the 3D scene.
+
+The render function runs every frame, so keep it to reading values. Resolve atlas UVs, `UiTexture` objects and lookup tables once (at init or on first open) into module variables, and rebuild strings and colours only when their input changes. Replace an object you change, never mutate it in place: react-ecs diffs props by reference, then by `JSON.stringify`, so a `Color4` or `uvs` array changed in place is never seen (`SKILL.md` → **The driver pattern**).
 
 ## Patterns
 
@@ -327,7 +345,7 @@ const Scoreboard = () => {
 }
 ```
 
-Always route every close path (close button, timer, leaving the area) through `closeScoreboard()` so the controls are never left hidden. If the modal is a **rules card**, keep its content to 3–5 short lines or a diagram image (`{baseDir}/SKILL.md` → *Rules: show, don't tell*).
+Always route every close path (close button, timer, leaving the area) through `closeScoreboard()` so the controls are never left hidden. `InputModifier` on the player is a single component shared by every feature, so this `deleteFrom` also lifts a lock that a cutscene or another panel set: in a scene with other movement locks, take and release the lock through one owner (**advanced-input** → *One owner for the player lock*). If the modal is a **rules card**, keep its content to 3–5 short lines or a diagram image (`{baseDir}/SKILL.md` → *Rules: show, don't tell*).
 
 ### Timed announcement
 
@@ -404,6 +422,8 @@ Fixed header + scrollable body with `flexGrow: 1`:
 
 ### Inventory grid (flex wrap)
 
+For a collection that can grow large, render a fixed pool of slots addressed by index and page through the data, rather than `.map()` over everything inside an `overflow: 'scroll'` box. Per-frame cost is then bounded by the page size, slot keys and per-slot animation targets stay stable across pages, and paging works from keys or buttons without a scroll gesture. The `.map()` form below suits small lists.
+
 ```tsx
 <UiEntity uiTransform={{ width: 350, flexDirection: 'row', flexWrap: 'wrap' }}>
   {items.map((item, i) => (
@@ -428,6 +448,33 @@ Fixed header + scrollable body with `flexGrow: 1`:
   uiBackground={{ color: isHovered ? Color4.White() : Color4.Gray() }}
 />
 ```
+
+### Tween-driven motion
+
+A `Tween` on an entity that has only a `Transform` gives coded UI every SDK easing for free: the Explorer animates the entity and writes its `Transform` back, and the render reads it into sizes and offsets.
+
+```tsx
+import { engine, Transform, Tween, EasingFunction } from '@dcl/sdk/ecs'
+import { Vector3 } from '@dcl/sdk/math'
+
+const pulse = engine.addEntity()
+Transform.create(pulse, { scale: Vector3.One() })
+
+export function press() {
+  Tween.createOrReplace(pulse, {
+    mode: Tween.Mode.Scale({ start: Transform.get(pulse).scale, end: Vector3.create(0.9, 0.9, 0.9) }),
+    duration: 120,
+    easingFunction: EasingFunction.EF_EASEOUTQUAD
+  })
+}
+
+// in render: const s = Transform.get(pulse).scale.x
+// <UiEntity uiTransform={{ width: 96 * s, height: 96 * s }} … />
+```
+
+- Start from the entity's current value (`Transform.get(pulse).scale`), so an interrupted animation continues from where it is.
+- Remove the `Tween` (or the entity) when the motion ends: a finished `Tween` left on the entity still costs a serialization every tick (**animations-tweens** → *Delete a one-shot `Tween` once it completes*).
+- In editable UI the multiplication freezes the node: move the easing to a driver (`adapting-coded-ui.md` §2).
 
 ### Texture UV helpers (sprite sheets, rotation)
 
@@ -504,30 +551,32 @@ function Panel() {
 // on submit: typed = ''; clearInput = true
 ```
 
-### Responsive sizing from UiCanvasInformation (verified in test scene 76)
+### Responsive sizing from UiCanvasInformation
 
-A system refreshes a module-level object each frame; the component sizes itself from it. `width` / `height` are raw canvas pixels (see `ui-components.md`). Prefer `%` sizing where possible.
+For a share of the screen, use a percent literal (`width: '80%'`). `UiCanvasInformation.width` / `height` are raw canvas pixels, and every px value in `uiTransform` is multiplied by the UI scale factor, so feeding canvas pixels (or your own `canvas / 1920` factor) into a size applies the fit twice: far too big on a high-density screen, too small in a small window. When code needs the screen size in the units it lays out in (to place one element against another), divide by the same contain-fit factor react-ecs uses:
 
 ```typescript
-// index.ts
-export let canvasInfo = { width: 0, height: 0 }
+// index.ts: canvas size in virtual px, refreshed each frame
+import { isMobile } from '@dcl/sdk/platform'
+export const canvasInfo = { width: 1920, height: 1080 }
 
-export function main() {
-  setupUi()
-  engine.addSystem(() => {
-    const c = UiCanvasInformation.getOrNull(engine.RootEntity)
-    if (!c) return
-    canvasInfo.width = c.width
-    canvasInfo.height = c.height
-  })
-}
+engine.addSystem(() => {
+  const c = UiCanvasInformation.getOrNull(engine.RootEntity)
+  if (!c) return
+  // the active virtual size: 1920x1080 passed to the renderer, overridden to 1600x720 on mobile (7.26.0+)
+  const [vw, vh] = isMobile() ? [1600, 720] : [1920, 1080]
+  const scale = Math.min(c.width / vw, c.height / vh)
+  canvasInfo.width = c.width / scale
+  canvasInfo.height = c.height / scale
+})
 ```
 
 ```tsx
-// ui.tsx
-import { canvasInfo } from './index'
-<UiEntity uiTransform={{ width: canvasInfo.width * 0.8, height: canvasInfo.height * 0.8 }} />
+// ui.tsx: one of the two equals the virtual size, the other grows on wider or taller screens
+<UiEntity uiTransform={{ width: canvasInfo.width - 200, height: 120 }} />
 ```
+
+Only with the virtual screen disabled (`{ virtualWidth: 0, virtualHeight: 0 }`, or no size below 7.26.0) are canvas pixels layout units as they stand.
 
 ### Dropdown driven externally
 
@@ -552,6 +601,6 @@ Every coded pattern above has an editable form; use it unless the pattern is gen
 | `.map()` over runtime data | **stays coded** (own module, `addUiRenderer`) |
 | `uiText` bag on a `UiEntity` | a `Label` child |
 | computed UVs (spinner) | driver writes a `number[]` state variable bound to `uvs` |
-| `canvasInfo.width * 0.8` | driver writes a px state variable from `UiCanvasInformation` |
+| `canvasInfo.width * 0.8` | a percent literal (`'80%'`), or a driver px variable converted to virtual px (Responsive sizing above) |
 | array-return stacking | tree order inside one root, or separate roots in the aggregator |
 | `TouchScreenControls` on open/close | driver reacts to `state.visible`; MobileHUD panel owns the static config |

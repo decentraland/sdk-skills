@@ -57,7 +57,3 @@ Wait-Process -Name Decentraland -Timeout 30 -ErrorAction SilentlyContinue   # co
 ```
 
 Relaunching once after a confirmed exit connected first try on both attempts in testing.
-
-## A re-baked GLB keeps rendering its old contents
-
-The dev server serves current bytes; the staleness is in the Explorer's own asset cache (analysis: [`internals.md`](internals.md) → Re-baked GLB staleness). GLBs added or renamed after `launch_preview` can be missing in-world until `explorer_reload_scene` or a full preview restart, and a GLB **overwritten in place under the same name** can keep showing the old mesh. `src/` hot reload is unaffected. Symptom: the mesh you just exported is absent or visibly stale while `explorer_get_scene_logs` shows no load error. Also check `.dclignore`: an ignored path is never served at all.

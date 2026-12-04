@@ -195,7 +195,7 @@ only `AudioSource` is analysed and a stream or video visualizer stays at zero (s
 warns that silence and an unread source both produce zeros. Source and implementation:
 audio-analysis (`{baseDir}/../audio-analysis/SKILL.md`).
 If play must also work without audio, provide a readable alternative. Official [docs change b4d4c88](https://github.com/decentraland/docs/commit/b4d4c88191f3d65fc2214f586c86dfb9447ce55e)
-records AudioAnalysis and AudioEvent support in mobile v1.14.0; an unqualified “desktop only”
+records AudioAnalysis and AudioEvent support on mobile; an unqualified “desktop only”
 claim is outdated. For a speaking indicator rather than audio analysis, see the separate
 [voice activity finding](dcl-capability-links.md#voice-and-communication).
 
@@ -258,7 +258,7 @@ mechanic needs implementation or a specific gap affects its design; the examples
 
 The [mobile gap list](https://docs.decentraland.org/creator/build-for-mobile/mobile-client/missing-features)
 was reviewed for v1.15.0, October 2026. It records remaining movement/collision/moving-platform
-differences, missing AvatarNametag and TweenSequence, and lack of official Smart Items support.
+differences, missing AvatarNametag, and lack of official Smart Items support.
 YouTube/Google Drive video URLs are unsupported there. These conditions guide the affected
 interaction; they are not genre-wide prohibitions. Omission from that page alone does not prove
 feature support. Check newer releases when a listed gap matters.

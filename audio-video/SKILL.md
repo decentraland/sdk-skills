@@ -43,6 +43,8 @@ Folder: default `assets/Audio/`; reuse an existing legacy (`assets/scene/Audio/`
 
 Attach to any entity for positional sound. Fields: `audioClipUrl: string` (local file path, required), `playing?: boolean`, `loop?: boolean`, `volume?: number` (default 1.0), `pitch?: number` (playback speed, default 1.0), `currentTime?: number` (where playback starts, in seconds, default 0; the client never writes the live position back), `global?: boolean`. `audioClipUrl` must be a **local file** in the scene (download external clips into `assets/Audio/` first). Supported formats: `.mp3` (recommended for music), `.ogg` (recommended for sound effects, smaller), `.wav`. Keep audio files small — large files increase scene load time. A 16-bit `.wav` is several times the size of the same clip as MP3/OGG — convert before dropping it in (`ffmpeg -i in.wav -b:a 128k out.mp3`).
 
+**Write levels in dB through one converter.** `volume` is a linear gain: the Unity Explorer copies it straight onto Unity's `AudioSource.volume` (`AudioSourceExtensions.cs`), so `0.2` and `0.4` are only 6 dB apart and raw numbers picked file by file cannot be balanced against each other. Keep each level as a named dB constant and convert at the call site: `const db = (dB: number) => Math.pow(10, dB / 20)` (`db(0)` = 1, `db(-6)` ≈ 0.5, `db(-20)` = 0.1). A production scene mixes its ambience beds at about -33 dB by day and -40 dB at night. Default optional levels with `??`: `volume || 1` turns a deliberate `0` (a source that starts silent and fades in) into full volume, and the same trap hits `loop`, `pitch` and `currentTime`.
+
 Audio is **spatial by default** — volume decreases with distance from the entity. Set `global: true` for non-spatial (same volume everywhere).
 
 **Every `AudioSource` entity needs a `Transform` — including `global: true` ones.** The Unity Explorer creates the Unity audio source only for entities that carry a `TransformComponent` (`UpdateAudioSourceSystem.CreateAudioSource` query, unity-explorer main 2026-10). Without one the SDK, the build and the headless engine all accept the component, but nothing ever plays and no error is logged. `global` changes spatialization, not this prerequisite. Create `Transform.create(entity)` (any position) before `AudioSource.create` — a silent wind bed and, later, a silent voice cue in the same project were both this (2026-10). Listed as a validation rule in `{baseDir}/../create-scene/references/entity-validation-rules.md`.
@@ -74,7 +76,7 @@ function playVaried(entity: Entity, clip: string, spread = 0.06) {
 
 Skip it for music, voice lines and UI cues whose exact note matters.
 
-**One `AudioSource` plays one clip at a time.** `playSound` on an entity that is already playing replaces that clip (the retrigger test scene's URL-swap case), so cues that can overlap — a click, a verdict sting, a death sound — each need their own entity, and positional repeats that can stack (several tiles clicked in a row) need a small pool of entities used round-robin. Also check each clip's length against the moment it plays in (`ffprobe -v quiet -show_entries format=duration -of csv=p=0 file.mp3`): a 10 s sting over a 2 s gameplay beat is either cut off by the next cue or spills past it (owner-reported, 2026-10).
+**One `AudioSource` plays one clip at a time.** `playSound` on an entity that is already playing replaces that clip (the retrigger test scene's URL-swap case), so cues that can overlap — a click, a verdict sting, a death sound — each need their own entity, and positional repeats that can stack (several tiles clicked in a row) need a small pool of entities. Take an idle one first (`AudioSource.get(e).playing` is `false` once a one-shot ends on its own) and fall back to the oldest: a pure round-robin pool silently cuts whatever its next slot is playing, including a long or looping clip another caller still holds. Keep music, ambience and any loop whose volume you ride on dedicated entities, outside the one-shot pool. Also check each clip's length against the moment it plays in (`ffprobe -v quiet -show_entries format=duration -of csv=p=0 file.mp3`): a 10 s sting over a 2 s gameplay beat is either cut off by the next cue or spills past it (owner-reported, 2026-10).
 
 **There is no fade or crossfade API.** `PBAudioSource` has `volume` and nothing else for levels, so ducking is a system that eases `AudioSource.getMutable(entity).volume` toward a target per frame (write only while the value is changing). To duck music and bring it back mid-track, keep it `playing: true` at volume 0 — or pause with `stopSound(entity, false)` and resume with `playSound(entity, url, false)`, since the default `resetCursor` would restart the track.
 
@@ -89,7 +91,7 @@ engine.addSystem(() => {
 })
 ```
 
-The engine only flips the flag on natural completion — a scene-initiated `stopSound()` is your own write, and looping clips never flip it. Alternatively use `audioEventsSystem` for a callback per `MediaState` change (`MS_PLAYING → MS_READY` = stopped, `MS_ERROR` = file failed to load) — see the Audio Events System section below. Treat both as notifications rather than guarantees — don't build logic that hard-blocks on them without a timeout fallback. On mobile, `AudioEvent` needs app 1.14.0+; older mobile apps emit no audio events (the timeout fallback covers that case) and mix volume and spatial attenuation audibly differently from desktop.
+The engine only flips the flag on natural completion — a scene-initiated `stopSound()` is your own write, and looping clips never flip it. Alternatively use `audioEventsSystem` for a callback per `MediaState` change (`MS_PLAYING → MS_READY` = stopped, `MS_ERROR` = file failed to load) — see the Audio Events System section below. Treat both as notifications rather than guarantees — don't build logic that hard-blocks on them without a timeout fallback. On mobile, volume and spatial attenuation can sound different from desktop: check levels on a phone.
 
 Players must interact with the scene (click) before audio can play (browser autoplay policy). If an audio file needs to be ready to play the instant the player interacts, use the `AssetLoad` component to pre-load the asset.
 
@@ -97,11 +99,13 @@ A sound started at scene startup plays **behind the Explorer's loading screen**.
 
 ## AudioStream (Streaming)
 
-Stream audio from a URL (radio, live streams). If the user did not supply the URL, confirm the source with them before adding one. Key fields: `url` (streaming URL), `playing`, `volume`. Non-spatial by default — plays at same volume everywhere. Set `spatial: true` with `spatialMinDistance`/`spatialMaxDistance` for distance-based volume.
+Stream audio from a URL (radio, live streams). If the user did not supply the URL, confirm the source with them before adding one. Key fields: `url` (streaming URL), `playing`, `volume`. Non-spatial by default — plays at same volume everywhere. Set `spatial: true` with `spatialMinDistance` (default 0) / `spatialMaxDistance` (default 60) for distance-based volume (`PBAudioStream` fields 4–6; the proto's header comment "not affected by its position" predates them). The Unity Explorer makes the stream spatial only when the entity also has a `Transform` (`CreateMediaPlayerSystem`); without one the flag is ignored and it plays everywhere. Same three fields and defaults on `VideoPlayer`.
 
 Query state with `AudioStream.getAudioState(entity)` which returns a `PBAudioEvent | undefined` — an object with a `state` field (a `MediaState` enum: `MS_PLAYING`, `MS_ERROR`, etc.) and a `timestamp` field, not a bare enum. Read the state as `AudioStream.getAudioState(entity)?.state`. For callback-style state changes instead of polling, `audioEventsSystem.registerAudioEventsEntity` works on AudioStream entities too (see the AudioSource finish-detection note above).
 
 `AudioStream` and `AudioSource` expose no playback position: `AudioEvent` carries only `state` and `timestamp`, and `AudioSource.currentTime` is input only. To sync visuals to a stream, anchor your own `Date.now()` clock at the play event, or react to live `AudioAnalysis`. A `VideoPlayer` does report its position (`currentOffset` in `videoEventsSystem` events).
+
+**A shared radio without networking stays in step only per track.** Build the station from per-track files with known durations, and let every client derive the same timeline from the clock: anchor at the start of the UTC day, shuffle with an RNG seeded by the day number, lay durations end to end, look up `now`. Everyone hears the same track, but a late joiner hears it from its start and is cut at its scheduled end, since an `AudioStream` cannot seek (a local `AudioSource` file can start at `currentTime`, and a `VideoPlayer` at `position`). Recipe: `{baseDir}/references/media-patterns.md` → *Shared radio station*.
 
 ## Audio Events System (audioEventsSystem)
 
@@ -147,11 +151,19 @@ States: `VS_READY`, `VS_PLAYING`, `VS_PAUSED`, `VS_ERROR`, `VS_BUFFERING`.
 
 **Re-registration preserves last-reported state:** calling `registerVideoEventsEntity` on an already-registered entity replaces the callback but retains the last-reported state, so the new callback does not replay an already-reported state change. The same holds for `assetLoadLoadingStateSystem.registerAssetLoadLoadingStateEntity`: re-registering keeps the count of already-reported events, so callbacks are not duplicated.
 
-Share one VideoPlayer across multiple screens by referencing the same `videoPlayerEntity` in multiple `Material.Texture.Video()` calls.
+Share one VideoPlayer across multiple screens by referencing the same `videoPlayerEntity` in multiple `Material.Texture.Video()` calls. To switch what a whole venue shows (scheduled show, intermission loop, the Admin Tools screen), rewrite each screen's texture to point at another player entity and leave the players running; start screens on an unlit black material so they are not grey before any video exists.
 
 To play video on a non-primitive shape (curved screens), use `GltfNodeModifiers` to swap the material of a GLTF model.
 
 **Restarting a playing video from 0 takes two updates.** Writing `position: 0` again does not seek: the Unity Explorer applies `position` only on the update where `playing` flips (`UpdateMediaPlayerSystem.UpdateVideoStream`), and the Bevy Explorer seeks only when `position` moves ≥ 0.5 s from the last value it was given (`av/src/plugin.rs`). Write `playing: false, position: -1`, then in a later tick, ~200 ms on, `playing: true, position: 0` (dcl-one ADR `2026-11-26-toolkit-video-restarts`; the Admin Tools Restart does exactly this). Two writes in the same tick collapse into one update.
+
+**Seeking, switching and clock sync** (recipes: `{baseDir}/references/media-patterns.md` → *Scheduled video and show control*):
+
+- **A scheduled recording needs no networking.** Each client starts it at `position = Date.now() / 1000 - startEpoch`, modulo the video length when it loops (keep the length in your schedule data: the client learns it only after loading). Late joiners land in the right place; accuracy is each device's clock. Write no `position` for a live stream: the Unity Explorer skips the seek for live media and starts at the live edge (`MediaPlayerExtensions.SetPlaybackProperties`).
+- **Switch `src` with a seek in two steps:** `playing: false` now, then on a later tick `src`, `position`, `loop` and `playing: true` in one write (production pattern). The Unity Explorer re-creates the player on a `src` change and applies `position` once the new media opens; Bevy not checked.
+- **Clear `position` once the video is playing.** The Unity Explorer re-applies a set `position` on every later `playing` flip (`UpdatePlaybackProperties`), so pausing and resuming a video joined mid-way jumps back to the join point. Write `position: undefined` after the seek has landed.
+- **Right after a seek, `currentOffset` still reads the old time.** Gate anything driven by video time until `getVideoState(e)?.state === VideoState.VS_PLAYING` and `currentOffset` is within ~2 s of the target, with a cap of a few seconds so a live stream or a failed seek cannot block forever (observed in a production venue, 2026).
+- **Drive show control from `currentOffset`, not a separate timer.** Cues keyed on video time follow buffering, pauses and seeks; a late joiner replays only the passed cues that set lasting state.
 
 ## Live stream and DCL Cast (`@dcl/sdk/cast`)
 
@@ -189,7 +201,9 @@ External audio/video URLs need no scene.json permission: `{baseDir}/../create-sc
 
 - **Simultaneous videos**: Avoid playing multiple videos at once. Only play more than 1 simultaneous video if explicitly requested. The maximum depends on each player's quality setting (as low as 1 on Low quality — see the Video Limits table in `{baseDir}/references/media-reference.md`), so treat 1 as the only safe floor.
 - **HTTPS required**: Video sources must be HTTPS URLs — HTTP won't work
-- **Distance-based control**: Pause video when player is far away to save bandwidth
+- **Distance-based control**: start the video muted as the player approaches, so the picture is already running and seeked on arrival; unmute inside; when the player is far, `VideoPlayer.deleteFrom` the entity (the Unity Explorer disposes the media player when the component goes, `CleanUpMediaPlayerSystem`; a paused player stays alive)
+- **Mobile has its own video focus view** (reported by a production team, 2026, not checked in client source): tapping a playing screen in the mobile app opens a full-screen view with chat and takes the pointer there. Keep a scene-built "click the screen to focus" camera desktop-only, and branch only after the platform is known (**advanced-input** → *Platform detection*: `isMobile()` is `false` until the explorer answers)
+- **Keep keyed media URLs out of scene code.** A URL with a signature or key in its query string ships to every visitor in the scene bundle and expires on its own schedule. Load it from data the scene fetches (the schedule or config that already drives the show) and keep only a token-free fallback in code, so rotating it needs no redeploy
 - **Supported formats**: `.mp4` (H.264), `.webm`, HLS (`.m3u8`) for live streaming
 - **Live streaming**: Use HLS (`.m3u8`) URLs — most reliable across clients
 

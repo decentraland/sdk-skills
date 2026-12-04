@@ -29,10 +29,6 @@ Recovery after closing the scene: on the next open the data layer re-seeds `Scen
 
 The failing relaunch, verified parts first: each `launch_preview` grabs a **fresh ephemeral MCP port** (`[Gateway] launching preview … with MCP on :53880`) and passes it as `--mcp-port`, and the desktop Explorer is **single-instance**, so a second launch's deep link is handed to the window already open. The inference (not read off the Explorer source) is that the open window keeps its MCP on the *old* port and never binds the new one. Observed 2026-10-08: two launches in a row reproduced it, and the failure path also killed the dev server it had just started.
 
-## Re-baked GLB staleness
-
-Not the dev server's doing: `@dcl/sdk-commands` re-walks the project on every content request, serves current bytes `no-cache`, versions each file's id by `mtime`, and runs a chokidar watcher the Hub never disables — so the staleness is **downstream, in the Explorer's own asset cache**. Observed 2026-10-08: GLBs added or renamed after `launch_preview` were missing in-world until `explorer_reload_scene` (one case) or a full preview restart (another), and a GLB overwritten in place under the same name kept showing the old mesh.
-
 ## Gotcha sources
 
 - **Dependency changes:** `watchDependencies` / `restartForDependencies` in `main/src/modules/bevy-realm.ts` (`DEPENDENCY_FILES = ['package.json', 'package-lock.json']`, `DEPENDENCY_SETTLE_MS = 2_000`, normalized-JSON snapshot compare, so a rewrite with the same content restarts nothing; a planned restart does not mark the realm down, so tools do not answer `DATA_LAYER_DOWN` during it). Publish: `main/src/deploy-runner.ts`, started per publish by `runDeployCommand` in `main/src/modules/cli.ts`; it imports the scene's `node_modules/@dcl/sdk-commands` in a new Node process, because the Hub's main process cached module paths for its whole life (the old `Could not resolve …/@dcl/ecs` after an SDK update).

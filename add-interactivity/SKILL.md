@@ -35,6 +35,8 @@ Use `pointerEventsSystem.onPointerDown()` to add click handlers to entities. Als
 - **Faces seen from behind don't stop the ray.** Like the renderer, the pointer ray does not hit a face from its back side, so a wall built as single-sided panels, or a window's paper facing outward, lets hovers and clicks through to whatever is behind it (observed 2026-11: a board hung inside a room over a window was hovered from outside, through the window, although the walls carry `CL_POINTER`). Put an invisible `CL_POINTER` box behind such an object, or build the panel with both windings.
 - **Register the handler on the entity that owns the collider.** Pointer events reach the entity whose collider the ray hits — a handler on a parent group, or on a child that has no collider of its own, never fires. When a model is an empty parent with the collider mesh on a child entity, register on the child (or give the parent its own `MeshCollider`).
 - Skinned / armature-rigged GLB (NPCs, characters) with no `_collider` mesh: the visible-mesh mask does not make it clickable — see *Skinned-mesh exception* below.
+- **Hiding is not disabling.** A prop hidden with `VisibilityComponent` keeps its colliders, so it still takes clicks, its handler still fires and it occludes clickables behind it (**advanced-rendering** → *VisibilityComponent*). A flag in your own logic does not shrink a collider either: an invisible `CL_POINTER` click box you stopped reacting to keeps blocking the ray to props behind it. To switch a clickable off, remove its handler and its collider together (`MeshCollider.deleteFrom`, or the GLB masks set to `CL_NONE` as that section shows), and add them back together.
+- **A handler without a collider is logged:** every 10 s the SDK reports `Missing MeshCollider component on entity <n>` once per entity that has `PointerEvents` but no `GltfContainer`, no `UiTransform` and no `MeshCollider` on `CL_POINTER` (`@dcl/ecs` `pointer-event-collider-checker.ts`).
 
 ### Skinned-mesh exception
 
@@ -74,7 +76,7 @@ Verified via `30,20-pointer-events-feedback`:
 - `showFeedback` (default `true`) — enables the hover UI. **`hoverText` only appears when `showFeedback` is true.** With `showFeedback: false`, no hover text shows regardless of `hoverText`.
 - `showHighlight` (default `true`) — the entity edge/outline highlight on hover. Independent of the text; requires `showFeedback` to be on to be visible.
 - With `showFeedback: true` and no/empty `hoverText`, the explorer shows its default action prompt (e.g. the button glyph) rather than nothing.
-- The outline covers the hit entity and its **descendants** only, so an invisible hitbox beside a model outlines nothing; make the visible parts children of the hitbox (details in the reference above).
+- The outline covers the hit entity and its **descendants** only, so an invisible hitbox beside a model outlines nothing; make the visible parts children of the hitbox (details in the reference above). The reverse holds too: a hint marker, light beam or particle mesh parented under a clickable lights up with it, so keep decorations you do not want outlined on a sibling anchor.
 
 ### PITFALL: never (re-)register a pointer handler from inside its own callback
 
@@ -97,6 +99,10 @@ function setHoverText(entity: Entity, hoverText: string) {
 ```
 
 Register the handler exactly once (e.g. at entity creation); never re-call it from a click/hover callback or from a per-frame system.
+
+### Callbacks run before your systems
+
+`pointerEventsSystem` callbacks run inside a system the SDK adds when the engine is created, at the default priority (`100e3`). Systems of equal priority keep insertion order and higher priority runs first (`@dcl/ecs` `engine/systems.ts`), so a callback runs before every scene system at the default priority in the same tick. Handle a click in one place: a callback that sets a flag or removes an entity in reaction to a click hides that click from a system of yours that would also have read it through `inputSystem.isTriggered(..., entity)`.
 
 ### Input actions
 
@@ -240,6 +246,8 @@ The callback receives a `PBTriggerAreaResult`. `result.trigger?.entity` is the e
 
 **Underlying components:** `TriggerArea` (config) and `TriggerAreaResult` (CRDT result). You normally don't read `TriggerAreaResult` directly — use the events system.
 
+**Create the area once; gate the reaction with your own flag.** Deleting and re-adding `TriggerArea` gives the Explorer a fresh volume, so a player standing inside gets a new enter, which repeats a grant or reward with no new action (observed in a production scene; consistent with unity-explorer `TriggerAreaHandlerSystem` setting up a new volume per component). Changing the `collisionMask` of a live area also sends enter or exit to entities already inside whose layers now match or stop matching (the Explorer synthesizes them, same system).
+
 ### Pickups / collectibles: polish details
 
 - **Delay the removal ~0.12 s.** On collect, start the feedback (sound, particle burst, scale-out tween) and remove the entity with `timers.setTimeout(() => engine.removeEntityWithChildren(coin), 120)` (`timers` from `@dcl/sdk/ecs`, never the JS global). Removing it the same tick makes the item blink out before the effect reads. Gate the handler with a `collected` flag so it cannot fire twice during the delay.
@@ -261,7 +269,13 @@ Four direction modes: local direction (relative to entity rotation), global dire
 
 PITFALL: `RaycastQueryType.RQT_HIT_FIRST` picks the **first** hit in range, **not necessarily the closest** (verified enum doc). Use `RQT_QUERY_ALL` and sort by distance if you need the nearest. `RQT_NONE` skips the cast and returns empty hits.
 
-**Camera raycast**: Use `engine.CameraEntity` as the entity to detect what the player is looking at. To cast along the cursor (works locked or free), use `PrimaryPointerInfo.worldRayDirection` as the direction (see advanced-input).
+**Camera raycast**: Use `engine.CameraEntity` as the entity to detect what the player is looking at. To cast along the cursor (works locked or free), use `PrimaryPointerInfo.worldRayDirection` as the direction (see advanced-input). Check that it is defined before copying it into a `Raycast`: every `PrimaryPointerInfo` field is optional, and an unset field copied into a component throws when that component serializes (**advanced-input** → *Field details*).
+
+**Callback raycasts, many rays** (`@dcl/ecs` `systems/raycast.ts`):
+
+- One pending ray per entity: the callback map is keyed by entity, so registering a second ray on the same entity replaces the first. To cast many rays (snapping falling props to the ground), keep one dedicated raycaster entity with only a `Transform`, queue the requests, move it to each origin and cast the next when the previous answers. Casting from the prop itself can hit the prop.
+- Registration takes effect on the next tick, and the answer arrives later still. Guard the callback against state that changed meanwhile (an epoch counter, `Transform.has(target)`), and add a timeout: the Unity Explorer leaves rays on entities more than about 64 m from the camera pending, so their callback never comes.
+- Hit `position` is in scene coordinates (`RaycastHit`: "relative to the scene"). Convert to the parent's local space before writing it into a parented `Transform`.
 
 ---
 

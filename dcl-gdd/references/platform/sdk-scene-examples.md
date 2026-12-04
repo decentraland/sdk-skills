@@ -52,8 +52,8 @@ over time; item collision, ownership and gameplay state need their own rules. It
 a moving platform reliable on every client; see the newer
 [platform-follow finding](#riding-moving-platforms). The mobile v1.15.0
 [gap list](https://docs.decentraland.org/creator/build-for-mobile/mobile-client/missing-features)
-lists `TweenSequence` as missing and movement/platform differences; check the target version or
-use an authored sequence of supported actions. Do not infer mobile support from this package.
+lists movement/platform differences; check the target version. Do not infer mobile support from
+this package.
 
 **Animation completion** can help a machine return to idle or chain an NPC's one-shot action
 into a looping animation. The [example](https://github.com/decentraland/sdk7-test-scenes/blob/5606ac68816094771e5e3e393d75b433213700f1/scenes/73,-9-animation-finish/src/index.ts)
@@ -196,7 +196,8 @@ combine native tweens, trigger-started journeys, pickups and a separate audio en
 pickup removal. [Following cube](https://github.com/decentraland/sdk7-test-scenes/blob/5606ac68816094771e5e3e393d75b433213700f1/scenes/79,-4-tween-following-cube/src/index.ts)
 retargets finite or continuous movement and stops near the player. Add route/collision rules,
 authority and cancellation as needed. Retargeting is not obstacle-aware navigation; moving
-platform contact and mobile TweenSequence support need their own client check.
+platform contact needs its own client check, and mobile `TweenSequence` (run by the SDK, unverified
+on a device) a device test.
 
 **Avatar-style NPCs →** a greeter, customer, patrol or character demonstrating an action.
 [AvatarShape creation](https://github.com/decentraland/sdk7-test-scenes/blob/5606ac68816094771e5e3e393d75b433213700f1/scenes/4,20-avatar-shape/src/index.ts)

@@ -24,13 +24,15 @@ description: "Animate entities in Decentraland: play GLB clips with Animator, tw
 
 Play animations embedded in .glb models. Supports **skeletal animations**, **object animations**, and **shape key (morph target) animations**. Shape keys are useful for facial expressions, lip sync, or deformations.
 
-Set up with `Animator.create(entity, { states: [{ clip: 'idle', playing: true, loop: true, speed: 1 }] })`. Play a single animation with `Animator.playSingleAnimation(entity, 'walk')`. Stop all with `Animator.stopAllAnimations(entity)`. Get a clip with `Animator.getClip(entity, 'Walk')`. Blend animations by setting `weight` (0.0-1.0) on multiple states.
+Set up with `Animator.create(entity, { states: [{ clip: 'idle', playing: true, loop: true, speed: 1 }] })`. Play a single animation with `Animator.playSingleAnimation(entity, 'walk')`. Stop all with `Animator.stopAllAnimations(entity)`. Get a clip with `Animator.getClip(entity, 'Walk')`. Blend animations by setting `weight` (0.0-1.0) on multiple states; on mobile keep blends to two clips (see *Blending, and the mobile client*).
 
 ### Which clip plays: Animator vs autoplay
 
 - **No `Animator` on a `GltfContainer` with clips:** the renderer autoplays a clip of its own choosing — typically the file's first clip (so it depends on export order: a ghost whose first clip was `die` played `die` forever), and not stable across models. Fine when the model should just spawn animating and never stop or switch. To choose the clip, start still, or switch at runtime, add an `Animator` with the intended clip `playing: true`.
 - **`playSingleAnimation(entity, clip)` returns `false` and does nothing, with no warning, when `clip` is not in `Animator.states`.** Register every clip you will play in `states[]` when you build the Animator in code. Animators written by the Creator Hub Inspector and by asset packs / smart items already list every clip.
-- **Call `playSingleAnimation` (or any clip-switch helper) on transitions, not every frame:** each call rewrites every state and re-serializes the Animator. Read state per frame with `Animator.get()` only.
+- **Call `playSingleAnimation` (or any clip-switch helper) on transitions, not every frame:** each call rewrites every state and re-serializes the Animator. Read state per frame with `Animator.get()` only. Its `shouldReset` defaults to `true`, so asking for the clip that is already playing restarts it from frame 0: remember the current clip and skip the call when it is unchanged.
+- **Name the clip in an `Animator` even when autoplay happens to pick the right one.** Blender's glTF export mode decides clip names (one clip per action, a single `Animation`, or `Scene`), so a re-export can rename the clip and silently stop an autoplayed model. After each re-export, check the clip names in the GLB against the `states[]` you play.
+- **A GLB with one clip per armature or per animated object** (two rigs animating together; several objects animated in Blender, which exports one clip each by default) needs every one of those states `playing: true`: autoplay picks only one, and `playSingleAnimation` stops all other states, so the other parts freeze. Or merge them into one clip at export (**add-3d-models** → *RULE: Always check for animations*, which also covers material animations that never play).
 
 Lazy-registering wrapper, for code that plays clips by name without setting `states[]` up front:
 
@@ -46,6 +48,12 @@ function playAnim(entity: Entity, clip: string, loop = false) {
 ```
 
 SDK6 port helpers (short-circuiting per-frame clip switches, `noLoop + revertToIdle`): `{baseDir}/references/animation-patterns.md` → Clip-switch helper for SDK6 ports.
+
+### Blending, and the mobile client
+
+- **Mobile app: keep at most two clips `playing` on an entity.** The mobile client builds an animation blend tree sized to the largest number of clips that have been `playing` at once (minimum two) and, as of 2026-12, grows it incorrectly: once the count rises past that size the tree is mis-wired and the skinned model drops to its bind pose (T-pose) (godot-explorer `animator_controller.rs` → `generate_animation_blend_tree_needed`; observed 2026-08 on NPCs that cross-faded through three clips). A two-clip weight cross-fade fits, and so do more clips set `playing` in the entity's first `Animator` write (only growth mis-wires, so start a multi-armature GLB with all its clips playing). Anything else: hard-cut with `playSingleAnimation` on mobile.
+- **Stop a faded-out clip with `playing: false`, not only `weight: 0`.** A clip at weight 0 is still a playing clip, so faded-out clips accumulate across cross-fades and push the count past two.
+- **Keep one clip playing on a skinned model.** On the mobile client a model with no clip `playing` shows its rest pose, and a one-shot holds its last frame until the scene changes the states. For a state that can last indefinitely (an NPC waiting for a click, a dialog step), play a looping clip; in a clip-switch helper, set the target clip `playing: true` before any early return.
 
 ### Resting an animated model at its FIRST frame (start-closed doors / graves / lids)
 
@@ -88,7 +96,7 @@ engine.addSystem(() => {
 
 ## Tweens (Code-Based Animation)
 
-Animate entity properties smoothly over time. Create with `Tween.create(entity, { mode: Tween.Mode.Move/Rotate/Scale({start, end}), duration, easingFunction })`. Duration is in **milliseconds** (1000 = 1 second). An entity can only have one Tween component at a time.
+Animate entity properties smoothly over time. Create with `Tween.create(entity, { mode: Tween.Mode.Move/Rotate/Scale({start, end}), duration, easingFunction })`. Duration is in **milliseconds** (1000 = 1 second). An entity can only have one Tween component at a time: for simultaneous motions that one tween cannot express, stack parent entities with one tween each (a move pivot, a rotation pivot under it, the visual under that), and leave alone any `Transform` field a running tween drives (a system writing it fights the tween and the entity flickers).
 
 **Helper methods** (create or replace Tween directly):
 
@@ -107,7 +115,7 @@ Animate entity properties smoothly over time. Create with `Tween.create(entity, 
 
 - `Tween.setTextureMove(entity, start: Vector2, end: Vector2, duration, movementType?: TextureMovementType, easing?)` — `movementType` is the 5th param, easing 6th
 
-**Control**: `Tween.getMutable(entity).playing = false` (pause), `.currentTime = 0` (reset). Toggle a running continuous tween by reading `Tween.getMutableOrNull(entity)` and flipping `.playing` (verified in `78,-4-tweens`). Remove a tween entirely with `Tween.deleteFrom(entity)`; `Tween.has(entity)` checks presence.
+**Control**: `Tween.getMutable(entity).playing = false` (pause), `.currentTime = 0` (reset). `currentTime` is a **fraction of `duration` (0 to 1)**, not milliseconds. Toggle a running continuous tween by reading `Tween.getMutableOrNull(entity)` and flipping `.playing` (verified in `78,-4-tweens`). Remove a tween entirely with `Tween.deleteFrom(entity)`; `Tween.has(entity)` checks presence.
 
 **Retrigger / replace at runtime**: use `Tween.createOrReplace(entity, {...})` (and `TweenSequence.createOrReplace`) instead of `create` when the entity may already have a tween — e.g. a platform re-triggered while still moving. Pass `currentTime: 0` in the config to restart from the beginning in case it was mid-flight (verified in `77,-5-tweens-moving-platforms`).
 
@@ -115,11 +123,15 @@ Animate entity properties smoothly over time. Create with `Tween.create(entity, 
 
 **Cost at scale:** that write-back is a message to the scene every frame for every active tween. A few are free; in one scene about 200 looping tweens (fireflies) produced about 100 messages per tick and the tween system took about 10% of an idle tick (measured once, 2026-11). For many repeating ambient movers, prefer a looping clip baked into the model (**Animator**), or run the tweens only near the player.
 
+**Delete a one-shot `Tween` once it completes.** The SDK's tween system serializes the `Tween` of every entity that holds one, every tick, to detect changes (`@dcl/ecs` `systems/tween.ts`), finished or not, for as long as the component stays. On `tweenSystem.tweenCompleted(entity)`, call `Tween.deleteFrom(entity)` and write the end value into `Transform` yourself so the pose is exact.
+
 **PITFALL — omitting `start` on Move does NOT mean "current position"**: an unset `start` is treated as `(0,0,0)` — the entity teleports to the scene origin before moving. A hardcoded stale `start` likewise causes a visible teleport to that point before the motion begins. Always supply `start`, and read `Transform.get(entity).position` when you mean "from wherever it is now" (verified in `79,-4-tween-following-cube`).
 
 **PITFALL — a CONSTANTLY changing target needs `setMoveContinuous`, not repeated `setMove`**: re-creating a Move tween every frame to chase a moving target (following the player, homing at a runaway entity) makes the entity visibly **stutter**. `Transform.get(entity).position` is what the renderer last wrote back over CRDT, so it trails the entity's real position by ~1-3 frames; the renderer applies the new `start` the instant it arrives, snapping the entity backwards on every re-aim. One correction is invisible, one per frame is jitter — and raising the re-aim threshold only makes the stutter coarser, since the replacement *frequency* is the problem. Use `Tween.setMoveContinuous(entity, direction, speed)` instead: continuous modes take their start from the renderer's own live transform, so replacing them mid-motion cannot snap. Caveats: it has no destination (stop it yourself with `Tween.deleteFrom` on a distance check, or pass the optional stop-after `duration`), and you should only re-aim when the direction has changed materially, or you send a CRDT update per frame. Discrete retargeting (clicks, waypoints) is still fine with `setMove` (verified in `79,-4-tween-following-cube`, which switches between both modes live).
 
-`Tween.Mode.MoveRotateScale({...})` and `setMoveRotateScale` accept a **partial** transform — supply only the axes you want (`position` / `rotation` / `scale`); at least one is required. Omitted axes are left unchanged (verified against SDK source + `78,-4-tweens`). On mobile it needs app 1.15.0+; older mobile apps do not animate it.
+`Tween.Mode.MoveRotateScale({...})` and `setMoveRotateScale` accept a **partial** transform — supply only the axes you want (`position` / `rotation` / `scale`); at least one is required. Omitted axes are left unchanged (verified against SDK source + `78,-4-tweens`). On mobile it needs app 1.15.0+; older mobile apps do not animate it (on those, put the move and the rotation on a parent and a child).
+
+**A `Rotate` tween takes the shorter way round.** `start` and `end` are quaternions, so 0° to 360° is the same orientation and does not move, and a 180° leg has no preferred direction. For a steady spin use `Tween.setRotateContinuous`; for a stepped spin, chain legs of less than 180° each (three 120° legs).
 
 **Texture movement type** (`setTextureMove` / `setTextureMoveContinuous`, and `Tween.Mode.TextureMove`): the `movementType` param is `TextureMovementType.TMT_OFFSET` (default, `=0` — scrolls the UV offset) or `TextureMovementType.TMT_TILING` (`=1` — animates the tiling). Import `TextureMovementType` from `@dcl/sdk/ecs`. The texture must use `wrapMode: TextureWrapMode.TWM_REPEAT` for continuous scrolling to tile seamlessly (verified in `0,3-texture-movement`, `78,-4-tweens`).
 
@@ -127,12 +139,13 @@ Animate entity properties smoothly over time. Create with `Tween.create(entity, 
 
 Chain with `TweenSequence.create(entity, { sequence: [...tweenConfigs], loop })`. Loop modes: `TweenLoop.TL_RESTART` (`=0`, loop from start), `TweenLoop.TL_YOYO` (`=1`, reverse at each end).
 
-> ⚠️ **`TweenSequence` is NOT implemented on the mobile client — sequenced tweens do not animate.** Not a timing or easing difference: nothing moves. Plain `Tween` works on mobile (including `MoveRotateScale` from app 1.15.0); it is the sequence wrapper that is absent. This kills the two most common uses on a phone: **looping platforms** and **patrol paths**. If the scene targets mobile:
-> - **Do not build traversal geometry on a `TweenSequence`.** A moving platform that is the only way across a gap becomes an impassable scene on mobile.
-> - Drive repeat and multi-leg motion from a system instead: run one plain `Tween` at a time and start the next leg on `tweenSystem.tweenCompleted(entity)`. That is mobile-safe and costs a few lines.
-> - Decorative sequences (a drifting cloud, an idle bob) degrade to a static prop — acceptable, but check the scene still reads with them frozen.
->
-> This includes the empty-`sequence` looping idiom below: it is a `TweenSequence` too. Other mobile gaps: `{baseDir}/../sdk-scenes/references/mobile-parity.md`.
+**Who runs the sequence.** The desktop client runs sequences itself. On the mobile client the SDK runs them from inside the scene: when the client reports a leg `TS_COMPLETED`, the scene's tween system writes the next leg as a new `Tween` (`@dcl/ecs` `systems/tween.ts`, enabled on any client that does not set `ENABLE_SDK_TWEEN_SEQUENCE = false`; the desktop client sets it, the mobile client does not). So sequences, loops and the empty-sequence idiom below do animate on mobile, with these consequences:
+
+- **Each leg starts a scene tick or more after the previous one ends**, so a sequence runs longer than the sum of its durations and a loop hitches at the seam. Time follow-up logic on `tweenSystem.tweenCompleted(entity)`, never on the summed durations.
+- **A looping tween replays its own `currentTime` every cycle**, because the SDK re-creates the same leg value. Do not use `currentTime` as a phase offset on a looping tween; offset the phase another way (`{baseDir}/references/animation-patterns.md` → *Same motion for every player*).
+- **Delete the `TweenSequence` along with the `Tween`** when the motion ends or is replaced. A leftover sequence (an empty looping one included) keeps acting on the next `Tween` you write on that entity, reversing or restarting it.
+
+Other mobile gaps: `{baseDir}/../sdk-scenes/references/mobile-parity.md`.
 
 ### PATTERN: empty sequence loops the base Tween
 
@@ -185,11 +198,12 @@ For rotations use `Quaternion.slerp(current, target, t)` with the same `t`; for 
 | Need to know when a non-looping clip ends           | Guessing with `timers.setTimeout(clipLength)`                                                                                                                            | Edge-detect `playing` flipping to `false` via read-only `Animator.get()` — see "Detecting Animation Completion" above                                                                                              |
 | Tween doesn't move                                  | Same start and end                                                                                                                                                       | Verify values differ in `Tween.Mode.Move()`                                                                                                                                                                        |
 | Entity teleports when a Move tween starts           | `start` doesn't match the entity's current position — omitted `start` = `(0,0,0)` (scene origin), hardcoded/stale `start` = wherever you wrote                            | Pass `Transform.get(entity).position` as `start` — it's the live position even while a previous tween is mid-flight                                                                                                |
-| Tween plays once then stops                         | No loop                                                                                                                                                                  | Desktop-only scene: empty-sequence `TweenSequence` with `loop: TweenLoop.TL_YOYO`. Mobile: restart the plain `Tween` on `tweenSystem.tweenCompleted(entity)` (see *Tween Sequences*) |
+| Tween plays once then stops                         | No loop                                                                                                                                                                  | Empty-sequence `TweenSequence` with `loop: TweenLoop.TL_YOYO` (or `TL_RESTART`) |
+| Spin from 0° to 360° does not move                  | `Rotate` interpolates the shorter way between two quaternions, and 0° and 360° are the same orientation | `Tween.setRotateContinuous`, or legs under 180° each |
 | Animation jitters                                   | Creating Tween every frame                                                                                                                                               | Only create Tween once, not inside a system                                                                                                                                                                        |
 | Intro animation/tween is over by the time the player sees the scene | It was started at scene startup and played out behind the Explorer's loading screen | Gate it on `EngineInfo.sceneHidden` flipping to `false` (the loading-screen fade-out) — see the **scene-runtime** skill |
 
-For full code examples (Animator setup, all tween types, sequences, helpers, texture scrolling), see `{baseDir}/references/animation-patterns.md`.
+For full code examples (Animator setup, all tween types, sequences, helpers, texture scrolling), see `{baseDir}/references/animation-patterns.md`. Motion every player must see in step needs no networking when its phase can be derived from something every client already shares (the device clock, a synced start time, a video's offset): `{baseDir}/references/animation-patterns.md` → *Same motion for every player*.
 
 ## Example scenes
 

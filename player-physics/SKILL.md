@@ -21,7 +21,7 @@ Physics.applyForceToPlayer(lifter, Vector3.create(0, 1, 0), 12) // CORRECT: sust
 
 | Method | Type | Notes |
 |--------|------|-------|
-| `Physics.applyImpulseToPlayer(dir, mag?)` | One-shot | Launch pads, jumps, explosions. `dir` is normalized when `mag` is passed. Several calls in one frame accumulate. |
+| `Physics.applyImpulseToPlayer(dir, mag?)` | One-shot | Launch pads, jumps, explosions. `dir` is normalized when `mag` is passed. Several calls in one frame accumulate. Use it rather than writing `PhysicsCombinedImpulse` yourself: it bumps the component's monotonic `eventId`, which is how impulses are told apart. |
 | `Physics.applyKnockbackToPlayer(sourcePos, mag, radius?, falloff?)` | One-shot | Pushes away from `sourcePos`; at the exact source, straight up. A **negative** `mag` pulls toward the point. |
 | `Physics.applyForceToPlayer(entity, dir, mag?)` | Continuous | The entity is the force's owner. Forces from different entities stack. Wind tunnels, conveyors, gravity fields (pair with trigger zones). |
 | `Physics.removeForceFromPlayer(entity)` | Control | Stops that entity's continuous or repulsion force. |
@@ -65,4 +65,4 @@ While the player is gliding (glider open), forces behave differently:
 
 ## Mobile does not move exactly like desktop
 
-Mobile app 1.15.0 aligned capsule size, step height, jump arc, gravity, run speed and air control with desktop in a first pass; older mobile apps differ more. Physics-relevant rules on mobile: give every collider at least 1 cm of thickness (thinner ones collide only from above); never fence a play area or kill boundary with an invisible collider alone (invisible blockers may not block), back it with a `TriggerArea` + `movePlayerTo` or visible geometry; leave a margin on step and ledge heights and on landing zones after an impulse or knockback, and verify precision platforming on a device. Full list of movement and collision differences (including `TweenSequence` moving platforms, which do not move on mobile): `{baseDir}/../sdk-scenes/references/mobile-parity.md`.
+Mobile app 1.15.0 aligned capsule size, step height, jump arc, gravity, run speed and air control with desktop in a first pass; older mobile apps differ more. Physics-relevant rules on mobile: give every collider at least 1 cm of thickness (thinner ones collide only from above); never fence a play area or kill boundary with an invisible collider alone (invisible blockers may not block), back it with a `TriggerArea` + `movePlayerTo` or visible geometry; leave a margin on step and ledge heights and on landing zones after an impulse or knockback, and verify precision platforming on a device. Full list of movement and collision differences: `{baseDir}/../sdk-scenes/references/mobile-parity.md`.
