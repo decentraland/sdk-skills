@@ -62,7 +62,7 @@ openExplorerUiAndWait(ui: Exclude<ExplorerUi, ExplorerUi.EU_ITEM_PURCHASE>): Pro
 
 type OpenExplorerUiRequest =
   | { ui: Exclude<ExplorerUi, ExplorerUi.EU_ITEM_PURCHASE>; itemPurchase?: undefined }
-  | { ui: ExplorerUi.EU_ITEM_PURCHASE; itemPurchase: { urn: string } } // typed, but the explorer answers REJECTED_FEATURE_DISABLED
+  | { ui: ExplorerUi.EU_ITEM_PURCHASE; itemPurchase: { urn: string } } // gated per client: SKILL.md → openExplorerUi
 type StopCondition = AnyChannel | Variant
 type WaitOptions<C> = {
   timeoutMs?: number

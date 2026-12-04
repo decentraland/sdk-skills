@@ -17,7 +17,7 @@ Physics.applyImpulseToPlayer(Vector3.create(0, 1, 0), 50)
 
 ### Launch Pad Example
 ```typescript
-import { Physics, TriggerArea, triggerAreaEventsSystem, ColliderLayer, MeshRenderer, Transform } from '@dcl/sdk/ecs'
+import { engine, Physics, TriggerArea, triggerAreaEventsSystem, ColliderLayer, MeshRenderer, Transform } from '@dcl/sdk/ecs'
 import { Vector3 } from '@dcl/sdk/math'
 
 const launchPad = engine.addEntity()
@@ -28,6 +28,11 @@ MeshRenderer.setBox(launchPad)
 TriggerArea.setBox(launchPad, ColliderLayer.CL_MAIN_PLAYER)
 
 triggerAreaEventsSystem.onTriggerEnter(launchPad, (result) => {
+  // Launch only a player landing from above, near the centre: walking into the side does nothing
+  const player = Transform.get(engine.PlayerEntity).position
+  const pad = Transform.get(launchPad).position
+  if (player.y <= pad.y) return
+  if (Math.hypot(player.x - pad.x, player.z - pad.z) > 1.5) return
   Physics.applyImpulseToPlayer(Vector3.create(0, 50, 0))
 })
 ```

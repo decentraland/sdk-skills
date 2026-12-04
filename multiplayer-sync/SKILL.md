@@ -21,6 +21,9 @@ Choose the right networking approach based on what you need:
 
 **Decision flow:**
 
+0. Can every client work it out without a message, from something they already share? --> sync nothing. Two common cases:
+   - **From the clock.** Every scene has `Date.now()`: ambient loops and scheduled events take their phase from `Date.now() % periodMs`. A shuffle every client agrees on takes its seed from `Math.floor(Date.now() / intervalMs)`. Late joiners are right automatically. Device clocks differ by seconds, so keep this to cosmetic state, and lock a choice once it is on screen rather than re-picking it at the next block boundary.
+   - **From what the platform already replicates.** An emote playing on any avatar, remote ones included, is in `AvatarEmoteCommand` on that avatar's entity (**player-avatar**).
 1. Does every player need to see the same state, including late joiners? --> `syncEntity`
 2. Is it a fire-and-forget event only for players currently in the scene? --> `MessageBus`
 3. Do you need the information to be persisted even after all players leave, or to run secure validations on that information? --> `fetch` or `signedFetch`
@@ -111,7 +114,7 @@ function addScore(points: number) {
 }
 ```
 
-> **Use `Schemas.Int64` for timestamps and other large numbers.** `Schemas.Number` / `Schemas.Int` corrupt values over 13 digits (like `Date.now()`) — always store such values in `Schemas.Int64` (as `lastUpdated` above does).
+> **Use `Schemas.Int64` for timestamps and other large numbers.** `Schemas.Number` and `Schemas.Float` are 32-bit floats: a `Date.now()` value comes back rounded to the nearest 131,072 ms (up to ±65 s off), so a timeline synced from it drifts by up to a minute. `Schemas.Int` is a 32-bit integer and overflows. `Schemas.Int64` holds such values exactly (as `lastUpdated` above does); it serializes through `BigInt`, so round first: a fractional value throws.
 
 **Custom schemas must be deterministic:** the same component name must map to the same schema across all clients.
 
@@ -239,7 +242,9 @@ bus.on('hit', (data: { damage: number }) => {
 bus.emit('hit', { damage: 10 })
 ```
 
-> **Authoritative-server scenes:** construct `MessageBus` only inside the client branch (`if (!isServer())`); a module-scope `new MessageBus()` fails on the server. Use `registerMessages` instead: **authoritative-server** → Messages.
+**Every received payload is written by another client**, and `on()` swallows any exception your handler throws, without a log line. Validate each payload, take identity from the callback's `sender` argument, and wrap the handler body in your own `try/catch` that logs: `{baseDir}/references/networking-patterns.md` → *MessageBus Typed Payloads*.
+
+> **Authoritative-server scenes:** call `.on()` only inside the client branch (`if (!isServer())`, from `main()`); the comms subscription it starts fails on the server. Use `registerMessages` instead: **authoritative-server** → Messages.
 
 ### syncEntity vs MessageBus
 

@@ -64,7 +64,7 @@ The virtual size is a minimum, not the canvas shape. The scale factor is a conta
     // Border (also valid on Button / Input / Dropdown uiTransform)
     borderWidth: 2,
     borderColor: Color4.White(),
-    borderRadius: 8              // pixels: mobile 1.10.1+ ignores %, older mobile apps draw square corners
+    borderRadius: 8              // pixels: mobile ignores %
   }}
 
   uiBackground={{
@@ -102,6 +102,8 @@ Editable-UI note: in an editable file every value here is a literal or a bare `s
 **Hover is scoped to the element under the cursor.** Entering a child does not fire `onMouseEnter` on its parent container, so a parent that must know its subtree is hovered tracks it from the children's handlers.
 
 **Track hover with an open count (`enters - leaves`), not a boolean.** The count is 0 (idle) or 1 (hovered); any other value is a delivery defect you can see on screen. A boolean set on enter and cleared on leave survives a lost leave — the next enter sets it again — so it hides the bug instead of showing it. **Removing a hovered element delivers no leave**, so a close/unmount path clears the count itself (otherwise the element paints as hovered the next time it mounts).
+
+**Scale a button's picture, not its hit box.** Put the listeners on a fixed-size element and draw the art in an absolutely positioned, centred child that the hover/press animation scales. The rect that decides enter/leave then never changes under the cursor, and siblings in the same flex row do not shift. In editable UI the child's size is a driver-written px state variable.
 
 ## Label
 
@@ -280,6 +282,8 @@ Texture `src` paths are relative to the scene root (`'images/panel.png'`), not `
 
 Mobile apps below 1.16.0 ignore `color` tint and alpha on `uvs` crops: `{baseDir}/../sdk-scenes/references/mobile-parity.md`.
 
+**Atlas sprites: crop to the artwork first.** `stretch` maps the whole image (or the whole `uvs` rect) onto the box, transparent margins included, so art exported centred in a large square file arrives squashed and anything placed against it lands off. When packing UI sprites into an atlas, crop each to its alpha bounds (treat alpha ≤ 2 as empty: a soft glow trails off into rows of alpha 1 that inflate the box), keep a 2 px transparent gutter so filtering does not bleed between sprites, and generate a table of named regions (uvs plus pixel width and height). Size each element from that table and look sprites up by name, so a repack cannot silently shift one.
+
 **Desktop client limits** (observed in-world, 2026-11):
 
 - `borderRadius` rounds colour fills but does not clip a `stretch` or `center` texture: the Unity explorer draws those as a custom mesh the radius does not reach (`DCLImage`). For a rounded image, bake the corners into the art.
@@ -328,6 +332,7 @@ ReactEcsRenderer.addUiRenderer(owner, MyWidget, { screenInset: 'interactable' })
 ```
 
 - Applied **per renderer**: the main UI and each `addUiRenderer` widget can use different areas simultaneously. (Contrast with the virtual size, which is scene-wide.)
+- **Renderers with different insets do not share a coordinate space.** The renderer's root sits inside its inset area, so a percentage in an `'interactable'` renderer is a share of that area and the same percentage in a `'none'` renderer is a share of the whole canvas. To aim an element in one at an element in another (an item flying into a HUD button), work in canvas pixels: add the area's margins from `UiCanvasInformation` and convert px sizes with the UI scale factor, then express the result in the target renderer's frame.
 - Re-read every tick, so the UI follows the insets on rotation or when system bars appear/hide.
 - On desktop the device insets are zero, so `'device'` behaves like `'none'` there.
 - Inset values are reported in canvas pixels and are compensated for the UI scale factor internally, so they stay correct at any virtual screen size.
@@ -397,7 +402,7 @@ Wraps children so they stay inside the renderer-reported **interactable area** �
 
 **For a whole coded UI, prefer `screenInset: 'interactable'` on the renderer.** Use the component to inset a single subtree, or when the renderer sits in a different area. In the editable aggregator it is the wrapper for roots whose Scene Inset is `interactable`.
 
-**Client support.** Either form needs an explorer that reports the area: desktop does, and mobile from app 1.12.1. Older mobile apps report no margins, so the area falls back to the whole screen and the inset silently does nothing. 1.12.1 also normalizes the `'device'` area between Android and iOS, so treat it as the floor for any inset-sensitive mobile layout.
+**Client support.** Desktop and mobile both report the area, and mobile reports the `'device'` area the same way on Android and iOS.
 
 **The preview's interactable area is smaller than production's.** In a local preview the mobile client adds developer buttons (console, stats, reload) to the top-left cluster beside the profile button, so the reported left inset is much larger than players get in the production app, where only the profile and chat buttons sit there (observed 2026-11 in the desktop emulator and on an iPhone running the preview; [UNVERIFIED] — no client code was found that ties the inset to preview mode, so this rests on the observation alone). Panels sized from the preview's area come out small and pushed right for players. Do not tune sizes against the preview's inset alone: cap the left margin at the room the production icons take, or check against a production build.
 

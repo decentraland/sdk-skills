@@ -63,6 +63,8 @@ executeTask(async () => {
 })
 ```
 
+A reconnect needs the listeners again: register `onmessage`/`onclose` (or a client library's room callbacks) inside `connect()`, on each new connection. A service that sets its "initialized" flag before it has a connection can never be initialized again, and its later calls register nothing without an error; set the flag only after setup succeeds, and clear it on disconnect.
+
 ### Heartbeat Pattern
 
 Send periodic pings to keep the connection alive:
@@ -215,6 +217,13 @@ bus.on('chat', (msg: ChatMessage, sender: string) => {
 
 Every field of a `MessageBus` payload is chosen by the client that sent it. Don't put a player's address in the payload and act on it (claiming a seat, releasing someone else's): a modified client can name anyone. Use the `sender` argument for display, and move anything that matters (seats, scores, ownership) to a server.
 
+On receive, treat the payload as hostile input:
+- **Shape and range.** Check each field's type; clamp numbers, cap string length, accept only listed enum values. An index into a local table is bounds-checked *before* anything is created, or the handler throws halfway and leaks what it already built.
+- **Asset paths.** Accept only paths inside the scene's own folder (a prefix such as `assets/` and no `..`), never a URL: a remote client must not point yours at arbitrary content.
+- **Volume.** Rate-limit per `sender`, force an expiry on anything shown on screen, and cap any list a message can grow (a queue, a set of names).
+- **Lifetime.** Remove what a player's messages created when that player leaves (**multiplayer-sync** → *Player Enter/Leave Events*); a "release" message alone is never guaranteed to arrive.
+- **Errors.** `on()` runs your handler inside `try { … } catch (_) {}`, so an exception in it disappears without a log line. Wrap the body in your own `try/catch` that logs.
+
 ## Architecture Patterns
 
 ### Optimistic Updates
@@ -288,6 +297,8 @@ When a client drives a synced entity through client→server messages and then w
 - For all other clients: render purely from the synced entity.
 
 This keeps the acting player's feedback instant while the authoritative state still arrives via sync for everyone.
+
+**Every refusal must undo the prediction.** When a server request applied locally first (an item bought, a pickup hidden, tokens spent) comes back refused, or never comes back, re-fetch the authoritative state instead of patching the local copy; otherwise the player keeps a purchase that never happened until some later success. Send only the intent (`{ itemId, quantity }`, never the price the UI computed). Route every request of a kind through one function that keeps a pending set keyed by target id, so spam clicks during the round trip send one request. Clear a pending mark when fresh state confirms it, or after a timeout, not wholesale on any reply: a refetch for another target can land first.
 
 ### Multiplayer Testing
 
