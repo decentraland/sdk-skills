@@ -194,7 +194,7 @@ bpy.ops.export_scene.gltf(
 )
 ```
 
-The scene preview hot-reloads the file on write. If the model's bounding box or pivot changed, re-audit the entity's `Transform` per the model-swap rule in **add-3d-models**.
+Then confirm the preview shows the new version (an overwrite in place can render stale: [`blender-authoring.md`](blender-authoring.md) → *Workflow*, step 4). If the model's bounding box or pivot changed, re-audit the entity's `Transform` per the model-swap rule in **add-3d-models**.
 
 ### One clip from a model animated as many objects
 

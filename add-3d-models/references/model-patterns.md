@@ -279,6 +279,8 @@ engine.addSystem(() => {
 
 `LoadingState` values: `UNKNOWN`, `LOADING`, `FINISHED`, `FINISHED_WITH_ERROR`, `NOT_FOUND` (missing file — distinct from `FINISHED_WITH_ERROR`, which is a corrupt/failed asset).
 
+**A gate on this state needs a timeout.** When something waits for it (a loading screen, a delayed start), treat `FINISHED`, `FINISHED_WITH_ERROR` and `NOT_FOUND` as terminal and also proceed after a fixed time. The mobile app has an open report of the state never reaching `FINISHED` although the model renders (godot-explorer issue 3123, app 1.15.1, open as of 2026-12-03); a gate without a timeout then never opens.
+
 ## Preloading Assets (AssetLoad)
 
 `AssetLoad` starts loading a list of assets (GLB, audio, video) before they are used. It does not load them faster, it loads them earlier: an asset whose preload has finished by the time it is first referenced appears immediately, so start the preload a few seconds or more before the asset is needed. A preloaded `.png`/`.jpg` does not help `Material`, `ParticleSystem` or UI (`uiBackground`) textures, which are cached under a different key (**optimize-scene** → `references/asset-preloading.md`). `assetLoadLoadingStateSystem` reports per-asset load state via a callback.

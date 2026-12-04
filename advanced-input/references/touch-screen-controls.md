@@ -116,7 +116,7 @@ export function main() {
 
 ## Worked example — full custom touch UI
 
-Clear the native controls entirely, then draw scene UI in their place (see the `build-ui` skill). Field-tested 2026-08-15 on production mobile client `1.12.1`: joystick, crosshair, and all eight gamepad buttons hidden as documented.
+Clear the native controls entirely, then draw scene UI in their place (see the `build-ui` skill). Field-tested on the production mobile client: joystick, crosshair, and all eight gamepad buttons hidden as documented.
 
 ```typescript
 import { engine, TouchScreenControls, InputAction } from '@dcl/sdk/ecs'

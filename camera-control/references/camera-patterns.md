@@ -76,6 +76,18 @@ engine.addSystem(followNpcCamera)
 
 Note: the guardrail explaining why this works — you cannot move the player's real camera directly, so you drive the Transform of an _active_ VirtualCamera entity each frame, paired with `InputModifier` — lives in the VirtualCamera section of `camera-control/SKILL.md`.
 
+## Dialog shots (NPC conversations, focus on a screen)
+
+A conversation or close-up framed by scene cameras. Build the rig once and reuse it; each item below cost a production team a round of fixes.
+
+- **One look-at target per rig.** Create each `VirtualCamera` once with `lookAtEntity` set to a small, invisible target entity. Reframe by moving or reparenting the target (the NPC's head, the player, a midpoint), not by creating cameras. Dolly and crane moves are a plain `Tween` Move on the camera entity.
+- **Place the camera from the NPC's own facing**: NPC world position plus its forward vector times the distance, plus a height. A camera placed relative to where the player stands shows the back of the NPC's head whenever the player starts the talk from behind it.
+- **Handheld feel:** drift the target slowly by a few centimetres. Scale the drift with the camera-to-subject distance and expose it as a setting: a close camera magnifies the same drift into something that makes players queasy.
+- **The player's own body blocks the shot.** Hide it with a small `AMT_HIDE_AVATARS` area at the locked player's spot: **player-avatar** → `references/modifier-areas.md` → *Recipes*. The mobile app keeps the local avatar visible under a scene camera (**sdk-scenes** → `references/mobile-parity.md`), so the framing must also work with it in view.
+- **Cut between shots inside one cinematic session:** switch `MainCamera.virtualCameraEntity` from camera to camera. Releasing to the player camera and re-binding in the same tick wedged the view (observed).
+- **One release function, called from every way the scene can end** (last line, skip, walking away, teardown, the auto-release deadline in SKILL.md): it clears the camera binding, releases the movement-lock reason (**advanced-input** → *One owner for the player lock*) and removes the hide area, each unconditionally. A release that returns early because the camera was already cleared leaves the lock or the hide area behind.
+- **A camera parented to a moving object rides with it** (an elevator cabin, a vehicle, a screen on a moving rig). For "click to watch this screen", parent the `VirtualCamera` to the screen at a fixed local offset, so one definition serves every screen, and release the cursor (`PointerLock`, **advanced-input**) so the player can click an exit button.
+
 ## Mouselook Camera (FPS-Style Camera Controls)
 
 Drive a VirtualCamera with `PrimaryPointerInfo.screenDelta` while the pointer is locked. `screenDelta` keeps reporting raw mouse pixel deltas even while the cursor is locked (unlike `screenCoordinates`, which freezes at the screen center). Not available on mobile.

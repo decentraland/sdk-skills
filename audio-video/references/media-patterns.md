@@ -119,6 +119,38 @@ engine.addSystem(() => {
 })
 ```
 
+### Shared radio station
+
+Every client builds the same playlist from the clock, so all players hear the same track with no sync message. Only the track is shared: `AudioStream` cannot seek, so a late joiner hears the current track from its start and is cut at its scheduled end.
+
+```typescript
+type Track = { url: string; durationSec: number }
+
+function seededRng(seed: number) {
+  let s = seed
+  return () => { s = (s * 9301 + 49297) % 233280; return s / 233280 }
+}
+
+// Same inputs on every client -> same timeline.
+function currentTrack(tracks: Track[]): { track: Track; endsAtSec: number } {
+  const now = Date.now() / 1000
+  const day = Math.floor(now / 86400)
+  const rng = seededRng(day)
+  const order = [...tracks] // Fisher-Yates with the seeded RNG: same order on every client
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1))
+    ;[order[i], order[j]] = [order[j], order[i]]
+  }
+  let t = day * 86400 // UTC midnight; every durationSec must be > 0
+  for (let i = 0; ; i = (i + 1) % order.length) {
+    if (now < t + order[i].durationSec) return { track: order[i], endsAtSec: t + order[i].durationSec }
+    t += order[i].durationSec
+  }
+}
+```
+
+Switch `AudioStream.url` to the returned track and schedule the next lookup at `endsAtSec` (`timers.setTimeout`, cleared when the player leaves). Start and stop the stream from a `TriggerArea` around the radio rather than leaving it playing scene-wide, create it at `volume: 0` and raise the volume in a self-removing system for a fade-in. For distance falloff use `spatial: true` (`SKILL.md` → *AudioStream*).
+
 ---
 
 ## VideoPlayer
@@ -155,7 +187,7 @@ Material.setBasicMaterial(screen, { texture: videoTexture })
 VideoPlayer.getMutable(screen).playing = true    // Play
 VideoPlayer.getMutable(screen).playing = false   // Pause
 VideoPlayer.getMutable(screen).volume = 0.8      // Change volume
-VideoPlayer.getMutable(screen).src = 'https://example.com/other.mp4'  // Change source
+VideoPlayer.getMutable(screen).src = 'https://example.com/other.mp4'  // Change source (with a seek: two steps, see Scheduled video)
 ```
 
 ### Enhanced Video Material (PBR)
@@ -222,6 +254,59 @@ Material.setPbrMaterial(screen2, {
   texture: Material.Texture.Video({ videoPlayerEntity: videoEntity }),
 })
 ```
+
+### Scheduled video and show control
+
+A venue that plays a schedule (recordings at fixed times, live streams, an intermission loop) with no server. Rules behind each step: `SKILL.md` → *Seeking, switching and clock sync*.
+
+```typescript
+import { engine, Entity, VideoPlayer, videoEventsSystem, VideoState, timers } from '@dcl/sdk/ecs'
+
+type Show = { src: string; startEpoch: number; lengthSec?: number; loop: boolean; live: boolean }
+
+let target = 0         // seconds the video should be at
+let settled = false    // true once currentOffset can be trusted
+let settleFrames = 0
+
+export function startShow(player: Entity, show: Show) {
+  target = show.live ? 0 : Date.now() / 1000 - show.startEpoch
+  if (!show.live && show.loop && show.lengthSec) target %= show.lengthSec
+  settled = show.live // a live stream's offset never matches a target
+  settleFrames = 0
+  VideoPlayer.getMutable(player).playing = false             // step 1: stop
+  timers.setTimeout(() => {                                   // step 2: a later tick, one write
+    const v = VideoPlayer.getMutable(player)
+    v.src = show.src
+    v.loop = show.loop
+    v.position = show.live ? undefined : target
+    v.playing = true
+  }, 100)
+}
+
+// Per frame: wait for the seek to land, then clear `position` and feed the cue track.
+export function showSystem(player: Entity) {
+  return () => {
+    const s = videoEventsSystem.getVideoState(player)
+    if (!s || s.state !== VideoState.VS_PLAYING) return
+    if (!settled) {
+      settleFrames++
+      if (Math.abs(s.currentOffset - target) > 2 && settleFrames < 300) return
+      settled = true
+      VideoPlayer.getMutable(player).position = undefined // a later pause/resume must not jump back
+    }
+    runCues(s.currentOffset * 1000) // your cue runner, in ms of video time
+  }
+}
+```
+
+Cue track details:
+
+- Store cues as `{ startMs, endMs, commands }` (an SRT-style text file parses into this cleanly) and fire each once, tracked in a `Set` of indexes. A backwards jump in time (the video looped) clears the set.
+- **Late joiners:** on the first update, walk the cues that already ended and run only the commands that set lasting state (lights on, a colour, a BPM). One-shot effects whose time has passed are marked fired and skipped.
+- Register command handlers by name, so a new effect is one handler and the cue file stays data.
+- Countdown boards: recompute `eventTime - Date.now() / 1000` and rewrite the text once a second. Subtracting `dt` drifts and stops while the client is in the background.
+- Refreshing the schedule: compare the current show's row (`JSON.stringify` of old vs new) and restart only when that row changed, so a periodic config poll does not restart the video for everyone.
+- Unity sends a `VideoEvent` whenever the playback time changes (`VideoEventsSystem`), so `getVideoState(e).currentOffset` advances frame by frame while playing; register a callback with `registerVideoEventsEntity` only for state changes.
 
 ### Video on glTF Model
 

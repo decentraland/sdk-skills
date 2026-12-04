@@ -1,6 +1,6 @@
 ---
 name: advanced-rendering
-description: Materials, textures and 3D text in Decentraland scenes - PBR, emissive (glow) and transparent materials, texture modes and UVs, GltfNodeModifiers (recolor or retexture GLB nodes), TextShape, Billboard, VisibilityComponent, faked mirrors. For screen UI see build-ui; for light sources see lighting-environment; for loading models and collision masks see add-3d-models.
+description: "Materials, textures and 3D text in Decentraland scenes - PBR, emissive (glow) and transparent materials, texture modes and UVs, GltfNodeModifiers (recolor or retexture GLB nodes), TextShape, Billboard, VisibilityComponent (hiding vs disabling), faked mirrors. For screen UI see build-ui; for light sources see lighting-environment; for loading models and collision masks see add-3d-models."
 ---
 
 # Advanced Rendering in Decentraland
@@ -106,6 +106,7 @@ TextShape.create(label, {
 - **Free-standing labels go in open air:** solid geometry occludes world-space text, so keep no solid model within 2 m horizontally, leave height clearance, and add `Billboard` with `billboardMode: BillboardMode.BM_Y`. A sign mounted flat on a wall needs no Billboard.
 - For a custom typeface, set `fontSrc` to a `.ttf` in the scene (or a Google Fonts family name, which the desktop client draws as the fallback), with `font` as the fallback. See **fonts** for the SDK version, client support, mobile limits, and previewing it.
 - **A TextShape faces its local -Z.** It reads correctly for a viewer standing on the entity's **-Z side**, so to label the **+Z face** of a model, parent the label to it at a small `+Z` offset and rotate it **180° about Y**. Observed in-world twice (SDK 7.30.1, 2026-10-12); get it wrong and the sign is mirrored or invisible from the side players approach.
+- **Text lying on a floor:** `rotation: Quaternion.fromEulerDegrees(90, 0, 0)` turns the readable −Z face up (`-90` points it into the floor); `fromEulerDegrees(90, 180, 0)` flips which side reads it upright. Lift it at least 3 cm above the floor mesh: at 1.5 cm it z-fought and vanished (in-world, Unity Explorer, 2026-10; the angles also follow from the −Z rule above and Unity's Euler convention).
 - **TextShape is unlit.** The Explorer renders it with TextMeshPro's Distance Field SSD shader (`Lighting Off`, transparent queue, no shadow-caster pass), and a custom `fontSrc` font copies that material, so `LightSource`s and the skybox ambient never touch it: white text stays full white in a dark scene, reads as glowing, and casts no shadow (source: unity-explorer font assets in `Font List.asset`, which set the shader, and `SceneFontAssetsFactory.cs`, which copies it for custom fonts; in-world, 2026-11-05). For text that darkens with the scene, put a dark `textColor` on a lit `MeshRenderer.setPlane` board, or bake the text into a PBR texture.
 - **Spaces do not align columns — not even with `Font.F_MONOSPACE`.** Padding a row with spaces to build a table renders with collapsed gaps (observed in-world on a 3-column board, SDK 7.30.1, 2026-10-12). Use **one TextShape per column**, each positioned at its own x and aligned with `TAM_MIDDLE_LEFT` / `TAM_MIDDLE_RIGHT`, and keep the rows as `\n`-separated lines inside each column.
 
@@ -210,6 +211,8 @@ Material.setPbrMaterial(entity, {
 })
 ```
 
+These three are the PBR material's texture slots (plus the deprecated `alphaTexture`): there is **no metallic-roughness or occlusion (ORM) slot** (`material.proto`, `PbrMaterial`). Metallic and roughness are scalars, so a GLB material replaced from code (`Material` or a `GltfNodeModifiers` override) loses its ORM map: pick flat `metallic` / `roughness` values for it, or keep the GLB's own material.
+
 ### castShadows
 
 Both `setPbrMaterial` and `setBasicMaterial` accept `castShadows: boolean` (default `true`). Set `false` to stop a surface from casting shadows without changing its appearance:
@@ -246,8 +249,8 @@ To override the material or shadow casting of the **entire** model (`path: ''`) 
 - Textures work here too, including video: `pbr: { texture: Material.Texture.Video({ videoPlayerEntity: someEntityWithVideoPlayer }) }`. A node override goes through the same material loader as `Material` on a primitive — avatar (`Material.Texture.Avatar`) and video textures included — and the node keeps its GLB material until the override's textures finish loading. A node that keeps its original look therefore has an unresolved `path` (check the Explorer log for `GLTF Node path '…' not found`) or a texture that never loaded: prove the texture on a `MeshRenderer.setPlane` + `Material.setPbrMaterial` first, then move the same texture into the modifier.
 - `castShadows: false` per node (no `material` needed) disables shadow casting for that node only.
 - One `modifiers` array can contain many entries, each targeting a different `path` in a single call.
-- **Debug trick**: passing a `path` that does not exist logs the model's full GLTF node hierarchy to the scene console — use a deliberately wrong path to discover the correct node names.
-- Update with `GltfNodeModifiers.createOrReplace(entity, { modifiers: [...] })`; remove all overrides with `GltfNodeModifiers.deleteFrom(entity)`.
+- **Finding node names**: read them from the GLB's `nodes` (the scripts in **add-3d-models** → `references/model-patterns.md` parse its JSON chunk). In-world, a `path` that does not exist logs `GLTF Node path '…' not found` (client category `GLTF_CONTAINER`, in `Player.log`) and leaves the model untouched; only when the model loaded as a raw GLTF in a local preview is the list of valid paths logged after it (unity-explorer `GltfNodeModifierSystemBase.FindRendererByPath`, `LoadGLTFSystem`). The desktop preview loads local asset bundles by default, so to get the list launch with raw GLTFs (Explorer flag `--lsd-raw-gltf`, the Creator Hub's **Load Raw GLTFs**: **create-scene** → `references/preview-options.md`), and remove the probe once read.
+- Update with `GltfNodeModifiers.createOrReplace(entity, { modifiers: [...] })`; remove all overrides with `GltfNodeModifiers.deleteFrom(entity)`. Each `createOrReplace` resends the whole array, even with identical values, and the renderer applies it again, so animate a fade or tint in a few steps per second, never every frame (**optimize-scene** → *Write Components Only When the Value Changes*). For a day/night or on/off look, add the override when the state changes and `deleteFrom` it to return to the GLB's material, and apply the current state when a new entity registers rather than only at the next transition.
 - **An entity that never appears after repeated `[SomeSystem]` exceptions in the Explorer log is a suspended scene, not a material problem.** The Explorer suspends a scene's systems on the next engine-side exception once three have landed within a minute (`SceneExceptionsHandler`, state `EcsError`, a `SceneExecutionException` naming the system in the log); from then on nothing the scene creates renders. Read and fix (or report) the named exception before touching materials (observed 2026-08: a per-entity material override made the model 'invisible').
 
 Node paths are engine-visible names baked into the GLB, not arbitrary — if a target node has no material of the requested kind, the override may be ignored.
@@ -267,6 +270,8 @@ const visibility = VisibilityComponent.getMutable(entity)
 visibility.visible = !visibility.visible
 ```
 
+**Hidden is not disabled: colliders stay.** `visible: false` turns off the entity's renderers only (the Explorer's visibility systems set `Renderer.enabled`); its `MeshCollider`, a GLB's `_collider` meshes and visible-mesh colliders keep blocking clicks and the player. To take a hidden object out of play, save its masks and set them to `ColliderLayer.CL_NONE` (`MeshCollider` `collisionMask`, `GltfContainer` `visibleMeshesCollisionMask` and `invisibleMeshesCollisionMask`, through `getMutable`), restoring them on show; store the saved masks in a custom component on the entity so they go when it does.
+
 `visible: false` hides only this entity's own mesh. Its children stay visible unless you also set `propagateToChildren: true` (default `false`). To hide a rig (a pivot with mesh children), write `{ visible: false, propagateToChildren: true }`. Hide it this way rather than scaling one axis of its parent to near zero: a squashed rig still shows a sliver.
 
 For a distance-based LOD (Level of Detail) system that toggles `VisibilityComponent` per frame, see the **LOD via VisibilityComponent** section in `{baseDir}/references/rendering-patterns.md`.
@@ -284,6 +289,7 @@ Rules (verified against the `1,0-visibility-comp-propagation` test scene):
 - If a child has **no** `VisibilityComponent`, it inherits from the nearest ancestor with `propagateToChildren: true`.
 - A child that overrides an invisible parent to `visible: true` can itself set `propagateToChildren: true` to force its own subtree visible again — propagation re-evaluates at each node that carries a `VisibilityComponent`.
 - Propagation follows the live `Transform.parent` hierarchy: re-parenting an entity at runtime changes which ancestor's propagated visibility applies to it.
+- **A `TextShape` does not inherit a propagated hide on the desktop Explorer.** Its visibility system re-enables the text every frame from the entity's **own** `VisibilityComponent`, or from nothing when it has none (unity-explorer `VisibilityTextShapeSystem.cs`, `origin/main` 2026-12-03), so a label under a hidden parent stays lit (observed 2026-11 on a timed popup). Give each `TextShape` entity its own `VisibilityComponent` and set it with the parent's. Mobile not checked.
 
 ## Textures
 

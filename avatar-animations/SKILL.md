@@ -1,6 +1,6 @@
 ---
 name: avatar-animations
-description: Find or author avatar animations (scene emotes) - built-in emotes, the Creator Hub Avatar Animations pack, or a custom `_emote.glb` made in Blender on the official Decentraland rig, including upper-body (masked) clips and clips with props or particles. Use when the player's avatar must perform a pose or motion, or for work on the avatar rig. To play an existing emote see player-avatar; for model or prop clips see animations-tweens; for NPCs see npcs.
+description: "Find or author avatar animations (scene emotes) - built-in emotes, the Creator Hub Avatar Animations pack, or a custom `_emote.glb` made in Blender on the official Decentraland rig, including upper-body (masked) clips and clips with props or particles. Use when the player's avatar must perform a pose or motion, or for work on the avatar rig. To play an existing emote see player-avatar; for model or prop clips see animations-tweens; for NPCs see npcs."
 ---
 
 # Authoring Avatar Animations (Scene Emotes)
@@ -232,6 +232,7 @@ A clip can carry an animated prop or bone-driven particles (`Armature_Prop` + a 
 | Deform-bone keys | location + rotation + scale on the **first and last** frame, every bone | docs |
 | Animation area | root ≤ **1 m** in each horizontal direction (2 m across); **every mesh part and prop** inside the **4 × 4 × 4 m** `Animation_Area_Reference` box (see RULE above) | docs + measured |
 | **Filename** | must end **`_emote.glb`** (case-insensitive) | **player-avatar** |
+| Textures (props) | **embedded in the GLB**. The client builds a scene emote with a single content entry, the GLB's own hash (unity-explorer `LoadSceneEmotesSystem`), so an external texture file has nothing to resolve against: the emote plays nothing, with no error, while the hover prompt and click still work (six emotes in one production scene broke this way, 2026). A build step that externalizes or dedupes textures across GLBs must skip `*_emote.glb`. | Explorer source + observed |
 
 Conventional location in the scene: `assets/animations/`. The glTF animation's *name* is irrelevant to the runtime — the file path is the identifier.
 

@@ -1,6 +1,6 @@
 # Authoring and editing scene models with Blender
 
-Drive Blender to create and edit the GLB models of a Decentraland scene: import a model from the scene's asset folders (or start from nothing), edit it, and export it back to the same path — the scene preview hot-reloads the file on save.
+Drive Blender to create and edit the GLB models of a Decentraland scene: import a model from the scene's asset folders (or start from nothing), edit it, export it back, and check the result in the running preview.
 
 There are two ways to drive Blender — **headless CLI** and the **Blender MCP** (comparison table in the parent SKILL.md). Whichever path you take, say explicitly which one you're on — never let the user believe the MCP did work the CLI did, or vice versa — and **never simulate Blender edits by hand-writing GLB binary data**. Every rule in this file (low-poly, PBR, palette textures, colliders, limits, export flags) applies identically on both paths. Ready-to-run `bpy` snippets for all the patterns below live in [`blender-patterns.md`](blender-patterns.md).
 
@@ -24,7 +24,7 @@ Any session where Blender is installed can do this; there is nothing to configur
 4. **Verification without a viewport.** No screenshots here — verify with:
    - **Numeric audits first**: the triangle-count, material-audit, and bounding-box scripts in the patterns file print everything the rules below need.
    - **Rendered stills** when you need eyes on it: add a temporary camera + light, `bpy.ops.render.render(write_still=True)` to a scratchpad PNG, and Read the image. Do this **after** the export (or delete the camera/light before exporting) — lights and cameras must never end up in the GLB.
-   - **The scene preview**: the exported GLB hot-reloads in the running scene — verifying in-world (e.g. via **unity-explorer-mcp** screenshots) is often the most honest check.
+   - **The scene preview**: verifying in-world (e.g. via **unity-explorer-mcp** screenshots) is the most honest check, once you have confirmed the preview shows the new export (Workflow step 4).
 
 > If the official Blender MCP happens to be connected, it also exposes `*_for_cli` tools (`execute_blender_code_for_cli`, `get_blendfile_summary_*_for_cli`) that run code in a background Blender against a `.blend` file — a middle ground that doesn't need the GUI side running.
 
@@ -100,7 +100,7 @@ For anything deeper, point the user to the official docs: [blender.org/lab/mcp-s
 1. **Start clean — but never wipe the user's work.** Headless with `--factory-startup` starts from the default scene; just delete the default cube/light/camera. On the MCP, first inspect what's open (`get_objects_summary`): if it's Blender's default startup scene, delete those objects and proceed; if the user has their own file open with unsaved content, ask before touching it — work in a new empty scene/file instead of deleting their objects.
 2. **Import the model from the scene's asset folder** (`assets/Models/`, or wherever the scene keeps it — check first, see the asset folder conventions in the parent SKILL.md): `bpy.ops.import_scene.gltf(filepath=...)`. Skip when authoring from scratch.
 3. **Edit**, verifying as you go — viewport screenshots on the MCP (`get_screenshot_of_window_as_image` or the server's equivalent), numeric audits and rendered stills headless (Path A step 4).
-4. **Run the pre-export checklist** (below), then **export back to the same path** as binary `.glb`. The dev server hot-reloads the file — no restart needed.
+4. **Run the pre-export checklist** (below), then **export back to the same path** as binary `.glb`, and confirm in the running preview that something you changed is visible before judging the edit. A GLB overwritten in place has kept rendering its old version in three sessions (2026-10 to 2026-11) until the dev server and the Explorer were relaunched; for a tight loop, export under a new file name and repoint `src`. Recovery steps: **unity-explorer-mcp** → `reference/assets.md` → *A changed GLB can render stale*.
 5. **Re-audit placement if the bounding box or pivot changed.** The entity's `Transform` was tuned for the old geometry; follow the model-swap audit in the parent SKILL.md (native bounding box → scale → pivot → world-space bounds vs. scene limits).
 6. **Keep working files out of the deploy.** If you save a `.blend` alongside the scene, add it to `.dclignore` (see **deploy-scene**) — source files are often the bulk of a project's size and are never needed at runtime.
 
@@ -260,7 +260,8 @@ Run through this before every export (scripts for each check in [`blender-patter
 7. Origin at **bottom-center** of the model so `Transform.position.y = 0` grounds it; rotation/scale applied (`transform_apply`).
 8. For architecture: envelope sized from the third-person table in the parent SKILL.md, props near human scale.
 9. Timeline at rest: `scene.frame_set(scene.frame_start)` so animated objects export in their rest pose. The exporter writes each node's transform as it is at the current frame (observed 2026-11: doors exported up to 1.5 m off because the timeline sat mid-animation).
-10. Export as binary `.glb`, **+Y up** (exporter default — Decentraland is Y-up; a Z-up export loads tipped over), `export_apply=True`, `export_cameras=False`, `export_lights=False`, and `export_animation_mode='ACTIVE_ACTIONS'` if the file contains animations (the default mode leaks every action in the .blend into the GLB).
+10. Unused colour attributes and UV maps deleted (Object Data → Color Attributes / UV Maps). Blender exports every one; a preview logged the extra ones as `Unknown vertex attribute COLOR_1` and ignored them while still downloading their bytes (observed 2026-09, 204 attributes in 39 GLBs, 1.25 MB). Keep a second UV map only if a material samples it.
+11. Export as binary `.glb`, **+Y up** (exporter default — Decentraland is Y-up; a Z-up export loads tipped over), `export_apply=True`, `export_cameras=False`, `export_lights=False`, and `export_animation_mode='ACTIVE_ACTIONS'` if the file contains animations (the default mode leaks every action in the .blend into the GLB).
 
 ## Cross-References
 

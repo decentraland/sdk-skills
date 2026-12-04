@@ -57,21 +57,61 @@ engine.addSystem(() => {
 
 Ground truth: `149,149-synthetic-input-showcase` in sdk7-test-scenes.
 
-## Cutscene Pattern (freeze player during a cinematic)
+## Player lock owner
 
-Freeze the player during a cinematic sequence:
+The single writer of `InputModifier` on `engine.PlayerEntity` (SKILL.md → *One owner for the player lock*). Each feature locks and unlocks under its own reason; the player is restricted by the union of all active reasons, and unlocked only when none is left.
 
 ```typescript
+// playerLock.ts — the only file that writes InputModifier
+import { engine, InputModifier, PBInputModifier_StandardInput } from '@dcl/sdk/ecs'
+
+type LockFlags = PBInputModifier_StandardInput
+const locks = new Map<string, LockFlags>()
+
+export function lockPlayer(reason: string, flags: LockFlags = { disableAll: true }) {
+  locks.set(reason, flags)
+  applyLocks()
+}
+
+export function unlockPlayer(reason: string) {
+  if (locks.delete(reason)) applyLocks()
+}
+
+export function isPlayerLocked(): boolean {
+  return locks.size > 0
+}
+
+function applyLocks() {
+  if (locks.size === 0) {
+    InputModifier.deleteFrom(engine.PlayerEntity)
+    return
+  }
+  const merged: LockFlags = {}
+  for (const flags of locks.values()) {
+    for (const key of Object.keys(flags) as (keyof LockFlags)[]) {
+      if (flags[key]) merged[key] = true
+    }
+  }
+  InputModifier.createOrReplace(engine.PlayerEntity, { mode: InputModifier.Mode.Standard(merged) })
+}
+```
+
+- Use one reason string per feature (`'cutscene'`, `'seat'`, `'minigame'`), and release it on **every** exit path: the normal end, quitting, the player leaving the area, the feature being torn down.
+- Make enter and exit symmetric: a function that unlocks on exit locks on enter under the same reason. An exit that unlocks a lock it never took releases nothing here, where a bare `deleteFrom` would free a player another feature froze.
+
+## Cutscene Pattern (freeze player during a cinematic)
+
+```typescript
+import { lockPlayer, unlockPlayer } from './playerLock'
+
 function startCutscene() {
-  // Freeze player
-  InputModifier.create(engine.PlayerEntity, {
-    mode: InputModifier.Mode.Standard({ disableAll: true })
-  })
-
+  lockPlayer('cutscene', { disableAll: true })
   // ... play cinematic with VirtualCamera ...
+}
 
-  // After cutscene ends, restore movement
-  // InputModifier.deleteFrom(engine.PlayerEntity)
+function endCutscene() {
+  // ... hand the camera back (camera-control → Handing control back) ...
+  unlockPlayer('cutscene')
 }
 ```
 

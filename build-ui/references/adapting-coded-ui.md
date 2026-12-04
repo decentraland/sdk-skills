@@ -35,9 +35,9 @@ ui.playerCount = count + 1             // arithmetic lives here
 
 Multi-line `\n` literals inside the template are fine, so a whole debug block can be one Label. Markup like `<b>${state.score}</b>` is fine — it is literal text around a bare reference.
 
-## 2. Tween-hack animations → driver-eased bound variables
+## 2. Tween-driven animations → driver-eased bound variables
 
-Scenes commonly tween a dummy entity and multiply the tweened value into width/alpha/fontSize during render.
+Coded scenes commonly tween a Transform-only entity and multiply the tweened value into width/alpha/fontSize during render. That is a sound coded pattern (`coded-ui.md` → Tween-driven motion); in an editable file every multiplication freezes its node, so the easing moves to the driver.
 
 ```tsx
 // BEFORE — every multiplication freezes its node
@@ -56,8 +56,8 @@ const t = Transform.get(tweenDummy).scale.z
 // driver — same 250ms easeOutCubic feel, zero editability cost
 const t = easeOutCubic(anim)
 banner.panelWidth = Math.max(1, Math.round(894 * t))
-banner.panelColor.a = t
-banner.textColor.a = t
+banner.panelColor = { ...banner.panelColor, a: t } // replace the object: an in-place .a = t is never seen
+banner.textColor = { ...banner.textColor, a: t }
 ```
 
 Two practical limits found in the port:

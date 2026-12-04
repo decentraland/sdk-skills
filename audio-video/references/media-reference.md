@@ -84,13 +84,16 @@ import { AudioStream } from '@dcl/sdk/ecs'
 AudioStream.create(entity, {
   url: 'https://stream.example.com/radio.mp3',  // Streaming URL (required)
   playing: true,                                   // Start/stop stream
-  volume: 0.5                                      // Volume 0.0 to 1.0
+  volume: 0.5,                                     // Volume 0.0 to 1.0
+  spatial: false,                                  // default false: same volume everywhere
+  spatialMinDistance: 0,                           // default 0
+  spatialMaxDistance: 60                           // default 60
 })
 ```
 
 **Supported stream formats:** HTTP/HTTPS audio streams (`.mp3`, `.ogg`, `.aac`)
 
-AudioStream is NOT spatial — it plays at the same volume regardless of player distance. Best for background music or radio.
+AudioStream is global by default: it plays at the same volume regardless of player distance, which suits background music. With `spatial: true` it fades with distance between the two spatial distances (`PBAudioStream` fields 4–6); the Unity Explorer applies `spatial` only when the entity also has a `Transform`. It has no playback position and cannot seek.
 
 ## VideoPlayer — Full Fields
 
