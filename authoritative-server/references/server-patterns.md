@@ -319,6 +319,9 @@ room.onMessage('claim', async (data, context) => {
   const now = Date.now()
   if (inFlight.has(from) || now - (lastClaimAt.get(from) ?? 0) < CLAIM_COOLDOWN_MS) return // reply "busy"
   lastClaimAt.set(from, now)
+  if (lastClaimAt.size > 1_000) {                     // bounded: drop entries past their cooldown
+    for (const [k, t] of lastClaimAt) if (now - t >= CLAIM_COOLDOWN_MS) lastClaimAt.delete(k)
+  }
   inFlight.add(from)
   try {
     const forwarded: Record<string, string> = {}
@@ -651,10 +654,10 @@ Limits a scene creator can realistically hit and should design around:
 | Max open WebSockets | **32** concurrent | additional connections rejected |
 | Max WebSocket message | **1 MB** (1,048,576 bytes) | oversized send rejected locally |
 | Outbound `sendMessages` per tick | **512** | excess messages dropped |
-| Scene→comms message | **30,000 bytes** max | that message is skipped and logged as a limit hit; the rest of the tick's messages still go out |
+| Scene→comms message | **30,000 bytes** max, but **13 KB is the real limit** | over 30,000 the server skips that message and logs a limit hit; between 13 KiB and 30,000 it is sent and every Unity client drops it on receipt, with no error anywhere |
 | Live entities | **100,000** max | — (very unlikely to hit) |
 
-The comms cap above is the production server's. The Bevy explorer and the Bevy local Multiplayer Server refuse a message over **13,269 bytes** and throw (`message too large`), which also stops the rest of that tick's outgoing messages, and the Unity explorer receives at most a 13 KiB frame. Room messages and CRDT sync both use this path: keep each under 13 KB (SKILL.md → Messages).
+The 30,000-byte cap is the production server's own and never the binding one. The Unity explorer silently drops a message over 13 KiB, received (wallet header included) or sent; the Bevy explorer and the Bevy local Multiplayer Server refuse a message over **13,269 bytes** and throw (`message too large`), which also stops the rest of that tick's outgoing messages, so a local preview fails loudly where production fails silently. Room messages and CRDT sync both use this path: keep each under 13 KB (SKILL.md → Messages).
 
 The in-flight host-call cap is **isolate-wide**: one counter (`maxInflightHostCalls`, default 40, in `decentraland/hammurabi-headless`) shared by every host call the scene makes — `signedFetch`, runtime APIs, and each Storage request — not a per-Storage or storage-service queue. On breach the excess call **rejects** immediately with `Error('too many concurrent host calls')`; nothing is queued or retried. The SDK's Storage wrapper (`@dcl/sdk/server`) catches that rejection (internally `wrapSignedFetch` converts it into an error tuple), logs a `console.error`, and resolves the call to **`false`**: `Storage.set` / `Storage.player.set` never throw on a failed write, so an unchecked write fails silently and persisted state goes stale or is lost. Always check the boolean. The `delete` variants behave differently: a failed delete **throws**, and `false` only means the key did not exist.
 

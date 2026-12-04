@@ -411,7 +411,7 @@ Transform.onChange(engine.PlayerEntity, (newValue) => {
 
 ### Writes leave once per tick
 
-A component goes out (to the renderer and, if synced, to other players) as the value it holds at the end of the tick, and not at all when those bytes equal what was last sent. So two writes in one tick collapse into the last one: writing `stopped` then `playing` on something already playing sends nothing and restarts nothing. Split them across ticks (write the first, then the second from a system or a short timer on a later tick), or use a helper built for it (`AudioSource.playSound`, **audio-video**).
+A component goes out (to the renderer and, if synced, to other players) as the value it holds at the end of the tick. A write through `getMutable` is not sent at all when its bytes equal what was last sent; `createOrReplace` and the helpers built on it (`MeshRenderer.setBox`, `Material.setPbrMaterial`, …) always send (**optimize-scene** → *Write Components Only When the Value Changes*). So two writes in one tick collapse into the last one: writing `stopped` then `playing` on something already playing sends nothing and restarts nothing. Split them across ticks (write the first, then the second from a system or a short timer on a later tick), or use a helper built for it (`AudioSource.playSound`, **audio-video**).
 
 ## Entity Removal
 
