@@ -350,9 +350,7 @@ Tween.setRotateContinuous(orbiter, Quaternion.fromEulerDegrees(0, 90, 0), 360 / 
 // parent the model to `orbiter` at a radius (e.g. position x = 20) to make it circle
 ```
 
-`timers` is imported from `@dcl/sdk/ecs`.
-
-- For motion that cannot be phased with a parent rotation (a back-and-forth move), start the looping tween at the next cycle boundary instead: `timers.setTimeout(start, PERIOD_MS - (Date.now() % PERIOD_MS))`.
+- For motion that cannot be phased with a parent rotation (a back-and-forth move), start the looping tween at the next cycle boundary instead: `timers.setTimeout(start, PERIOD_MS - (Date.now() % PERIOD_MS))`, with `timers` imported from `@dcl/sdk/ecs`.
 - Discrete timed events work the same way: pick the variant from the reference (`new Date().getUTCHours() % variants.length` with the clock).
 - Device clocks differ by seconds and clients drift over a long session (frame hitches), so keep clock-derived motion to cosmetic state. Re-phase periodically if the alignment matters, for example on each cycle boundary.
 

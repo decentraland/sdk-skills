@@ -14,7 +14,7 @@ import './shared/messages' // static: registers the message schemas at module lo
 import { registerValidators } from './shared/schemas'
 
 export async function main() {
-  registerValidators() // first, before any await; a no-op on clients
+  registerValidators() // first, before any await; a no-op on clients (with the deny-by-default guard, its rules move into the guard instead)
   if (isServer()) {
     const { initServer } = await import('./server/server')
     initServer()
@@ -157,9 +157,9 @@ export function installWriteGuard(): void {
 }
 ```
 
-- **One global slot per component.** A module that calls `X.validateBeforeChange(cb)` later replaces the guard for `X`, and a module that registered one earlier is overwritten by it. Add each module's rule to `CLIENT_WRITABLE` instead. Per-entity validators (`protectServerEntity`) still apply on top: a write must pass both.
+- **One global slot per component.** The guard replaces every global validator registered before it, the `GameState` one from `registerValidators()` in *Complete Server Setup* included, and a module that calls `X.validateBeforeChange(cb)` later replaces the guard for `X`. With the guard installed, move each rule into `CLIENT_WRITABLE` (a server-only component such as `GameState` needs no entry: it is refused by default) and drop the separate global validators. Per-entity validators (`protectServerEntity`) still apply on top: a write must pass both.
 - **Check values, not only who may write.** `isValidScreenState` (yours) bounds every field: an index within the scene's own list, timestamps near the server's `Date.now()`.
-- **Still open** (no validator reaches them): whole-entity deletes from clients, entities allocated for refused writes, and room messages. **SKILL.md** → *Validator slots and defaults*.
+- **Room messages never reach validators.** Check every field in each `onMessage` handler.
 
 ## Request/reply over room messages
 
@@ -218,15 +218,18 @@ import { room } from '../shared/messages'
 
 const READABLE = new Set(['motd', 'eventSchedule']) // allow-list, never a deny-prefix
 const COOLDOWN_MS = 2_000
-const lastRequestAt = new Map<string, number>()      // prune on leave
+const lastRequestAt = new Map<string, number>()      // key: wallet + name
 
 export function registerRequestHandlers(): void {
   room.onMessage('requestValue', async (data, context) => {
     if (!context) return
-    const from = context.from.toLowerCase()
     const now = Date.now()
-    if (now - (lastRequestAt.get(from) ?? 0) < COOLDOWN_MS) return // throttled: the client times out
-    lastRequestAt.set(from, now)
+    const throttleKey = `${context.from.toLowerCase()}|${data.name}` // per name: two different requests sent together both pass
+    if (now - (lastRequestAt.get(throttleKey) ?? 0) < COOLDOWN_MS) return // a repeat inside the cooldown: the client's timeout retries
+    lastRequestAt.set(throttleKey, now)
+    if (lastRequestAt.size > 1_000) {                   // bounded: drop entries past their cooldown
+      for (const [k, t] of lastRequestAt) if (now - t >= COOLDOWN_MS) lastRequestAt.delete(k)
+    }
     let value = ''
     try {
       if (READABLE.has(data.name)) value = JSON.stringify((await Storage.get(data.name)) ?? '')
@@ -242,7 +245,7 @@ export function registerRequestHandlers(): void {
 
 ## Chunking large room payloads
 
-A room message over ~13 KB is refused (**SKILL.md** → *Messages*). Split on code points while counting UTF-8 bytes (`string.length` counts UTF-16 units, so non-ASCII text overshoots), and reassemble per key and version so a live update racing a snapshot never mixes two versions.
+A room message over ~13 KB is refused (**SKILL.md** → *Messages*). Split on code points while counting UTF-8 bytes (`string.length` counts UTF-16 units, so non-ASCII text overshoots), and reassemble per sender, key and version so a live update racing a snapshot never mixes two versions. On the server, where the chunks come from clients, the receiver also range-checks the indices, caps the chunk count and drops abandoned buffers.
 
 ```typescript
 // shared/chunk.ts
@@ -264,47 +267,80 @@ export function chunkUtf8(text: string, maxBytes = CHUNK_BYTES): string[] {
 }
 
 // Sender: one message per chunk, { key, version, chunkIndex, chunkCount, payload }.
-// Receiver: one buffer per key, reset when version or chunkCount changes.
-type Buffer = { version: number; parts: string[]; received: number }
+// Receiver: one buffer per sender + key, reset when version or chunkCount changes.
+const MAX_CHUNKS = 32         // caps one payload at 32 × CHUNK_BYTES
+const MAX_AGE_MS = 30_000     // an upload not finished by then is dropped
+type Buffer = { version: number; parts: string[]; received: number; startedAt: number }
 const buffers = new Map<string, Buffer>()
 
-export function onChunk(m: { key: string; version: number; chunkIndex: number; chunkCount: number; payload: string }): string | null {
-  let b = buffers.get(m.key)
-  if (!b || b.version !== m.version || b.parts.length !== m.chunkCount) {
-    b = { version: m.version, parts: new Array(m.chunkCount), received: 0 }
-    buffers.set(m.key, b)
+// from: context.from on the server; any constant on a client, where only the server sends.
+// On the server, also accept only keys from an allow-list.
+export function onChunk(from: string, m: { key: string; version: number; chunkIndex: number; chunkCount: number; payload: string }): string | null {
+  const { chunkIndex, chunkCount } = m
+  if (!Number.isInteger(chunkCount) || chunkCount < 1 || chunkCount > MAX_CHUNKS) return null
+  if (!Number.isInteger(chunkIndex) || chunkIndex < 0 || chunkIndex >= chunkCount) return null
+  const now = Date.now()
+  const id = `${from.toLowerCase()}|${m.key}`
+  let b = buffers.get(id)
+  if (!b || b.version !== m.version || b.parts.length !== chunkCount || now - b.startedAt > MAX_AGE_MS) {
+    for (const [k, old] of buffers) if (now - old.startedAt > MAX_AGE_MS) buffers.delete(k)
+    b = { version: m.version, parts: new Array(chunkCount), received: 0, startedAt: now }
+    buffers.set(id, b)
   }
-  if (b.parts[m.chunkIndex] === undefined) b.received++
-  b.parts[m.chunkIndex] = m.payload
-  if (b.received < m.chunkCount) return null
-  buffers.delete(m.key)
+  if (b.parts[chunkIndex] === undefined) b.received++
+  b.parts[chunkIndex] = m.payload
+  if (b.received < chunkCount) return null
+  buffers.delete(id)
   return b.parts.join('') // complete text of this version
 }
 ```
 
 ## Client signs, server adds the secret
 
-A `fetch` or `signedFetch` made on the server is not signed as any player, so an API that requires the player's signed-fetch headers refuses it (a reward API answered `sign_required` once claims moved to the server, observed 2026-11). For a third-party API that needs both the player's signature and a secret (a rewards or claim API): the client asks the server which URL it will call, signs exactly that request with `getHeaders()` from `~system/SignedFetch`, and sends the headers in a room message. The server keeps only the `x-identity-*` headers, takes the beneficiary from `context.from`, adds the secret to the body and makes the call. The secret never reaches a client, and a client cannot set any other header on the server's request.
+A `fetch` or `signedFetch` made on the server is not signed as any player, so an API that requires the player's signed-fetch headers refuses it (a reward API answered `sign_required` once claims moved to the server, observed 2026-11). For a third-party API that needs both the player's signature and a secret (a rewards or claim API): the client signs the exact request the server will make (a URL constant both sides import, never one taken from the message) with `getHeaders()` from `~system/SignedFetch`, and sends the headers in a room message. The server keeps only the `x-identity-*` headers, checks that they were signed by `context.from`, throttles per sender, takes the beneficiary from `context.from`, adds the secret to the body and makes the call. The secret never reaches a client, and a client cannot set any other header on the server's request.
 
 ```typescript
+// shared/config.ts: the one URL both sides use; its host is not covered by the signature
+export const REWARD_URL = 'https://rewards.example.com/api/claim'
+
 // client
 import { getHeaders } from '~system/SignedFetch'
-const { headers } = await getHeaders({ url, init: { method: 'POST', headers: { 'Content-Type': 'application/json' } } })
+const { headers } = await getHeaders({ url: REWARD_URL, init: { method: 'POST', headers: { 'Content-Type': 'application/json' } } })
 room.send('claim', { rewardId, signedHeaders: JSON.stringify(headers) })
 
-// server (EnvVar from '@dcl/sdk/server'), inside room.onMessage('claim', async (data, context) => { … })
-const forwarded: Record<string, string> = {}
-try {
-  for (const [k, v] of Object.entries(JSON.parse(data.signedHeaders) as Record<string, unknown>)) {
-    if (/^x-identity-/i.test(k) && typeof v === 'string') forwarded[k] = v
+// server (EnvVar from '@dcl/sdk/server')
+const CLAIM_COOLDOWN_MS = 10_000
+const lastClaimAt = new Map<string, number>()
+const inFlight = new Set<string>()
+
+room.onMessage('claim', async (data, context) => {
+  if (!context) return
+  const from = context.from.toLowerCase()
+  const now = Date.now()
+  if (inFlight.has(from) || now - (lastClaimAt.get(from) ?? 0) < CLAIM_COOLDOWN_MS) return // reply "busy"
+  lastClaimAt.set(from, now)
+  inFlight.add(from)
+  try {
+    const forwarded: Record<string, string> = {}
+    for (const [k, v] of Object.entries(JSON.parse(data.signedHeaders) as Record<string, unknown>)) {
+      if (/^x-identity-/i.test(k) && typeof v === 'string') forwarded[k.toLowerCase()] = v
+    }
+    // Link 0 of the auth chain is the SIGNER; its payload is the wallet that signed.
+    const signer = JSON.parse(forwarded['x-identity-auth-chain-0'] ?? '{}').payload
+    if (typeof signer !== 'string' || signer.toLowerCase() !== from) return // reply with an error
+    const key = await EnvVar.get('REWARD_API_KEY')
+    if (!key) return // fail closed (SKILL.md → Environment Variables)
+    const res = await fetch(REWARD_URL, {
+      method: 'POST',
+      headers: { ...forwarded, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key, beneficiary: context.from })
+    })
+    // … reply to context.from with the outcome
+  } catch {
+    // reply with an error: one reply on every path
+  } finally {
+    inFlight.delete(from)
   }
-} catch { return /* reply with an error: one reply on every path */ }
-const key = await EnvVar.get('REWARD_API_KEY')
-if (!key) return // fail closed (SKILL.md → Environment Variables)
-const res = await fetch(url, {
-  method: 'POST',
-  headers: { ...forwarded, 'Content-Type': 'application/json' },
-  body: JSON.stringify({ key, beneficiary: context.from })
 })
 ```
 
@@ -312,6 +348,8 @@ const res = await fetch(url, {
 - The server must call the exact URL and method the client signed. The headers carry a timestamp the API checks, so forward them as soon as the message arrives rather than queueing them.
 - The forwarded headers are a credential for that URL until their timestamp expires: never log them, nor a successful response that carries a reward token.
 - Every other value the client sends (`rewardId`, a node name) is still client input: look it up in a server-side allow-list.
+- The API verifies the signature; the server's check that the signer is the sender is what ties the reward to the player who asked. If the API does not refuse a second claim by itself, keep a claimed-once record per wallet in Storage.
+- Each claim costs a host call (`EnvVar.get`) and an outbound `fetch` on the isolate's shared in-flight cap, and a burst of claims uses up the cap every player's `Storage.set` shares: keep the per-sender throttle (*Server Resource Limits*).
 
 ## State Reconciliation
 
@@ -613,8 +651,10 @@ Limits a scene creator can realistically hit and should design around:
 | Max open WebSockets | **32** concurrent | additional connections rejected |
 | Max WebSocket message | **1 MB** (1,048,576 bytes) | oversized send rejected locally |
 | Outbound `sendMessages` per tick | **512** | excess messages dropped |
-| Scene→comms message | **13,269 bytes** max | refused with `message too large`, and the throw stops the rest of that tick's outgoing messages; room messages and CRDT sync both use this path: keep each under 13 KB (SKILL.md → Messages) |
+| Scene→comms message | **30,000 bytes** max | that message is skipped and logged as a limit hit; the rest of the tick's messages still go out |
 | Live entities | **100,000** max | — (very unlikely to hit) |
+
+The comms cap above is the production server's. The Bevy explorer and the Bevy local Multiplayer Server refuse a message over **13,269 bytes** and throw (`message too large`), which also stops the rest of that tick's outgoing messages, and the Unity explorer receives at most a 13 KiB frame. Room messages and CRDT sync both use this path: keep each under 13 KB (SKILL.md → Messages).
 
 The in-flight host-call cap is **isolate-wide**: one counter (`maxInflightHostCalls`, default 40, in `decentraland/hammurabi-headless`) shared by every host call the scene makes — `signedFetch`, runtime APIs, and each Storage request — not a per-Storage or storage-service queue. On breach the excess call **rejects** immediately with `Error('too many concurrent host calls')`; nothing is queued or retried. The SDK's Storage wrapper (`@dcl/sdk/server`) catches that rejection (internally `wrapSignedFetch` converts it into an error tuple), logs a `console.error`, and resolves the call to **`false`**: `Storage.set` / `Storage.player.set` never throw on a failed write, so an unchecked write fails silently and persisted state goes stale or is lost. Always check the boolean. The `delete` variants behave differently: a failed delete **throws**, and `false` only means the key did not exist.
 

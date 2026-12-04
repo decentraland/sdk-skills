@@ -97,11 +97,12 @@ Drive a VirtualCamera with `PrimaryPointerInfo.screenDelta` while the pointer is
 ```typescript
 import {
 	engine, Entity, Transform, VirtualCamera, MainCamera,
-	InputModifier, PointerLock, PrimaryPointerInfo,
+	PointerLock, PrimaryPointerInfo,
 	pointerEventsSystem, InputAction, inputSystem,
 	PointerEventType, MeshRenderer, MeshCollider,
 } from '@dcl/sdk/ecs'
 import { Vector3, Quaternion } from '@dcl/sdk/math'
+import { lockPlayer, unlockPlayer } from './playerLock' // the scene's single InputModifier owner (advanced-input)
 
 // Degrees of camera rotation per pixel of mouse movement.
 const SENSITIVITY = 0.15
@@ -145,9 +146,8 @@ function activateCamera(active: boolean) {
 	MainCamera.createOrReplace(engine.CameraEntity, {
 		virtualCameraEntity: active ? cameraEntity : undefined,
 	})
-	InputModifier.createOrReplace(engine.PlayerEntity, {
-		mode: InputModifier.Mode.Standard({ disableAll: active }),
-	})
+	if (active) lockPlayer('mouselook')
+	else unlockPlayer('mouselook')
 	PointerLock.createOrReplace(engine.CameraEntity, { isPointerLocked: active })
 }
 
@@ -197,9 +197,7 @@ Enable / disable pattern:
 ```typescript
 // Activate spectate mode
 MainCamera.createOrReplace(engine.CameraEntity, { virtualCameraEntity: rigCamera })
-InputModifier.createOrReplace(engine.PlayerEntity, {
-	mode: InputModifier.Mode.Standard({ disableAll: true }),
-})
+lockPlayer('spectate') // through the scene's lock owner (advanced-input → One owner for the player lock)
 engine.addSystem(spectateInputSystem)
 engine.addSystem(cameraRigSystem)
 
@@ -208,9 +206,7 @@ engine.addSystem(cameraRigSystem)
 const mainCamera = MainCamera.getMutableOrNull(engine.CameraEntity)
 if (mainCamera) mainCamera.virtualCameraEntity = undefined
 engine.removeEntity(rigCamera)
-InputModifier.createOrReplace(engine.PlayerEntity, {
-	mode: InputModifier.Mode.Standard({ disableAll: false }),
-})
+unlockPlayer('spectate') // frees the player only if no other feature still holds a lock
 ```
 
 ### Critical gotcha — camera bounds MUST match your scene

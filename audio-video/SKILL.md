@@ -105,7 +105,7 @@ Query state with `AudioStream.getAudioState(entity)` which returns a `PBAudioEve
 
 `AudioStream` and `AudioSource` expose no playback position: `AudioEvent` carries only `state` and `timestamp`, and `AudioSource.currentTime` is input only. To sync visuals to a stream, anchor your own `Date.now()` clock at the play event, or react to live `AudioAnalysis`. A `VideoPlayer` does report its position (`currentOffset` in `videoEventsSystem` events).
 
-**A shared radio without networking stays in step only per track.** Build the station from per-track files with known durations, and let every client derive the same timeline from the clock: anchor at the start of the UTC day, shuffle with an RNG seeded by the day number, lay durations end to end, look up `now`. Everyone hears the same track, but a late joiner hears it from its start and is cut at its scheduled end, since a stream cannot seek (of the three media components only `VideoPlayer` takes a start `position`). Recipe: `{baseDir}/references/media-patterns.md` → *Shared radio station*.
+**A shared radio without networking stays in step only per track.** Build the station from per-track files with known durations, and let every client derive the same timeline from the clock: anchor at the start of the UTC day, shuffle with an RNG seeded by the day number, lay durations end to end, look up `now`. Everyone hears the same track, but a late joiner hears it from its start and is cut at its scheduled end, since an `AudioStream` cannot seek (a local `AudioSource` file can start at `currentTime`, and a `VideoPlayer` at `position`). Recipe: `{baseDir}/references/media-patterns.md` → *Shared radio station*.
 
 ## Audio Events System (audioEventsSystem)
 

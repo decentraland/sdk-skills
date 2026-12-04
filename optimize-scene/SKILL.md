@@ -1,6 +1,6 @@
 ---
 name: optimize-scene
-description: "Optimize Decentraland scene performance and fit scene limits — per-parcel and mobile limit tables, draw calls and materials, reuse vs merge of models, object pooling, LOD, textures, system throttling, asset preloading, a low-FPS prompt that opens the player's settings. Use when the user wants to fix lag or load time, check or reduce triangle/entity/material counts, fit a scene to mobile, or help players on slow machines."
+description: "Optimize Decentraland scene performance and fit scene limits — per-parcel and mobile limit tables, draw calls and materials, reuse vs merge of models, object pooling, LOD, textures, per-tick component writes and system throttling, asset preloading, a low-FPS prompt that opens the player's settings. Use when the user wants to fix lag or load time, check or reduce triangle/entity/material counts, fit a scene to mobile, or help players on slow machines."
 ---
 
 # Optimizing Decentraland Scenes
@@ -33,7 +33,7 @@ Important: Except for the MB size limits, all other limits can be exceeded. It's
 
 ## Mobile Scene Limits
 
-A **separate**, flat set of limits applies when the scene runs on the mobile client — they do **not** scale with parcel count. A **soft** limit warns in the mobile performance panel; a **hard** limit blocks the scene from loading. [UNVERIFIED for every row: in the mobile preview on one iPhone (observed 2026-11), a scene kept loading and running with materials at 547/500 and VFX emitters at 12/10. Don't predict a mobile failure from the table alone, and never from desktop counts: confirm on a phone.]
+A **separate**, flat set of limits applies when the scene runs on the mobile client — they do **not** scale with parcel count. A **soft** limit warns in the mobile performance panel. Above a **hard** value the panel turns red, but the scene still loaded in every case observed (2026-11): materials at 547/500 and VFX emitters at 12/10 (mobile preview, one iPhone), and 59/16 lights with 38/4 shadow lights (mobile 1.16.3). Treat the hard values as the target, not as a predictable load failure, never predict a mobile result from desktop counts, and confirm on a phone.
 
 | Metric | Soft | Hard |
 | --- | --- | --- |
@@ -92,6 +92,8 @@ const removed = engine.removeEntity(entity) // returns boolean
 // true: components purged, id released for reuse
 // false: entity is renderer-reserved (avatar range) — components untouched
 ```
+
+`engine.removeEntityWithChildren(root)` walks `Transform.parent` links, starting from the root's own `Transform`. A root with no `Transform` (an `AvatarAttach` holder, a pure grouping entity) is a no-op: neither the root nor its children are removed (`runtime/helpers/tree.ts`). Give every grouping root a `Transform`, even an empty one, and remove an emitter or rig with `removeEntityWithChildren`, not `removeEntity`, or its child entities leak.
 
 ### Use Parenting
 
@@ -156,25 +158,26 @@ See the [gltf-reuse-vs-merge benchmark scene](https://github.com/decentraland/sd
 
 ### Use LOD (Level of Detail)
 
-Show simpler models at distance:
+Show simpler models at distance, from a throttled system that writes only when the choice changes:
 
 ```typescript
-engine.addSystem(() => {
-	// Check distance to player and swap models
-	const playerPos = Transform.get(engine.PlayerEntity).position
-	const objPos = Transform.get(myEntity).position
-	const distance = Vector3.distance(playerPos, objPos)
-
-	const gltf = GltfContainer.getMutable(myEntity)
-	if (distance > 30) {
-		gltf.src = 'assets/Models/building_lod2.glb' // Low poly
-	} else if (distance > 15) {
-		gltf.src = 'assets/Models/building_lod1.glb' // Medium poly
-	} else {
-		gltf.src = 'assets/Models/building_lod0.glb' // High poly
-	}
+const LOD = ['assets/Models/building_lod0.glb', 'assets/Models/building_lod1.glb', 'assets/Models/building_lod2.glb']
+let elapsed = 0
+engine.addSystem((dt) => {
+	elapsed += dt
+	if (elapsed < 0.3) return // distance changes slowly: a few checks per second is enough
+	elapsed = 0
+	const cameraPos = Transform.get(engine.CameraEntity).position // what the player sees from
+	const distance = Vector3.distance(cameraPos, Transform.get(myEntity).position)
+	const src = distance > 30 ? LOD[2] : distance > 15 ? LOD[1] : LOD[0]
+	if (GltfContainer.get(myEntity).src !== src) GltfContainer.getMutable(myEntity).src = src
 })
 ```
+
+- The same system can cull by camera height: hide rooftop props while the camera is at street level and street clutter while it is on the roofs, writing `VisibilityComponent` only on change.
+- A `src` swap shows nothing until the new model loads and drops the collider masks written with it (**add-3d-models** → *Swapping a model `src`*).
+- A hidden model is still loaded: `VisibilityComponent` cuts draw calls, not memory, and the mobile panel still counts it. Load the expensive variant only when content needs it. One team measured three rotating three-sided banners at 69 draw calls and the flat variant they switch to when only one side has content at 6 (2026-11).
+- To unload a zone's models but keep its entities, transforms and handlers, `GltfContainer.deleteFrom(entity)` and later `GltfContainer.createOrReplace(entity, saved)`. Parking a model below ground unloads nothing.
 
 ### Use Primitives Instead of Models
 
@@ -194,20 +197,24 @@ When the stats point at specific models — a prop with tens of thousands of tri
 - **Resize textures** to power-of-two, 1024×1024 or less, and repack them into the GLB.
 - **Delete never-visible faces** (undersides, occluded backs) and enable back-face culling instead of doubling geometry.
 - **Merge per-color materials** into a single palette-texture material, and per-part textures into one atlas.
-- **Strip lights, cameras, and materials on `_collider` meshes** — dead weight the engine ignores or pays for twice.
+- **Strip lights, cameras, and materials on `_collider` meshes** — dead weight the engine ignores or pays for twice. Also merge duplicate materials (same settings under different names).
+- **Join each static model's objects by material, and its `_collider` meshes into one.** Blender exports every object as its own node: one primitive is one draw call and one collider node is one physics body, so 48 bottles sharing a material are 48 draws. This is a join *within one model*, which duplicates no geometry (unlike merging many copies, *Repeated Models*). Leave apart: animated or skinned objects, `BLEND` materials (sorted per object), nodes that code targets by name (`GltfNodeModifiers` paths), linked duplicates of one mesh, and shape keys. One team measured −370 draw calls and −227 collider bodies on a large plaza, with phone draw calls in view dropping 554 → 453 (2026-09).
+- **Drop normal and metallic-roughness maps that hold one value.** glTF multiplies a map by its factor, so a constant metallic-roughness map folds exactly into `metallicFactor` / `roughnessFactor` (metal in the blue channel, roughness in green), and a flat normal map (128, 128, 255 everywhere) changes nothing. Test "constant" by per-channel peak-to-peak (max − min), never by standard deviation: a map whose detail sits in one small area (a raised logo) has a low deviation. A deviation-based pass that deleted 35 real maps was reverted (2026-09). Never fold base colour or emissive this way (sRGB texture, linear factor), and grep the code for the file before deleting it: materials built in code read files no GLB references.
+- **Set materials to opaque when they declare transparency they do not use.** Exports leave `BLEND` or `MASK` on materials whose alpha is 1 everywhere; those are still drawn on the transparent path (depth-sorted, extra overdraw). Check the texture's alpha channel and the factor, then `mat.blend_method = 'OPAQUE'`.
 
-Audit before and after with the triangle-count and material-audit scripts in the patterns file, export back to the same path (the preview hot-reloads the file), and re-check the stats panel. For a quick non-Blender pass, `gltf-transform` (below) can compress and strip a GLB without touching its geometry choices.
+Audit before and after with the triangle-count and material-audit scripts in the patterns file, export back to the same path, confirm the preview shows the new version (in-place overwrites have been seen to stay stale: `{baseDir}/../add-3d-models/references/blender-authoring.md` → *Workflow*, step 4), and re-check the stats panel. For a quick non-Blender pass, `gltf-transform` (below) can compress and strip a GLB without touching its geometry choices.
 
 ## Texture Optimization
 
 - **Dimensions must be power-of-two**: 256, 512, 1024
-- **Maximum is 1024x1024.** The asset-bundle conversion **downscales anything larger (e.g. 2048) to 1024**, so authoring above 1024 wastes source size without visual benefit.
+- **Maximum is 1024x1024.** The asset-bundle converter caps the longest side at **1024 for Windows and Mac bundles and 512 for WebGL** (abgen `crate/src/texprofile.rs`, `max_texture_size_for`; a world image named `*_skybox` keeps up to 4096x2048), so authoring above 1024 wastes source size without visual benefit. A 1024 atlas page reaches WebGL players at 512, halving every material on it.
 - **Recommended sizes**: 512x512 for most objects, 1024x1024 for hero pieces
+- **Size by texel density, not by object type.** Per primitive, density = `texture px × sqrt(UV area / world surface area)` in texels per metre; resize each map to the power of two nearest a target, and size a shared texture for its least dense user. Skip skinned meshes (bind-pose space distorts the area). One team found their 1024 and 512 maps at the same median density (107 vs 108 texels/m), then resized to about 150 texels/m for colour and 75 for normal/ORM, floor 256, ceiling 1024 (stylised art, 2026-09).
 - Save at 72 DPI: a higher DPI adds file weight with no visual gain
 - Use `.png` for UI/sprites with transparency
 - Use `.jpg` for photos and textures without transparency
-- Prefer compressed formats (WebP) over raw PNG where possible
-- Use texture atlases (combine multiple textures into one image) to cut material slots per object and texture count
+- Prefer compressed formats (WebP) over raw PNG where possible. Recompressing image files cuts download and deploy size only: the desktop converter re-encodes every texture (BC7). Prefer lossless recompression (`oxipng`); one team reverted a palette-quantisation (`pngquant`) pass over 421 textures because the dithering showed on large flat stylised surfaces, which an RMS check did not catch (2026-09).
+- Use texture atlases (combine multiple textures into one image) to cut material slots per object and texture count. **Atlas within one GLB; check before atlasing across GLBs for mobile.** One team's measurements (2026-09-30): the phone counted textures and materials per GLB, so a sheet shared by two GLBs counted twice. Their cross-GLB atlas cut desktop textures 708 → 665 but raised the mobile texture count 2171 → 2335 and lost resolution there, and was dropped. [UNVERIFIED in the mobile client's source.]
 - **Same texture URL = one texture in memory.** Point every material at one shared file (`Material.Texture.Common({ src: 'assets/Images/wall.jpg' })`) instead of duplicating texture files. It saves memory, not draw calls or the material count (see *Repeated Models*).
 
 ### Texture Size Guide by Use Case
@@ -244,6 +251,25 @@ engine.addSystem(() => {
 })
 ```
 
+### Write Components Only When the Value Changes
+
+What each call costs the scene's tick (`@dcl/ecs`, `engine/lww-element-set-component-definition.ts`):
+
+| Call | Cost on the next tick |
+| --- | --- |
+| `get`, `getOrNull`, `has` | Nothing |
+| `getMutable`, `getMutableOrNull`, `getOrCreateMutable` | The entity is marked dirty: the component is serialized and compared with the last bytes sent, and a CRDT message goes out only if they differ (current SDKs, design note `docs/crdt-unchanged-mutable-suppression.md` in js-sdk-toolchain; before that change every call sent one) |
+| `createOrReplace`, and helpers built on it: `MeshRenderer.setBox/setPlane/…`, `Material.setPbrMaterial/setBasicMaterial`, `GltfNodeModifiers.createOrReplace` | Always sent, even with identical values, and the renderer applies it again |
+
+So in per-frame code:
+
+- **Read with `get` / `getOrNull`**, never with a mutable getter. That includes engine-written components such as `PrimaryPointerInfo` on `engine.RootEntity`.
+- **Compare, then write.** Keep the last value you wrote (frame index, colour, text) and skip the call when it has not changed: a sprite-sheet animation calls `setPlane` only when the frame changes; a fade steps a few times per second instead of rebuilding a material every frame.
+- **Quantise continuous values** to what a player can perceive (a volume in 0.02 steps), and let idle things write nothing.
+- **A finished `Tween` still costs a serialization every tick** while it stays on the entity: the SDK's tween bookkeeping serializes every entity holding one (`systems/tween.ts`). Delete one-shot tweens on `tweenSystem.tweenCompleted(entity)` and write the end value yourself (**animations-tweens**).
+
+One team's scene tick sat at about 37 of its 40 target, limited by scene JS, before they removed unchanged per-frame writes (2026-10).
+
 ### Throttle Expensive Operations
 
 ```typescript
@@ -267,6 +293,28 @@ engine.addSystem(systemFn)
 // When no longer needed:
 engine.removeSystem(systemFn)
 ```
+
+`removeSystem` takes the function or a name; the name defaults to `fn.name`, which is empty for an inline arrow. Keep the reference or pass a name (`engine.addSystem(fn, undefined, 'fx-rain')`) whenever the system must end. Adding the same function twice throws (`engine/systems.ts`).
+
+**One shared system per effect family, added on first use and removed when idle**, instead of one system per instance or per timeout:
+
+```typescript
+const active: Puff[] = []
+let running = false
+
+export function spawnPuff(puff: Puff) {
+	active.push(puff)
+	if (!running) { engine.addSystem(puffSystem, undefined, 'puffs'); running = true }
+}
+
+function puffSystem(dt: number) {
+	for (const p of active) updatePuff(p, dt)
+	for (let i = active.length - 1; i >= 0; i--) if (active[i].done) active.splice(i, 1)
+	if (active.length === 0) { engine.removeSystem('puffs'); running = false }
+}
+```
+
+For delays use `timers.setTimeout`, never a system per timeout (**scene-runtime**). A system registered per feature and gated by `if (!enabled) return` still runs every frame: remove it in the feature's teardown, as you remove its entities.
 
 ## Asset Preloading (AssetLoad Component)
 
@@ -320,6 +368,8 @@ triggerAreaEventsSystem.onTriggerExit(trigger, () => {
 
 This pattern keeps the initial triangle and entity counts low and loads detail only when needed.
 
+Make `loadInterior()` return one disposer that undoes everything it created (entities via `removeEntityWithChildren`, pointer and trigger callbacks, systems, timer ids from `timers.setTimeout`), and call it from the exit handler. `removeEntity` cancels nothing: a timer started during the load still fires after the unload unless the disposer clears it or the callback checks that its entity still exists.
+
 ## Common Performance Pitfalls
 
 Pitfalls with no section of their own above (pooling, LOD, textures, throttling, repeated models and preloading each have one):
@@ -348,6 +398,18 @@ When running the scene locally with `npm run start`:
 - **Triangle count approaching limit**: Enable LOD, reduce model detail, remove hidden faces.
 - **Entity count climbing**: Likely a leak — entities being created but never destroyed. Implement pooling.
 - **Draw calls above 300 (1 parcel)**: draw count is *rendered objects × their material slots*. Atlas and reduce transparency to cut slots per object, and reduce the number of rendered objects (see *Repeated Models*).
+- **Find what limits the frame before promising FPS.** Draw calls, textures and colliders cost CPU, memory and download; they do not move FPS on a frame limited elsewhere. One team cut textures 16 %, renderers 8 % and visible draw calls 6–25 % on a large scene, and FPS on a development Mac stayed within run-to-run noise at two quality settings; views with 359 and 513 draw calls ran at the same FPS (2026-10, one desktop, no phone measured).
+
+### Comparing two builds
+
+A single FPS reading proves nothing. To compare build A with build B:
+
+- Run A, B, A, B, restarting the client before each run; repeating one build only shows its own spread, and alternating cancels drift (warm caches, other apps).
+- Fix the camera poses and window size; sample each pose for about 10 s.
+- Discard a sample that contains a frame over ~500 ms or a scene tick rate far below normal: it measured a stall, not the build.
+- Measure with asset bundles (the desktop preview's default, *Local Asset Bundle Preview*): raw GLTFs load textures at full size and give collider-only pieces renderers.
+
+One team saw up to 13 FPS of spread at one position between identical runs at default settings, and 1–3 % at fixed stricter settings (2026-10).
 
 ## Low-FPS settings prompt
 
@@ -372,6 +434,8 @@ npx @gltf-transform/cli optimize input.glb output.glb --compress false
 ```
 
 On mobile a Draco model fails silently whenever the scene has no optimized assets, which includes every preview. Full rule: **add-3d-models** → *Model Best Practices*.
+
+**Rewriting GLBs with your own scripts** (texture resizing, merging, stripping) is where models break silently: **add-3d-models** → *Model Best Practices* → post-export rewrites.
 
 ## Example scenes
 
