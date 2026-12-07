@@ -28,12 +28,13 @@ reply). The world pointer commands write engine input on every platform and need
 
 **Drive harness** (the dcl-one repository, no client running): in `apps/bevy-explorer/e2e`,
 `pnpm run drive --scene <scene dir> --position x,y < commands.txt` serves a built scene on a
-loopback realm, boots a guest web client there and runs each stdin line in turn (blank and `#`
+loopback realm, boots a guest web client there as a scene preview and runs each stdin line in turn (blank and `#`
 lines skipped). stdout gets one JSON line per command, `{"line", "ok", "reply", "ms"}`, and a
 failed command does not stop the run. When stdin closes it writes `final.png` and `replies.jsonl`
 to `report/drive`. It takes no wait lines: to pace a script, feed stdin from a script that reads
-each reply before writing the next line. It boots a guest session, not a scene preview, so the
-preview-only commands below are absent there: `/help` shows which this client has. Its README has
+each reply before writing the next line. A checkout from before the harness booted a preview
+boots a plain guest session without the preview-only commands below: `/help` shows which this
+client has. Its README has
 the prerequisites. It is the only path that needs a build.
 
 ## The catalogue is the running client
@@ -111,15 +112,37 @@ debug dumps. They exist only when the client runs a scene in preview (a local sc
   before any screenshot that stands for what a player sees, and before you finish.
 - **`/move_player_to --wait` settles on the player, not the scene.** It replies once the player
   has landed and stood still. Arrival at a scene that may still be loading is `/teleport --wait`.
-  `--camera-target` aims the camera from the player's feet.
+  `--camera-target` aims the camera from the player's feet, so a near target sits below the screen
+  centre: aim about 1.5 m lower than the target to centre it before a `/click_at 0.5 0.5`.
 - **`/click_entity --button` takes any scene input action**, lowercase without `IA_` (`primary`,
   `jump`, `action_3`). The avatar reads the same bindings, so `forward`, `left`, `jump` and the
   rest also move it.
-- **Euler angles are Decentraland's**: in `/camera_state` and the photo mode pose, the pitch looks
-  down positive.
-- **`/debug_pointer`** (preview) reads what the pointer targets now without pressing anything:
-  `kind`, `container`, `inPlayerScene`, the distances, `entries` and the `ray`. Use it to tell
-  why a click landed elsewhere.
+- **`/camera_state` has no rotation.** Read yaw and pitch from the scene (a board that shows them)
+  or from a photo mode pose, whose pitch looks down positive.
+- **`/debug_pointer false`** (preview) reads what the pointer targets now without pressing
+  anything: `kind`, `container`, `inPlayerScene`, the distances, `entries` and the `ray`. Use it
+  to tell why a click landed elsewhere. Pass `false`: with no argument it also toggles an overlay
+  that then shows in every screenshot.
+- **A click no entity answers holds its press.** When the target is out of range or declares no
+  entry for the pressed button, `/click_entity` keeps the press down until `--timeout-frames`
+  runs out (about 10 s by default), and the scene sees a held pointer. Pass `--timeout-frames 60`
+  for a click you expect to be refused.
+- **`/click_at` parks the system cursor.** After it, the scene's pointer ray and hover follow that
+  pixel, and a world `/click_entity` is refused as `blocked by entity <id>` when the parked cursor
+  rests on scene UI (the id is the UI element's). Park it on the sky or the ground with another
+  `/click_at` first. It moves and presses in the same frame, so the previous element's hover
+  leave lands on the press's tick.
+- **The web page's HUD covers part of the window** and is not in `/screenshot` (at 1600x813, the
+  lower left). Over it `/debug_pointer false` reads `kind:"nothing"` with `ray:null`; a click
+  there gives the HUD the keyboard (`/world_state` `keyboardClaimed:true`, then
+  `input held by the HUD` from the pointer commands). Escape does not release it; a `/click_at`
+  on the world does. Before trusting a by-position click on scene UI, park the cursor there and
+  check `/debug_pointer false` reads `kind:"ui"`.
+- **A preview shows a `[ Preview Mode ]` panel** over the right edge of the window. Click its
+  Dismiss button before pressing scene UI there.
+- **Gaits and jumps by key**: hold `ShiftLeft` with a movement key to run and `ControlLeft` to
+  walk; neither is a jog. A jump while moving needs `Space` held for about 0.35 s
+  (`--state down`, then `up`): a one-shot press sends `IA_JUMP` without lifting the avatar.
 - **Known engine gaps**: name them in the report as known and move on. A hover leave is written
   for an entity that was never entered. A controlled `UiInput` keeps the typed text after the
   scene resets its `value`. A finished `AudioSource` sends no event and keeps `playing:true` in

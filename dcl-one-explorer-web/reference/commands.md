@@ -14,10 +14,10 @@ preview.
 | --- | --- | --- |
 | `screenshot {maxWidth, jpg, worldOnly}` | `/screenshot --max-width N --jpg --world-only` | JSON `image` (base64), `width`, `height`, `screen`, `parcel`, `blendWaitMs`, `caption` (the sizes, the parcel, any wait for a camera blend) |
 | `capture_sequence {count, intervalSec, maxWidth}` | `/screenshot --count N --interval-seconds S --max-width N [--jpg] [--dir path]` | `directory`, `frames[]` with `path`, `tick`, `late`, `atSeconds`; never inline images. Native: files. Web: memory, read one with `/screenshot --frame <path>`. A reused `--dir` reports `staleFrames` and a `warning`: read only the listed paths |
-| `get_player_state` | `/world_state`; `/camera_state`; `/movement_state` | `/world_state`: `inWorld`, position, `arrivals`, `keyboardClaimed`. `/camera_state`: `level` and `levelInEffect` (`first_person`, `third_person`, `drone`), `blending`, `fov`, `override` (a scene's hold). `/movement_state`: velocities, grounded, height over the ground |
+| `get_player_state` | `/world_state`; `/camera_state`; `/movement_state` | `/world_state`: `inWorld`, position, `arrivals`, `keyboardClaimed`. `/camera_state` (no rotation): `level` and `levelInEffect` (`first_person`, `third_person`, `drone`), `blending`, `fov`, `override` (a scene's hold). `/movement_state`: velocities, grounded, height over the ground |
 | `get_scene_state` | `/scene_loading_state` | `isReady`, `state` (`loading`, `starting`, `running`, `blocked`, `broken`, `failed`, `refused`, `none`), `blockedBy`, `sceneHash`, `playerParcel`, `outOfWorld`, `stage`; `unavailable` says why a field is null. Title, SDK version and tick: `/current_scene_state` |
 | `get_scene_logs {limit, sinceSeq, severity, includeClient}` | `/scene_logs [count] [--since seq] [--severity level] [--client]` | header `latestSeq=N dropped=N source=scene` (`scene+client` with `--client`, ` omitted=N` when `count` left older lines out), then lines `<seq> [<time>] [scene] <level> <text>` or `[client:<target>]`; a text's further lines are indented four spaces. `count` is 20 by default, every line with `--since`. A scene line's time is the scene's clock, a client line's the engine's: order by `seq`. Scene lines are `info` or `error`, so `--severity error` reads every failure. With `--client`, a failure the engine reports about the scene reads twice, as `[scene] error` and `[client:scene_runner] error`: count it once |
-| `get_reticle` | `/debug_pointer` (*preview*) | `kind` (`scene_entity`, `ui`, `avatar`, `nothing`), `container`, `scene`, `mesh`, `inPlayerScene`, `hitPoint`, `playerDistance`, `cameraDistance`, `entries` (each with its `hoverText`, `enabled` and `tooFar`), `rayFromScreenCenter`, `aimedByCommand`, `ray`. A pure read: no hover, no press. A screen-space UI target has null `hitPoint`, distances and `inPlayerScene`. A neighbouring scene's entity has that scene's own id as `container`, `inPlayerScene:false` and every entry out of reach |
+| `get_reticle` | `/debug_pointer false` (*preview*; with no argument it also toggles an overlay) | `kind` (`scene_entity`, `ui`, `avatar`, `nothing`), `container`, `scene`, `mesh`, `inPlayerScene`, `hitPoint`, `playerDistance`, `cameraDistance`, `entries` (each with its `hoverText`, `enabled` and `tooFar`), `rayFromScreenCenter`, `aimedByCommand`, `ray`. A pure read: no hover, no press. A screen-space UI target has null `hitPoint`, distances and `inPlayerScene`. A neighbouring scene's entity has that scene's own id as `container`, `inPlayerScene:false` and every entry out of reach |
 | `get_audio_state` | `/media_state` | video players and audio streams only; scene `AudioSource` clips have no reading |
 | `list_scene_entities` | `/scene_entities [Component]` | the live ids, filtered to those with the component (PascalCase) |
 | `get_visible_entities` | `/entity_screen_position <id> [--bounds]` per id | `x`, `y` (pixels), `normalized`, `screen`; `null` behind the camera. Frustum only, no occlusion |
@@ -36,6 +36,7 @@ preview.
 | `send_chat` | `/chat nearby "<text>"` | |
 | `reload_scene` | `/reload --current --wait` | `reloaded`, `settled`, `sceneState`, `ticksWaited`, `renderedFrames`, `hint`, `warning` |
 | `trigger_emote` | `/emote <urn\|slot> [--loop] [--upper-body]` | |
+| `walk {..., seconds, kind, jump}` to a point | `/walk_player_to x y z [timeout-seconds]` | `arrived at (x, y, z)`, or the failure `walk failed or timed out`; read the distance from `/world_state`. It walks through the movement controller without the forward input action, so the scene's `IA_FORWARD` stays where it was. A walk for a time at a gait is the keys instead (the last table) |
 
 ## The pointer and input
 
@@ -52,7 +53,9 @@ preview.
 
 Diagnoses are resolved replies with `diagnosis` set, not failures: `blocked by entity <id>`
 (another collider first), `entity not live`, `input held by the HUD`,
-`timed out waiting for target|hover|tick|release`.
+`timed out waiting for target|hover|tick|release`. A click no entity answers (out of range, or
+no entry for the button) holds its press until the timeout: pass `--timeout-frames 60` for a
+click you expect to be refused.
 
 ## Tools with no console line
 
@@ -60,10 +63,11 @@ Run the step another way, or report it as not runnable on this client.
 
 | Unity tool | What to do instead |
 | --- | --- |
-| `walk` | `/press_key KeyW --state down`, wait, `/press_key KeyW --state up`; or `/click_entity <id> --button forward --event down` and `up`, which also moves the avatar. Read the result from `/world_state` |
+| `walk` for a time at a gait | `/press_key KeyW --state down`, wait, `/press_key KeyW --state up`, with `ShiftLeft` held to run or `ControlLeft` to walk (neither: jog), and `Space` held about 0.35 s to jump; or `/click_entity <id> --button forward --event down` and `up`, which also moves the avatar. These are the forward input action itself: a step that expects `IA_FORWARD` untouched needs `/walk_player_to`. Read the result from `/world_state` |
 | `look_at`, `camera_look` | `/move_player_to` with `--camera-target` (*preview*); a photo mode pose for a view only |
 | `sweep_pointer` | none: report it |
-| `ui_list`, `ui_click`, `ui_set_text`, `ui_scroll`, `ui_drag`, `ui_hover` | scene UI has no id-level command. Find the element in a `/screenshot` and press it with `/click_at`; type with `/press_key`. Verify through the scene's log or a board, and say the step ran by position |
+| `ui_list`, `ui_click`, `ui_set_text`, `ui_scroll`, `ui_drag`, `ui_hover` | scene UI has no id-level command. Find the element in a `/screenshot` and press it with `/click_at`; type with `/press_key`. Verify through the scene's log or a board, and say the step ran by position. The pointer is then the real mouse, so hovers follow a human's: an element's ancestors are entered too, a parked hover ends when the cursor moves, and a click after a hover reads `enter > down > up` with no extra leave. Steps that check those tools' own options (`force`, `leave` with nothing parked, argument refusals) do not apply: report them as not applicable |
+| `get_reticle`'s `cursor` pixel | `/debug_pointer` reports no cursor pixel. Check the consistency the other way round: `/click_at` at an entity's `/entity_screen_position`, then `/debug_pointer false` must name that entity |
 | `get_audio_state` for `AudioSource` | none: verify through the scene's own log |
 
 ## Differences by design
