@@ -184,6 +184,8 @@ Every skill named below ships in the same `decentraland/sdk-skills` package. If 
 
 **Skill: `htn-npcs`** — HTN task decomposition and `.domain` behaviour design, host integration, debugging and tests for the Decentraland HTN module.
 
+**Skill: `npc-navigation`** — Ground NPC pathfinding, navmesh baking and updates, traversal, movement recovery, and navigation testing in the target Explorer or server.
+
 ### Player Physics
 
 **Skill: `player-physics`** — Impulse forces, knockback, repulsion fields.

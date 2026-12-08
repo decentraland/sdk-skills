@@ -1,6 +1,6 @@
 ---
 name: npcs
-description: "Create NPCs in Decentraland: GLB or primitive bodies, NPC Toolkit dialogue and paths, or AvatarShape wearables and emotes. Use for shopkeepers, guards, quest givers and other non-player characters; choose SDK/FSM, HTN or hybrid behavior. For the live player see player-avatar."
+description: "Create NPCs in Decentraland: GLB or primitive bodies, NPC Toolkit dialogue and paths, or AvatarShape wearables and emotes. Use for shopkeepers, guards, quest givers and other non-player characters; choose SDK/FSM, HTN or hybrid behavior. For obstacle-aware ground movement, load npc-navigation. For the live player see player-avatar."
 ---
 
 # NPCs in Decentraland
@@ -16,6 +16,8 @@ Choose the character's representation and decision logic separately.
 For behavior selection, extensions or integration, read [behavior-selection.md](references/behavior-selection.md).
 Choose SDK systems, FSM/HFSM, HTN or a hybrid from the actual tasks, reuse, recovery and available cost evidence.
 For chosen HTN behavior, load `htn-npcs` for domain authoring, module setup and host contracts.
+For paths around obstacles, stacked floors, changing geometry or traversal actions, load
+`npc-navigation` for pathfinding, the movement executor and scene verification.
 
 Animation, sound and movement adapters can serve either controller. Give movement and rotation one owner at a time.
 Stop or coordinate Toolkit path-following, tweens and `faceUser` before another executor drives the same Transform.
@@ -236,7 +238,7 @@ When the controller selection above favours HTN, load `htn-npcs` for the matchin
 - **Behaviour lives in `.domain` files**, compiled to `.htn.ts` modules with `pnpm run htn:generate` (rerun after every `.domain` or include change; commit sources, `htn.config.json` and generated output together; never edit the generated file). TypeScript supplies perception (facts), executes primitive actions (`!move_to`, `!chase`, `!look_around`, …) and decides when to replan.
 - **Host:** `GuardSquad` (`new GuardSquad({ planner: plannerFor(guardDomain), reasoning: 'reasoning' })`, then `guards.spawn([{ id, route, body }])`) registers one system for many NPCs; `createCapsuleBody` gives a model-free first guard, `possessEntityBody` drives an existing figure (GLB or `AvatarShape`). Positions and routes are **scene coordinates**. Call `guards.despawn()` when the encounter ends.
 - **Kit:** sight (range, FOV cone, raycast line of sight), hearing (player footsteps and landings, noise bus), a seeded RNG and a pausable scene clock; example domains for a guard and a stalker.
-- **NPCs run on each client.** The module gives no multiplayer authority or sync: the game owns it (**multiplayer-sync**, **authoritative-server**). [UNVERIFIED: no obstacle-aware pathfinding appears in the module; read `npc/actions.ts` before routing an NPC around walls.]
+- **The sample runs its NPCs on each client.** The game owns multiplayer authority and sync (**multiplayer-sync**, **authoritative-server**). Load `npc-navigation` for obstacle-aware HTN actions and shared server-owned routes. See the [HTN/HFSM delivery recipe](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/htn-delivery.md).
 - **Install:** follow the module guide (`src/htn-planner/README.md` → *Install by copying*): copy the library, the domain compiler, the notice command and the game-owned guard files, add the package scripts/hooks and `.dclignore` exclusions, keep the licence notices. The scene README holds a ready prompt for an agent-driven install; recipes in `src/htn-planner/HOW-TO.md`, domain design in `docs/htn-guidance.md`, examples in `docs/htn-examples-catalog.md`.
 - A clean build proves nothing about the encounter: walk up to the NPC in the Explorer and check it patrols, notices and gives up as designed.
 

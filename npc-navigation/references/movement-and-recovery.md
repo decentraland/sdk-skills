@@ -1,0 +1,106 @@
+# Movement, traversal and recovery
+
+## Own the move
+
+Decisions select a goal, navigation returns a route, and the movement action owns execution.
+Give one system permission to write NPC position and rotation at a time. Coordinate NPC Toolkit
+paths, tweens, `faceUser`, physics and any custom follower. Read the actual accepted pose when
+checking movement. A planned waypoint, animation frame or issued Transform change is insufficient
+evidence of arrival. For a chase, keep the target identity stable and refresh its position at a
+cadence suited to the game.
+
+Pass destination identity and scene-local XYZ through nearest-poly projection, corridor and
+waypoint extraction. For pointer selection, pass the hit entity or zone through to the intended
+floor. Bound projection tolerances by the level. Require a completed corridor, the requested
+destination in the extracted route, and arrival within tolerance on the intended supported floor.
+Treat a partial corridor, truncation, invalid start and invalid end as distinct outcomes. A
+clear horizontal ray below an upstairs target gives no support for a shortcut to that target.
+[Floor and shortcut controls](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/practices.md#keep-the-floor-and-destination-through-the-whole-query)
+
+For HTN/HFSM, hand an action an explicit goal and allowed transitions. Keep an observable
+`running`, deliberate wait, success, failure and cancellation path. Match results to the
+active action, request and mesh revision. A corridor-only edit can keep the selected HTN
+method; losing a required helper can invalidate it. Cancel work owned by the active action.
+Before committing to a crossing, cancellation can release the reservation immediately.
+After commitment, keep movement and the necessary reservation until safe egress, release
+it once, and leave the canceled goal incomplete. Use HTN to select tasks or alternatives
+and an HFSM or executor for local phases as the game needs.
+[Helper door delivery with HTN/HFSM](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/htn-delivery.md)
+
+## Execute special traversal
+
+Off-mesh links identify authored actions with direction, entry and exit conditions, and permitted
+NPC profiles. Keep the chosen link's action ID with the route and dispatch by that ID at
+entry. A jump and a lift can share the same endpoints. Route to the takeoff, grip, door
+or boarding point. The executor checks clearance
+for the entire body, owns action phases and returns control to the ground follower after stable
+support. Cancel safely if the link changes mid-action. Recheck a delayed SDK ray against the
+active action, request, collision mask and geometry revision. Keep a safe recovery state when
+the NPC is already airborne.
+
+| Action | What to reproduce |
+| --- | --- |
+| Jump between platforms | Check run-up and launch speed, capsule clearance on the planned arc, landing support and braking space before chaining the next jump. Try **Run-up obstructed**, **Landing too short** and a landing that disappears in flight. |
+| Crouch or mantle | Use an NPC controller capable of changing stance or performing the move. Switch body profile before a low beam, stay crouched until the whole body clears, and check headroom before standing. Use a bypass when the active profile cannot pass. |
+| Lift, ladder or door | Recheck boarding/dismount support and occupancy. Reserve the exclusive slot and release it after safe exit or before a crossing starts. For a swinging door, check the full arc and a reachable waiting pocket outside it. A clear open pose can still have an unsafe sweep. |
+| Contention or a moving platform | Test under order changes and delayed observations. An occupied exit, missed lift departure or rotating grip should enter its deliberate wait or recovery state rather than premature arrival. |
+
+[Traversal fixtures](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/recipes.md#traversal-and-recovery)
+· [Stand, crouch, stand](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/recipes.md#recipe-crouch)
+· [Coincident link control](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/recipes.md#recipe-link-dispatch)
+
+## Recover on the same floor
+
+Run the watchdog on every movement tick and feed it **accepted displacement**. Pause its
+stall timer during an authored door/lift wait or while a queued repair is pending. On a
+blocked sweep, projection failure or real stall, keep the last safe pose and try a bounded
+repair to the same goal or a rejoin point on the current leg. Check distance along the
+remaining route before assuming a goal straight across a wall is a local repair target.
+If you rejoin the corridor, keep its unused suffix. Preserve the floor and access rules.
+Missing support or a wrong-floor goal needs a recovery outcome rather than a local search
+on another floor.
+
+| Repair | Use when | Gate before accepting |
+| --- | --- | --- |
+| Checked direct segment | The target or rejoin point has a clear supported line on the current floor. | Sweep the entire body to a valid endpoint against current obstacles. An unchecked straight-line fallback can walk through a wall or off a ledge. |
+| Grid A* with checked smoothing | A short bounded grid can represent irregular local obstacles. | Validate each shortcut sweep; narrow openings can disappear at the chosen grid spacing. |
+| Visibility graph around blockers | There are few blockers with useful outlines and thin walls are important. | Bound vertices and edge checks. Check each segment and endpoint against current collision and support. Corner samples can miss a detour. |
+
+Use one shared repair queue per simulation. Advance all NPCs against the latest collider
+snapshot, then drain the queue once per outer server update, even after several catch-up
+movement steps. Bound the count and time budget. Keep one outstanding repair per move.
+Cancel on goal replacement, teleport or despawn, cap waiting and revalidate results against
+current collision. A running synchronous search can overrun a soft time budget. Keep the
+same HTN move primitive active during a local, same-goal repair. If repair fails or the
+goal becomes invalid, report why and let the task layer stop or choose an alternative.
+Retry a failed goal only after a relevant change or a bounded retry chosen by the game.
+Compare a productive route, a thin-wall detour and **Both targets blocked**. Test a burst
+of concurrent repairs and inspect queue age and arrivals.
+
+[Same-goal repair](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/authoritative-navigation.md#choose-how-to-repair-a-route)
+· [Queue defaults and server update order](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/authoritative-navigation.md#schedule-repairs-across-server-ticks)
+
+## Move shared NPCs on the server
+
+For server-authoritative gameplay, plan and accept movement on the Multiplayer Server.
+For peer-synced movement in a stable SDK scene, use `multiplayer-sync` to arrange one
+movement owner and share accepted updates.
+
+On the server, bake from geometry the server actually uses for collision or keep a matching
+proxy. The lab's server fixture is a flat box blockout and sweeps a cylinder
+at each step. For multi-floor games, compose a separate traversal executor and preserve
+the requested floor throughout routing and movement. For richer levels, use an appropriate
+body sweep and support test. Treat the baked mesh as route input and server collision as
+the authority for movement.
+
+Start movement only in the server role, reject client writes to owned NPC state, replicate
+accepted positions/events to renderers, and keep client interpolation visual. Validate with a
+server and a separate client. A client-only test can prove visible movement; it cannot establish
+server authority or multiplayer agreement. For platform-specific setup use `authoritative-server`.
+[Run the server NPC and controls](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/authoritative-navigation.md#run-it)
+
+If that local preview fails before the NPC moves, use a short absolute generated-project
+path for `room name length exceeds limits`. For `message.recipients is not iterable`,
+retain the documented `mini-comms` override in the generated preview only. The recorded
+local Bevy server checks used a separate headless client. Verify graphical Explorer and
+the target realm separately when the game needs them.

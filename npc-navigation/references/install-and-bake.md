@@ -1,0 +1,66 @@
+# Install and bake
+
+## Choose and copy a kit
+
+- **navcat** is the JavaScript-first route for a few NPCs, baked levels or a headless server.
+  An existing working navcat integration can stay in place if its API and runtime cover the
+  selected recipe. Add only the missing movement or geometry behavior.
+- **Patched Detour** suits an existing Recast pipeline or named query features such as
+  filtered wall/portal segments or sliced path search. Keep the matching `detour-wasm.mjs`
+  with embedded WASM beside `runtime.mjs`, its declarations and types. Use the same
+  factory when baking. Verify startup in the actual deployment target. [Patched queries](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/creator/detour/README.md#patched-detour-queries)
+- Godot and landmass have native comparison evidence or replays in the lab. Read the
+  [backend and port status](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/future-work.md#what-runs-today-and-what-to-port)
+  before offering them as SDK7 runtime options.
+
+[Copy-kit entry point](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/README.md#choose-and-copy-a-navigation-kit)
+· [navcat files](https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/95,-11-ground-navigation/creator/navcat)
+· [Detour files](https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/95,-11-ground-navigation/creator/detour)
+
+1. Inspect the selected kit's README, `SOURCE.json` and licenses at the same revision. Copy its
+   `src/navmesh/` into the scene beside existing code. Keep one kit for the initial integration.
+   Copy the kit's tools for offline baking and its example models only if using the GLB starter.
+2. In a disposable SDK7 preview, import `startNavigationExample` from the copied
+   `navmesh/examples/starter` and call it in `main()`. The fixed-coordinate fixture adds
+   colliders, so use an empty test area if running it inside an existing scene and keep its
+   returned cleanup function. Check upper-floor arrival and isolated-platform refusal in
+   the target Explorer. For a GLB smoke test, wire `startGlbNavigationExample`
+   from `navmesh/examples/glb-starter` with the matching assets.
+3. Replace the starter with the real scene integration. Open one prepared mesh per level/revision,
+   reuse the route-query objects as shown in the chosen kit and dispose superseded resources
+   after outstanding work retires. Confirm the receiving scene builds and runs without a sibling
+   checkout, local file paths or dev-only WASM flags. The example moves a sphere directly
+   along the route. Verify actual body clearance and support with your chosen controller.
+
+The copy kits expose prepared-mesh operations such as `openNavigation`, `route` and `dispose`.
+Use the recipe source for crowd steering, dynamic updates, off-mesh actions and SDK physics checks.
+For offline baking use Node 24. Run `node` commands from the kit's `tools/` beside its `src/`
+and, for the bundled GLB example, `models/`. The tools can stay in a separate bake folder;
+copy or regenerate the resulting mesh data for the SDK7 runtime in the receiving scene.
+[navcat bake commands](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/creator/navcat/tools/README.md)
+· [Detour bake commands](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/creator/detour/tools/README.md)
+
+## Bake the physical level
+
+Use collision triangles or authored proxies in scene coordinates. Select the meshes NPCs actually
+stand on or collide with. Decorative meshes can create phantom floors or close a valid corridor.
+The [GLB collision mask recipe](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/recipes.md#recipe-glb-masks)
+checks SDK masks separately from the extractor's mesh selection.
+
+The GLB extractor handles transforms inside the GLB. Compose the SDK entity and its parents
+into one scene-local placement matrix and apply it once to the model-local triangles. Reverse
+triangle winding if that matrix has a negative determinant. Test one reflection and two nested
+reflections. For known GLBs placed by a layout generator, follow [Changing levels](changing-levels.md)
+so visual and bake placement stay in sync. [Mirrored ramp](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/recipes.md#recipe-mirrored-glb)
+
+Set agent radius, height, maximum step and slope from the actual NPC controller. Debug the
+tightest intended doorway before widening or removing colliders. Voxel size and radius erosion
+together can remove a doorway that the body fits through. Voxel rounding can also make baked
+clearance differ from movement clearance. Test one pass just inside and one just outside the
+threshold, plus a stacked landing where projection could choose the deck below.
+
+Keep the bake reproducible. Record effective bake settings, collider geometry and transforms,
+agent profile and link definitions. Fingerprint those inputs together so a mesh kept under
+the same file name becomes stale after a physical edit or placement change. A material-only
+edit with identical collision geometry can reuse the bake. [Bake freshness control](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/recipes.md#recipe-bake-freshness)
+· [Box blockout for server collision](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/blockout-navigation.md)
