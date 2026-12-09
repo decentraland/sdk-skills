@@ -508,6 +508,7 @@ To freeze or restrict the player's movement (cutscenes, locked interactions, an 
 - All fields except `newRelativePosition` are optional — `cameraTarget` and `avatarTarget` may each be omitted or used independently
 - The target Y may be elevated (e.g. `y: 12`) to place the player on a raised platform, not just ground level
 - The desktop Explorer keeps a flat ground collider at y = 0 under every parcel of the scene, so the player never falls below 0 (mobile not checked). A fall-reset for a raised island or platform must test a height above the ground and below the island's underside (e.g. `y < islandY - 1`); a `y < 0` check never fires, the player just lands on the ground.
+- **One call per move, never one per frame.** Calling it every frame or every few ticks to carry the player (a conveyor, a ride, a follow, knockback) makes each call a separate teleport (the instant form queues one per call), overriding the player's own movement every time. Carry them on a moving collider they stand on (**animations-tweens** → *Moving or removing a floor the player stands on*), push them with forces (**player-physics**), or make one move with `duration`.
 - To rotate the avatar without moving it, pass the current position as `newRelativePosition` and a facing point as `avatarTarget` (the [`80,-4-restricted-actions`](https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/80,-4-restricted-actions) "Rotate Avatar" buttons)
 
 ### Instant teleport

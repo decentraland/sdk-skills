@@ -135,10 +135,11 @@ executeTask(async () => {
 ```typescript
 executeTask(async () => {
 	try {
-		const response = await fetch('https://api.example.com/submit', {
+		// A plain fetch proves nothing about who sent it: fine for public data, never for scores or rewards
+		const response = await fetch('https://api.example.com/guestbook', {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ username: 'player123', score: 1500 }),
+			body: JSON.stringify({ message: 'Hello from the plaza' }),
 		})
 		const result = await response.json()
 		console.log('Submission result:', result)

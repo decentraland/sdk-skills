@@ -107,7 +107,7 @@ Read actual server-verified positions via `engine.getEntitiesWith(PlayerIdentity
 
 **The server's copy of a position runs behind the client.** It arrives over comms, so a player who reports "I reached the exit" may not be there yet in the server's view, and may already have moved on by the time the message is handled. Stamp each message with its arrival time, keep about a second of recent positions per player, and accept the check if any position from shortly before arrival matches; if none matches yet, re-check for a few seconds before rejecting (1 s of look-back and 3 s of grace have worked). Messages a client queued during a cold start arrive together, long after the moment they describe, so position checks on them fail: decide what a failed check costs (for example, keep the progress and drop only the leaderboard time).
 
-**Time runs on the server.** Measure elapsed time between the arrivals of the start and stop messages, and accept the client's own timer only as a cross-check within a margin (a fixed allowance plus a share of the run, such as 2 s + 3 %). A client clock is for logs only.
+**Time runs on the server.** Measure elapsed time between the arrivals of the start and stop messages, and accept the client's own timer only as a cross-check within a margin (a fixed allowance plus a share of the run, such as 2 s + 3 %). A client clock is for logs only. Recipe for a ranked run (ready-room start, progress as intents, refusal bounds, one result per run): `{baseDir}/references/server-patterns.md` → *Server-timed runs*.
 
 ## Storage
 

@@ -9,10 +9,11 @@ description: "Add 3D models (.glb/.gltf) to a Decentraland scene with GltfContai
 
 1. **Choose the source** with the user: a free catalog model or a custom Blender model (RULE: New models — offer the catalog AND custom authoring in Blender).
 2. **Get the file** into the project: grep the catalogs and download (Free 3D Models — two catalogs), or export from Blender into `assets/Models/`.
-3. **Audit its bounding box** in DCL axes and compute the safe placement zone (RULE: Check bounding boxes before placing models).
-4. **Set the collider masks** from whether the GLB has `_collider` meshes (RULE: Always check for built-in colliders).
-5. **Decide what its clips do**: add an `Animator` if the GLB has clips you want to control (RULE: Always check for animations).
-6. **Place it**: through the Creator Hub MCP when the scene is open there, otherwise in `main.composite` for scene-load models or in code for runtime spawns (RULE: Use composite for initial models).
+3. **Weigh it**: file size (`ls -lh`) and its largest embedded texture (`npx @gltf-transform/cli inspect <file>.glb`, Textures table). The whole scene gets 15 MB per parcel, so a single model of several MB, or any embedded map over 1024 px (the converter downscales it anyway, and the raw file still counts), is fixed before it is placed: **optimize-scene** → *Texture Optimization* and *Scene Limits (Per Parcel Count)*.
+4. **Audit its bounding box** in DCL axes and compute the safe placement zone (RULE: Check bounding boxes before placing models).
+5. **Set the collider masks** from whether the GLB has `_collider` meshes (RULE: Always check for built-in colliders).
+6. **Decide what its clips do**: add an `Animator` if the GLB has clips you want to control (RULE: Always check for animations).
+7. **Place it**: through the Creator Hub MCP when the scene is open there, otherwise in `main.composite` for scene-load models or in code for runtime spawns (RULE: Use composite for initial models).
 
 **Done when** you have reported the model's native dimensions, the chosen scale and position, and its resulting world-space bounding box against the scene bounds (RULE: Swapping a model `src`, step 5).
 
@@ -264,7 +265,7 @@ Lamp meshes, bulb shapes, chandelier arms, and other light-fixture geometry in a
 
 ## Model Best Practices
 
-- Keep models under 50MB per file for good loading times
+- 50 MB per file is the hard deploy limit, not a target: weigh each model against the scene's 15 MB per parcel (*Adding a model*, step 3)
 - Use `.glb` format (binary GLTF) — smaller than `.gltf`
 - Optimize triangle count: aim for under 1,500 triangles per model for small props
 - Use texture atlases when possible to reduce draw calls

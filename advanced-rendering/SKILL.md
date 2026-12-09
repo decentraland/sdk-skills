@@ -201,6 +201,12 @@ Material.setPbrMaterial(entity, {
 - Use `emissiveColor` with a dark `albedoColor` for maximum glow visibility.
 - Pulsing or flashing emissive: at most 3 flashes per second, and a way to turn intense effects down — **lighting-environment** → *RULE: Photosensitivity*.
 
+**GOTCHA — animating a glow, colour or alpha: never call `setPbrMaterial` per frame.** `setPbrMaterial` / `setBasicMaterial` are `createOrReplace`: the SDK sends the whole material on every call, identical values included (`@dcl/ecs` `lww-element-set-component-definition.ts`), and on the desktop client a changed value restarts that entity's material load (unity-explorer `StartMaterialsLoadingSystem`). A pulse on dozens of entities at frame rate, or even 20 Hz, is a steady stream of material rebuilds. Instead:
+
+- Quantise the pulse to a few steps per second and write only when the stepped value changes, through `Material.getFlatMutable(entity).emissiveIntensity = v` (a mutable write, which the SDK skips when the bytes did not change).
+- Or move something the renderer animates on its own, at no per-frame cost to the scene: a scrolling or tiling texture tween (*Texture Tweens* below), or a glow mesh scaled or moved by a `Tween` or a clip baked into the GLB.
+- Compare-then-write applies to every component: **optimize-scene** → *Write Components Only When the Value Changes*.
+
 ### Texture Maps
 
 ```typescript

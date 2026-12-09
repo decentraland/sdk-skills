@@ -30,7 +30,7 @@ If the budget is exceeded (e.g. after selling/transferring assets), there is a *
 
 For a DCL NAME World the server sizes each upload as the wallet's budget minus everything it has deployed, crediting back only the scenes on the parcels this deploy covers — other scenes in the same World still count — clamped at 0 and capped per scene (worlds-content-server `limits-manager`). An over-budget wallet therefore gets an allowance of **0 bytes** and refuses every upload, however small — see Troubleshooting. Other ENS names (36 MB) and whitelisted Worlds have a fixed cap instead, independent of the wallet.
 
-**Size the upload before publishing**, not after: run the size pass in the **deploy-scene** pre-deployment checklist (heavy GLBs with embedded 2048 px texture maps are the usual surprise, and the project's `bin/index.js` is a dev build several MB larger than the minified bundle the CLI `deploy` uploads; the Creator Hub uploads it as it is, so build for production first, see *Via Creator Hub*).
+**Size the upload before publishing**, not after: run the size pass and the cleanup pass (items 6 and 9) in the **deploy-scene** pre-deployment checklist (heavy GLBs with embedded 2048 px texture maps are the usual surprise, and the project's `bin/index.js` is a dev build several MB larger than the minified bundle the CLI `deploy` uploads; the Creator Hub uploads it as it is, so build for production first, see *Via Creator Hub*).
 
 ## 1. Configure scene.json
 
