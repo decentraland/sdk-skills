@@ -9,7 +9,7 @@ description: "Add 3D models (.glb/.gltf) to a Decentraland scene with GltfContai
 
 1. **Choose the source** with the user: a free catalog model or a custom Blender model (RULE: New models — offer the catalog AND custom authoring in Blender).
 2. **Get the file** into the project: grep the catalogs and download (Free 3D Models — two catalogs), or export from Blender into `assets/Models/`.
-3. **Weigh it**: file size (`ls -lh`) and its largest embedded texture (`npx @gltf-transform/cli inspect <file>.glb`, Textures table). The whole scene gets 15 MB per parcel, so a single model of several MB, or any embedded map over 1024 px (the converter downscales it anyway, and the raw file still counts), is fixed before it is placed: **optimize-scene** → *Texture Optimization* and *Scene Limits (Per Parcel Count)*.
+3. **Weigh it**: file size (`ls -lh`) and its largest embedded texture (`npx @gltf-transform/cli inspect <file>.glb`, Textures table). A Genesis City scene gets 15 MB per parcel; a World draws on its owner's wallet budget, shared by all their Worlds (**deploy-worlds** → *Storage Budget*). Either way, a single model of several MB, or any embedded map over 1024 px (the converter downscales it anyway, and the raw file still counts), is fixed before it is placed: **optimize-scene** → *Texture Optimization* and *Scene Limits (Per Parcel Count)*.
 4. **Audit its bounding box** in DCL axes and compute the safe placement zone (RULE: Check bounding boxes before placing models).
 5. **Set the collider masks** from whether the GLB has `_collider` meshes (RULE: Always check for built-in colliders).
 6. **Decide what its clips do**: add an `Animator` if the GLB has clips you want to control (RULE: Always check for animations).
@@ -265,7 +265,7 @@ Lamp meshes, bulb shapes, chandelier arms, and other light-fixture geometry in a
 
 ## Model Best Practices
 
-- 50 MB per file is the hard deploy limit, not a target: weigh each model against the scene's 15 MB per parcel (*Adding a model*, step 3)
+- 50 MB per file is the hard deploy limit, not a target: weigh each model against the scene's size budget (*Adding a model*, step 3)
 - Use `.glb` format (binary GLTF) — smaller than `.gltf`
 - Optimize triangle count: aim for under 1,500 triangles per model for small props
 - Use texture atlases when possible to reduce draw calls

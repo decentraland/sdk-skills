@@ -35,7 +35,7 @@ scope separate from the whole game's: a solo trial leaves future multiplayer unt
 Separate personal runs in a shared space are visible to everyone there: other visitors watch a
 player react to things they cannot see. Record how the design presents that (said to be solo in
 the description and on screen, other avatars hidden in the play area, separate spots) or choose
-shared play; the three implementation routes are in **multiplayer-sync** → *Shared or per-visitor?
+shared play; the routes are in **multiplayer-sync** → *Shared or per-visitor?
 Decide first*. A leaderboard promises a fair comparison, so plan where scores are verified before
 promising one (**authoritative-server**).
 When the idea depends on private or separate group play, use

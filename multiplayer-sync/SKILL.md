@@ -1,11 +1,23 @@
 ---
 name: multiplayer-sync
-description: Serverless (peer-to-peer) multiplayer in Decentraland with CRDT syncEntity and MessageBus. Use when the user wants synced entities, shared world state, broadcast events, player-to-player communication without a server, or to test a scene with two local players. For server-authoritative state, anti-cheat or persistence see authoritative-server.
+description: "Serverless (peer-to-peer) multiplayer in Decentraland with CRDT syncEntity and MessageBus. Use when the user wants synced entities, shared world state, broadcast events, player-to-player communication without a server, to decide whether a game or activity is shared or runs per visitor, or to test a scene with two local players. For server-authoritative state, anti-cheat or persistence see authoritative-server."
 ---
 
 # Multiplayer Synchronization in Decentraland
 
 > **Smart wearables:** none of this works there — no `syncEntity`, no `MessageBus`. Only the wearer's avatar position and emotes reach other players; anything else needs a third-party server. See **smart-wearables** → Multiplayer.
+
+## Shared or per-visitor? Decide first
+
+Every scene is a shared space: other visitors are there, and they watch each other play. Before writing the core state of a game or activity (the round, the puzzle, an NPC's behaviour, a race), decide which it is and record it in the design:
+
+1. **Per-visitor instance.** Each client runs its own copy and syncs nothing. Say so in `display.description` and on screen ("solo run: other visitors play their own"), because others otherwise see a player react to things they can't see. Optionally hide other avatars inside the play area (`AvatarModifierArea` with `AMT_HIDE_AVATARS` and the local player's own address in `excludeIds`, so each visitor still sees themself: **player-avatar** → Avatar Modifier Areas) or give each visitor their own spot. A social space never runs its shared content this way.
+2. **Shared.** Shared game state lives on an authoritative server, which validates every input: **authoritative-server**. Serverless `syncEntity` (below) suits shared props where a conflicting write is harmless (a door, a light, a decoration).
+
+For a shared game:
+
+- **Don't build host election over `MessageBus`.** Host election, clock offsets from `Date.now()` and "trust whoever is host" built on messages break under loss, late joiners and two clients that both think they are host. Put the state on the server.
+- **A shared mode ships only after it has run with two clients**, joining and leaving mid-round (*Multiplayer Testing* below). A network layer never run with two real clients, or shipped switched off behind a flag, is a per-visitor scene that doesn't say so.
 
 ## Sync Strategy Decision Tree
 
@@ -290,6 +302,8 @@ You are responsible for encoding/decoding the `Uint8Array` payloads yourself (e.
 For communicating with your own backend (leaderboards, game state persistence, player auth), use `fetch` or `signedFetch`. All network calls must run inside `executeTask`. `signedFetch` attaches a cryptographic proof of the player's wallet identity — use it when your server needs to verify who is making the request.
 
 See the **scene-runtime** skill for full `fetch` and `signedFetch` patterns.
+
+**A score your backend ranks must not come from the request body.** Anyone can send your endpoint any body, with any `address` or `score` in it. The server takes the player's identity from the verified `signedFetch` headers (the signer of the `x-identity-auth-chain-*` chain), never from the body or a query string, and times or recomputes the result itself: the client reports what happened (run started, run finished), never the time or score. Checks the server needs besides the signature: **scene-runtime** → *Your own backend*. With a Multiplayer Server, the same recipe without HTTP: **authoritative-server** → `references/server-patterns.md` → *Server-timed runs*.
 
 ---
 
