@@ -5,11 +5,13 @@
 - **navcat** is the JavaScript-first route for a few NPCs, baked levels or a headless server.
   An existing working navcat integration can stay in place if its API and runtime cover the
   selected recipe. Add only the missing movement or geometry behavior.
-- **Patched Detour** suits an existing Recast pipeline or named query features such as
-  filtered wall/portal segments or sliced path search. Keep the matching `detour-wasm.mjs`
+- **Patched Detour** is the Lab's Recast/Detour build with filtered wall/portal queries
+  and sliced path search. Use it for an existing Recast pipeline or those features.
+  Keep the matching `detour-wasm.mjs`
   with embedded WASM beside `runtime.mjs`, its declarations and types. Use the same
   factory when baking. Verify startup in the actual deployment target. [Patched queries](https://github.com/decentraland/sdk7-test-scenes/blob/82a5b505160cb0504d57e486a62ed6a5494a6440/scenes/95,-11-ground-navigation/creator/detour/README.md#patched-detour-queries)
-- Godot and landmass have native comparison evidence or replays in the lab. Read the
+- Godot NavigationServer3D and the Rust landmass library appear in native comparisons or
+  as recorded paths replayed in the lab. Read the
   [backend and port status](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/future-work.md#what-runs-today-and-what-to-port)
   before offering them as SDK7 runtime options.
 
@@ -30,8 +32,8 @@ commit. If it needs newer code, review and adopt the matching kit and tools toge
    `navmesh/examples/starter` and call it in `main()`. The fixed-coordinate fixture adds
    colliders, so use an empty test area if running it inside an existing scene and keep its
    returned cleanup function. Check upper-floor arrival and isolated-platform refusal in
-   the target Explorer. For a GLB smoke test, copy the kit's `models/navmesh-example/`
-   into the scene beside `src/navmesh/`, then call `startGlbNavigationExample`
+   the target Explorer. For a GLB smoke test, copy `models/navmesh-example/` from the kit
+   to the scene root, with `models/` alongside `src/`. Then call `startGlbNavigationExample`
    from `navmesh/examples/glb-starter`.
 3. Replace the starter with the real scene integration. Open one prepared mesh per level/revision,
    reuse the route-query objects as shown in the chosen kit and dispose superseded resources
@@ -40,7 +42,8 @@ commit. If it needs newer code, review and adopt the matching kit and tools toge
    along the route. Verify actual body clearance and support with your chosen controller.
 
 The copy kits expose prepared-mesh operations such as `openNavigation`, `route` and `dispose`.
-Use the recipe source for crowd steering, dynamic updates, off-mesh actions and SDK physics checks.
+For crowd steering, dynamic updates, off-mesh actions and SDK physics checks, inspect
+the recipe source at your chosen commit before copying it.
 For offline baking use Node 24. Run `node` commands from the kit's `tools/` beside its `src/`
 and, for the bundled GLB example, `models/`. The tools can stay in a separate bake folder;
 copy or regenerate the resulting mesh data for the SDK7 runtime in the receiving scene.

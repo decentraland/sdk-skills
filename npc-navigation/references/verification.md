@@ -24,6 +24,9 @@ actor that owns the movement.
 · [Two turns in a long frame](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/recipes.md#recipe-long-frame)
 · [Remote landing pads setup](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/lab.md#remote-landing-pads)
 
+For the UI case, see `openExplorerUi` and `OpenExplorerUiResult` in
+`{baseDir}/../scene-runtime/SKILL.md` under *openExplorerUi — Open Explorer Panels*.
+
 For a live regression, preserve a failing and passing trace with stable actor/world keys,
 request/result ticks and the geometry fingerprint. Remap runtime entity IDs to those keys
 on replay and reject mismatched revisions. [Replay an Explorer trace](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/recipes.md#recipe-explorer-replay)
@@ -68,8 +71,9 @@ shared queue with eight ticks until the final result. Those are fixture measurem
 different timing scopes; include sweep, search, replication and the actual crowd workload
 when budgeting a game's server. [Measurements and reproduction](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/authoritative-navigation.md#watchdog-checks-and-simultaneous-repairs)
 
-Label Node, reference/replay, live SDK7 and end-to-end multiplayer evidence. A native donor
-replay can compare behavior on a fixture. For shipped runtime support, initialize the bundled
+Label Node, reference/replay, live SDK7 and end-to-end multiplayer evidence. Replaying a
+path recorded from a native engine can show fixture behavior in Explorer without running
+that engine there. For shipped runtime support, initialize the bundled
 backend and get a route in the packaged or deployed target. Unity Desktop, Bevy Desktop and
 Bevy Web are separate checks. For a hosted realm, record the client, realm, parcel and
 active scene entity or content digest to confirm which deploy actually ran. Record any

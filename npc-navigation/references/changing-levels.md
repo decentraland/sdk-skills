@@ -6,10 +6,10 @@ access, or a route's cost before scheduling work.
 | Change | First implementation | Failure control |
 | --- | --- | --- |
 | A known set of rooms is rearranged between rounds | Bake modules offline with the agent profiles they support. Assemble them using the round layout and connect explicit room portals. | A rotated connector connects only to its matching floor and direction. An absent connector leaves the goal unreachable. |
-| Buildings or irregular surfaces generate a new round | Combine the placed collision templates and static ground, then bake once before releasing NPCs. If a cellular layout already owns connectivity, compare the live cell-graph recipe. | Required spawn-to-objective routes succeed and a disconnected target remains disconnected. |
+| Buildings or irregular surfaces generate a new round | Combine the placed collision templates and static ground, then bake once before releasing NPCs. When the level is already laid out on cells, consider routing between passable cells and explicit floor links. [Cell graph recipe](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/procedural.md#use-these-recipes-in-your-generator) | Required spawn-to-objective routes succeed and a disconnected target remains disconnected. |
 | A door or gate changes access | Use flags/filters or an authored door action. Recheck state and the actual swept volume during crossing. | A permitted NPC takes the portal; a restricted NPC sees the blocker or detours. |
 | An avatar or moving NPC briefly crosses a route | Start with local avoidance and progress checking. | Two groups sharing a chokepoint make progress without losing body clearance or starved agents. |
-| Temporary blocks affect prepared tiles | Use supported TileCache obstacles or a collision-backed local repair. | An old corridor cannot move through the new obstacle. |
+| Temporary blocks affect prepared tiles | Use Detour TileCache to cut supported box or cylinder obstacles into prepared layers, or use a collision-backed local repair. | An old corridor cannot move through the new obstacle. |
 | A wall, ramp or walkable deck changes shape | Replace affected tiles or publish a complete prepared revision. Include affected seams and adjacent floors. | Removing the ramp disconnects the deck from below while routes within the deck still work. |
 | A wide surface breaks in arbitrary positions | Generate seeded changes during play. Compare full rebuild, dirty-tile replacement, and an alternative representation if the level exposes suitable cells or constraints. | A swept step on the old route is rejected immediately. Reroute only where the current profile fits; a start or goal with no support skips search. |
 
@@ -34,9 +34,9 @@ Take the layout, runtime bake and scene wiring from the procedural GLB recipe. W
 validate routes from the combined input before enabling the NPCs. When a model merely changes
 appearance, reuse the existing navigation if its physical contribution stays the same.
 
-[Layout and transformed inputs](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/src/procedural/glb-round-layout.ts)
-· [Runtime bake and queries](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/src/procedural/glb-round-navigation.ts)
-· [Loading and collider checks](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/src/procedural/glb-round-scene.ts)
+[Layout and transformed inputs](https://github.com/decentraland/sdk7-test-scenes/blob/82a5b505160cb0504d57e486a62ed6a5494a6440/scenes/95,-11-ground-navigation/src/procedural/glb-round-layout.ts)
+· [Runtime bake and queries](https://github.com/decentraland/sdk7-test-scenes/blob/82a5b505160cb0504d57e486a62ed6a5494a6440/scenes/95,-11-ground-navigation/src/procedural/glb-round-navigation.ts)
+· [Loading and collider checks](https://github.com/decentraland/sdk7-test-scenes/blob/82a5b505160cb0504d57e486a62ed6a5494a6440/scenes/95,-11-ground-navigation/src/procedural/glb-round-scene.ts)
 
 `GltfContainer` loads the model and colliders in Explorer. SDK scene code gets ray hits against
 them, while the bake needs the input triangles or proxies. For a runtime-only asset, supply

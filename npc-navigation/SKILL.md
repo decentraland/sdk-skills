@@ -22,7 +22,7 @@ to introduce the lab to a creator.
 | Jump, crouch, traverse a ladder or timed lift, or combine a route with HTN/HFSM | [Movement and traversal](references/movement-and-recovery.md#own-the-move). |
 | Recover from a stuck NPC | [Movement and recovery](references/movement-and-recovery.md#recover-on-the-same-floor). Use a shared repair queue when several NPCs need route repair at once. |
 | Keep opposing groups moving through a chokepoint | Start with local avoidance and the [Opposing groups comparison](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/performance.md#crowd-load-comparison). Test progress and body clearance with both groups. |
-| Share NPC positions across players | Use [server-owned movement](references/movement-and-recovery.md#move-shared-npcs-on-the-server) when the game needs authoritative NPCs. For peer sync in a stable SDK scene, keep one movement owner and load `multiplayer-sync`. |
+| Share NPC positions across players | Use [server-owned movement](references/movement-and-recovery.md#move-shared-npcs-on-the-server) when the game needs authoritative NPCs. For serverless peer sync, keep one movement owner and load `multiplayer-sync`. |
 | Pick a backend, diagnose a wrong result, reproduce timings, or compare alternatives | [Verification and measurement](references/verification.md). |
 
 Use `npcs` for the character body, dialogue and choice of behavior controller. Use `htn-npcs`
@@ -42,7 +42,9 @@ with turn-radius or final-pose constraints require their own movement model.
    Verify any required backend feature against the actual installed or copied API.
 3. **Keep the destination and motion valid.** Preserve target identity and XYZ, including
    the floor, from selection through endpoint projection and arrival. Treat a partial corridor
-   as a separate outcome. Give movement one writer and check accepted motion, support and
+   as incomplete. The copy-kit `route()` reports it as `unreachable`; inspect the
+   lower-level query if you need to distinguish partial corridors. Give movement one writer
+   and check accepted motion, support and
    clearance against current state. Only report arrival at the intended, supported destination.
 4. **Prove the result.** Run the relevant positive route and a control that should refuse,
    reroute or wait. For dynamic geometry, invalidate the old path while the NPC is moving.

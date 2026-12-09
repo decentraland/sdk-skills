@@ -4,8 +4,9 @@
 
 Decisions select a goal, navigation returns a route, and the movement action owns execution.
 Give one system permission to write NPC position and rotation at a time. Coordinate NPC Toolkit
-paths, tweens, `faceUser`, physics and any custom follower. Read the actual accepted pose when
-checking movement. A planned waypoint, animation frame or issued Transform change is insufficient
+paths, tweens, `faceUser`, physics and any custom follower. Check the position and rotation
+the controller actually accepted after collision and support checks. A planned waypoint,
+animation frame or issued Transform change is insufficient
 evidence of arrival. For a chase, keep the target identity stable and refresh its position at a
 cadence suited to the game.
 
@@ -83,8 +84,9 @@ of concurrent repairs and inspect queue age and arrivals.
 ## Move shared NPCs on the server
 
 For server-authoritative gameplay, plan and accept movement on the Multiplayer Server.
-For peer-synced movement in a stable SDK scene, use `multiplayer-sync` to arrange one
-movement owner and share accepted updates.
+Load `authoritative-server` and confirm with the creator before converting an existing scene
+to the Multiplayer Server SDK. For serverless peer sync, use `multiplayer-sync` to arrange
+one movement owner and share accepted updates.
 
 On the server, bake from geometry the server actually uses for collision or keep a matching
 proxy. The lab's server fixture is a flat box blockout and sweeps a cylinder
@@ -100,9 +102,10 @@ client interpolation visual. Validate with a server and a separate client. For t
 and component validators, load `authoritative-server` and read *Server/Client Branching*
 and *Synced Components with Validation* in `{baseDir}/../authoritative-server/SKILL.md`.
 
-If that local preview fails before the NPC moves, use a short absolute generated-project
-path for `room name length exceeds limits`. For `message.recipients is not iterable`,
-retain the [preview's `mini-comms` override](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/authoritative-navigation.md#run-it)
-in the generated project only. The recorded
+If the Lab demo prepared with `pnpm preview:prepare-authoritative` fails before the NPC
+moves, use a short absolute output path for `room name length exceeds limits`. For
+`message.recipients is not iterable`, retain the
+[Lab preview's `mini-comms` override](https://github.com/decentraland/sdk7-test-scenes/blob/82a5b505160cb0504d57e486a62ed6a5494a6440/scenes/95,-11-ground-navigation/docs/authoritative-navigation.md#run-it)
+in that generated project. The recorded
 local Bevy server checks used a separate headless client. Verify graphical Explorer and
 the target realm separately when the game needs them.

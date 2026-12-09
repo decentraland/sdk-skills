@@ -195,8 +195,8 @@ and is not an established player-carrying surface; neither example synchronizes 
 combine native tweens, trigger-started journeys, pickups and a separate audio entity that survives
 pickup removal. [Following cube](https://github.com/decentraland/sdk7-test-scenes/blob/5606ac68816094771e5e3e393d75b433213700f1/scenes/79,-4-tween-following-cube/src/index.ts)
 retargets finite or continuous movement and stops near the player. Add route/collision rules,
-authority and cancellation as needed. Retargeting is not obstacle-aware navigation; moving
-platform contact needs its own client check, and mobile `TweenSequence` (run by the SDK, unverified
+authority and cancellation as needed. For an NPC that chooses a route around obstacles, use
+**npc-navigation**. Moving platform contact needs its own client check, and mobile `TweenSequence` (run by the SDK, unverified
 on a device) a device test.
 
 **Avatar-style NPCs →** a greeter, customer, patrol or character demonstrating an action.
