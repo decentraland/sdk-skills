@@ -30,8 +30,9 @@ commit. If it needs newer code, review and adopt the matching kit and tools toge
    `navmesh/examples/starter` and call it in `main()`. The fixed-coordinate fixture adds
    colliders, so use an empty test area if running it inside an existing scene and keep its
    returned cleanup function. Check upper-floor arrival and isolated-platform refusal in
-   the target Explorer. For a GLB smoke test, wire `startGlbNavigationExample`
-   from `navmesh/examples/glb-starter` with the matching assets.
+   the target Explorer. For a GLB smoke test, copy the kit's `models/navmesh-example/`
+   into the scene beside `src/navmesh/`, then call `startGlbNavigationExample`
+   from `navmesh/examples/glb-starter`.
 3. Replace the starter with the real scene integration. Open one prepared mesh per level/revision,
    reuse the route-query objects as shown in the chosen kit and dispose superseded resources
    after outstanding work retires. Confirm the receiving scene builds and runs without a sibling

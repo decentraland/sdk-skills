@@ -47,7 +47,9 @@ For bursts and crowds preserve p95 and worst spikes alongside completion, cleara
    and the same 64-query batch. Use separate fresh scene sessions for cold-open comparisons
    and label warmed runs. Record the client and build.
 2. To compare your own geometry in Node, bake the same `surfaces.json` in each kit's separate
-   `tools/` folder, then time the same route expectations:
+   `tools/` folder. Write one `routes.json` for that geometry, with scene-local XYZ
+   starts and goals on the intended floors and expected `complete` or `unreachable` results.
+   Include a route that should be refused. Run that same list against both meshes:
 
    ```sh
    node bake.mjs surfaces.json mesh.ts
