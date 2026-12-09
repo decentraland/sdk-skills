@@ -17,6 +17,10 @@
 · [navcat files](https://github.com/decentraland/sdk7-test-scenes/tree/82a5b505160cb0504d57e486a62ed6a5494a6440/scenes/95,-11-ground-navigation/creator/navcat)
 · [Detour files](https://github.com/decentraland/sdk7-test-scenes/tree/82a5b505160cb0504d57e486a62ed6a5494a6440/scenes/95,-11-ground-navigation/creator/detour)
 
+The Lab's `main` links are for browsing current recipes and may be ahead of the linked
+copy-kit snapshot. Before applying a recipe, check its APIs and commands at your chosen
+commit. If it needs newer code, review and adopt the matching kit and tools together.
+
 1. Use the linked snapshot for the copy, or inspect a newer Lab revision and resolve it to
    a commit before copying. Record the chosen commit with the kit's `SOURCE.json`. Inspect
    the README, source manifest and licenses there. Copy `src/navmesh/` into the scene beside

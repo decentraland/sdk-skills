@@ -96,8 +96,9 @@ the authority for movement.
 Check the server role in `main()` before starting movement. Register server-side
 `validateBeforeChange` rules there for the NPC's server-owned Transform and every synced
 custom component the server owns. Sync accepted positions and state from the server and keep
-client interpolation visual. Validate with a server and a separate client. Use
-`authoritative-server` for the [role check and component validators](https://github.com/decentraland/sdk-skills/blob/main/authoritative-server/SKILL.md#serverclient-branching).
+client interpolation visual. Validate with a server and a separate client. For the role check
+and component validators, load `authoritative-server` and read *Server/Client Branching*
+and *Synced Components with Validation* in `{baseDir}/../authoritative-server/SKILL.md`.
 
 If that local preview fails before the NPC moves, use a short absolute generated-project
 path for `room name length exceeds limits`. For `message.recipients is not iterable`,
