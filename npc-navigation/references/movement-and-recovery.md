@@ -20,7 +20,7 @@ clear horizontal ray below an upstairs target gives no support for a shortcut to
 
 For an existing HTN NPC, inspect `src/htn-planner/npc/actions.ts` at its installed revision.
 Keep or replace the move executor behind the primitive so only one follower applies movement.
-[HTN reference executor](https://github.com/decentraland/sdk7-test-scenes/blob/122a3ff2e87b7e89a6c6ea415eb140dd51716125/scenes/96,-11-htn-planner/src/htn-planner/npc/actions.ts)
+[Move executor at the `htn-npcs` reference revision](https://github.com/decentraland/sdk7-test-scenes/blob/122a3ff2e87b7e89a6c6ea415eb140dd51716125/scenes/96,-11-htn-planner/src/htn-planner/npc/actions.ts)
 
 For HTN/HFSM, hand an action an explicit goal and allowed transitions. Keep an observable
 `running`, deliberate wait, success, failure and cancellation path. Match results to the
@@ -85,7 +85,7 @@ of concurrent repairs and inspect queue age and arrivals.
 [Same-goal repair](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/authoritative-navigation.md#choose-how-to-repair-a-route)
 · [Queue defaults and server update order](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/authoritative-navigation.md#schedule-repairs-across-server-ticks)
 
-## Move shared NPCs on the server
+## Choose who moves shared NPCs
 
 With peer sync, reuse the game's existing round host or other agreed owner. Only that
 peer advances the NPC; the others render the synchronized pose. On handoff, the new owner

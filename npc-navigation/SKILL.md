@@ -22,7 +22,7 @@ to introduce the lab to a creator.
 | Jump, crouch, traverse a ladder or timed lift, or combine a route with HTN/HFSM | [Movement and traversal](references/movement-and-recovery.md#own-the-move). |
 | Recover from a stuck NPC | [Movement and recovery](references/movement-and-recovery.md#recover-on-the-same-floor). Use a shared repair queue when several NPCs need route repair at once. |
 | Keep opposing groups moving through a chokepoint | Start with local avoidance and the [Opposing groups comparison](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/performance.md#crowd-load-comparison). Test progress and body clearance with both groups. |
-| Share NPC positions across players | [Choose a movement owner](references/movement-and-recovery.md#move-shared-npcs-on-the-server). Use server-owned movement when agreement matters to gameplay, or the game's existing peer ownership and handoff for a serverless scene. |
+| Share NPC positions across players | [Choose who moves shared NPCs](references/movement-and-recovery.md#choose-who-moves-shared-npcs). Use server-owned movement when agreement matters to gameplay, or the game's existing peer ownership and handoff for a serverless scene. |
 | Pick a backend, diagnose a wrong result, reproduce timings, or compare alternatives | [Verification and measurement](references/verification.md). |
 
 Use `npcs` for the character body, dialogue and choice of behavior controller. Use `htn-npcs`
