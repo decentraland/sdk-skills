@@ -138,7 +138,7 @@ VirtualCamera.Transition.Time(2) // Time-based transition (2 seconds)
 
 Keep transition speeds between 0.5 and 3.0 for comfortable camera movement.
 
-**A timed transition out of the player's camera follows the mouse.** It blends from the live player camera, which the player can still turn, so mouse movement during the blend makes the view swing wildly (Rat Scape, 2026-10). For a move that starts at the player's view (a turn toward a door, a push-in), cut instead: create the virtual camera at `Transform.get(engine.CameraEntity)`'s exact position and rotation with `Transition.Time(0)` (nothing visible changes, and the mouse no longer moves the view), then animate it with Tweens. One Tween per entity, so put the position on a rig parent (`Tween.Mode.Move`) and the rotation on the camera child (`Tween.Mode.Rotate`).
+**A timed transition out of the player's camera follows the mouse.** It blends from the live player camera, which the player can still turn, so mouse movement during the blend makes the view swing wildly (2026-10). For a move that starts at the player's view (a turn toward a door, a push-in), cut instead: create the virtual camera at `Transform.get(engine.CameraEntity)`'s exact position and rotation with `Transition.Time(0)` (nothing visible changes, and the mouse no longer moves the view), then animate it with Tweens. One Tween per entity, so put the position on a rig parent (`Tween.Mode.Move`) and the rotation on the camera child (`Tween.Mode.Rotate`).
 
 ### Look-At Target
 

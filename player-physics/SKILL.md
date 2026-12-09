@@ -65,15 +65,15 @@ While the player is gliding (glider open), forces behave differently:
 
 ## How far an impulse throws the player
 
-Desktop client values (unity-explorer `CharacterControllerSettings.asset` and `CharacterMotion/Velocity/*`, read 2026-12), matching Rat Scape's in-preview measurements (2026-10):
+Desktop client values (unity-explorer `CharacterControllerSettings.asset` and `CharacterMotion/Velocity/*`, read 2026-12), matching in-preview measurements from a shipped scene (2026-10):
 
 - **One impulse unit is 1 m/s.** Δv = impulse / `CharacterMass`, and the mass is 1. A force of 1 adds 1 m/s².
 - **An upward impulse cancels the fall first.** Any impulse with a positive `y` zeroes a falling player's downward speed, then adds its own. So `+20` on a player falling at 20 m/s throws them up at about 20 m/s; it does not merely stop them. A small upward impulse therefore levels any exit, whatever the speed of the fall before it.
-- **Impulse speed decays.** In the air: `v *= 1 − 1.5·dt` (≈ 1.5 /s; measured ≈ 1.6 /s). On the ground friction adds 4 /s more, and the vertical part is dropped on landing, so a ground push slides only a short way (5 → about 3.3 m/s peak, under a metre). Launch from the air, or with an upward component, for long throws. Impulse speed is capped at 50 m/s.
+- **Impulse speed decays in proportion to itself.** Each frame `v *= 1 − damping·dt` (`ApplyExternalVelocityDragAndClamp`), with damping 1.5 /s in the air (measured ≈ 1.6) and 1.5 + 4 = 5.5 /s on the ground, where the vertical part is also dropped. A push left to decay covers about `v ÷ damping` before it stops: v / 1.5 m while airborne, v / 5.5 m on the ground (a 5 m/s ground push slides under a metre). Launch from the air, or with an upward component, for long throws. Impulse speed is capped at 50 m/s.
 - **Gravity is 10 m/s²** (measured ≈ 10.4). Holding a movement key adds air control on top, so the same push flies further with forward held.
 - **An impulse sent in the same frame as `movePlayerTo` survives the move.** Send the push with the teleport, not after the move's promise: waiting shows the player standing still at the exit for a moment.
 
-Rat Scape launches with `applyImpulseToPlayer(velocityInMetresPerSecond)` and tops up the speed the teleport freeze loses with a short `applyForceToPlayer` along the exit direction, then `removeForceFromPlayer`.
+To launch at a set speed, pass the velocity in m/s: `Physics.applyImpulseToPlayer(velocity)`. To make up the speed a teleport freeze loses, add a short force along the exit direction on an owner entity, `Physics.applyForceToPlayer(owner, exitDirection, magnitude)`, and end it with `Physics.removeForceFromPlayer(owner)` (or use `Physics.applyForceToPlayerForDuration`).
 
 ## Mobile does not move exactly like desktop
 
