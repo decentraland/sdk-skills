@@ -78,8 +78,9 @@ For HTN implementation and shared-host stories, load `htn-npcs`, then read its
 `references/module-reference.md` (Host contracts) and `references/composition.md`.
 
 Several NPC controllers can cooperate through that protocol. A shared snapshot or several HTN agents
-does not provide a concurrent joint planner. Use the installed movement/pathfinding implementation;
-verify feature support before proposing utility allocation, effect simulation or automatic plan repair.
+does not provide a concurrent joint planner. Reuse the game's existing movement executor. For
+obstacle-aware ground routes, load `npc-navigation`. Verify feature support before proposing
+utility allocation, effect simulation or automatic plan repair.
 
 ## Check the choice in the game
 

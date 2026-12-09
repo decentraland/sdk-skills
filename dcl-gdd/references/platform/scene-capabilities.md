@@ -165,14 +165,16 @@ clips are different playback paths. The **npcs** skill records limitations on cu
 and upper-body masks for AvatarShape; inspect them before choosing an animation-dependent design.
 Implementation: `AvatarShape`, or a GLB with the NPC Toolkit. Source: npcs (`{baseDir}/../npcs/SKILL.md`).
 For planned behavior (patrol, notice, chase, search, give up), follow the [HTN finding](dcl-capability-links.md#htn-bots-and-reusable-logic);
-its NPCs run per client, so a shared enemy still needs a synced owner, and obstacle-aware pathfinding is not established.
+its sample NPCs run per client, so a shared enemy still needs a synced owner.
 Implementation: **npcs** → *Behaviour: the HTN planner module*.
 
-The NPC patterns (`{baseDir}/../npcs/references/npc-library.md`)
-include authored waypoint movement and direct following. Those are useful for a customer route
-or an enemy in an open space; they do not establish obstacle-aware pathfinding. A changing
-kitchen layout needs a navigation implementation or deliberately simpler movement rules.
-Inspect that missing piece when it matters rather than researching the whole NPC stack again.
+The NPC patterns (`{baseDir}/../npcs/references/npc-library.md`) include authored waypoint
+movement and direct following for a customer route or an enemy in an open space. For NPCs
+that route around obstacles, reach another floor or adapt to a changing kitchen layout,
+use **npc-navigation** and its [Ground Navigation Lab recipes](https://docs.decentraland.org/creator/tutorials-and-examples/gameplay-interaction/ground-navigation-lab).
+For a shared NPC, choose who owns movement. The [server-owned NPC recipe](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/authoritative-navigation.md)
+shows one implementation of server routing and synchronization.
+Check the chosen recipe against the intended layout, body clearance and target client.
 Some older patterns use legacy networking; use the maintained shared-state route for new work.
 
 ## Use sound and video
@@ -269,8 +271,6 @@ Coverage still needing a focused lookup when relevant:
   scene APIs from renderer internals.
 - Target-client behavior and budgets for the selected particle or physics effect; the inspected
   API/examples do not establish performance, multiplayer authority or reuse permission.
-- Obstacle-aware NPC navigation in the intended layout; authored paths and direct following are
-  established routes, dynamic pathfinding remains a focused lookup.
 - Detailed animation authoring and Bevy/VR parity: `avatar-animations` and target-client sources.
 
 ### Further social and asset directions
