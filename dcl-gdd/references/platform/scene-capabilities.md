@@ -172,6 +172,8 @@ The NPC patterns (`{baseDir}/../npcs/references/npc-library.md`) include authore
 movement and direct following for a customer route or an enemy in an open space. For NPCs
 that route around obstacles, reach another floor or adapt to a changing kitchen layout,
 use **npc-navigation** and its [Ground Navigation Lab recipes](https://docs.decentraland.org/creator/tutorials-and-examples/gameplay-interaction/ground-navigation-lab).
+For a shared NPC, choose who owns movement. The [server-owned NPC recipe](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/authoritative-navigation.md)
+shows one implementation of server routing and synchronization.
 Check the chosen recipe against the intended layout, body clearance and target client.
 Some older patterns use legacy networking; use the maintained shared-state route for new work.
 

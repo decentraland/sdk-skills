@@ -25,7 +25,8 @@ actor that owns the movement.
 · [Remote landing pads setup](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/lab.md#remote-landing-pads)
 
 For the UI case, see `openExplorerUi` and `OpenExplorerUiResult` in
-`{baseDir}/../scene-runtime/SKILL.md` under *openExplorerUi — Open Explorer Panels*.
+`{baseDir}/../scene-runtime/SKILL.md` under *openExplorerUi -- Open Explorer Panels*
+and *openExplorerUiAndWait -- Wait Until the Panel Closes*.
 
 For a live regression, preserve a failing and passing trace with stable actor/world keys,
 request/result ticks and the geometry fingerprint. Remap runtime entity IDs to those keys

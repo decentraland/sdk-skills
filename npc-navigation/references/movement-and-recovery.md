@@ -18,6 +18,10 @@ Treat a partial corridor, truncation, invalid start and invalid end as distinct 
 clear horizontal ray below an upstairs target gives no support for a shortcut to that target.
 [Floor and shortcut controls](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/practices.md#keep-the-floor-and-destination-through-the-whole-query)
 
+For an existing HTN NPC, inspect `src/htn-planner/npc/actions.ts` at its installed revision.
+Keep or replace the move executor behind the primitive so only one follower applies movement.
+[HTN reference executor](https://github.com/decentraland/sdk7-test-scenes/blob/122a3ff2e87b7e89a6c6ea415eb140dd51716125/scenes/96,-11-htn-planner/src/htn-planner/npc/actions.ts)
+
 For HTN/HFSM, hand an action an explicit goal and allowed transitions. Keep an observable
 `running`, deliberate wait, success, failure and cancellation path. Match results to the
 active action, request and mesh revision. A corridor-only edit can keep the selected HTN
@@ -83,10 +87,12 @@ of concurrent repairs and inspect queue age and arrivals.
 
 ## Move shared NPCs on the server
 
-For server-authoritative gameplay, plan and accept movement on the Multiplayer Server.
-Load `authoritative-server` and confirm with the creator before converting an existing scene
-to the Multiplayer Server SDK. For serverless peer sync, use `multiplayer-sync` to arrange
-one movement owner and share accepted updates.
+With peer sync, reuse the game's existing round host or other agreed owner. Only that
+peer advances the NPC; the others render the synchronized pose. On handoff, the new owner
+resumes from the last accepted pose once ownership is established. `multiplayer-sync`
+handles replication; the game defines ownership and its handoff. Use the Multiplayer
+Server when NPC agreement or validation is part of gameplay. Load `authoritative-server`
+and confirm with the creator before converting an existing scene to the server SDK.
 
 On the server, bake from geometry the server actually uses for collision or keep a matching
 proxy. The lab's server fixture is a flat box blockout and sweeps a cylinder
@@ -95,12 +101,14 @@ the requested floor throughout routing and movement. For richer levels, use an a
 body sweep and support test. Treat the baked mesh as route input and server collision as
 the authority for movement.
 
-Check the server role in `main()` before starting movement. Register server-side
-`validateBeforeChange` rules there for the NPC's server-owned Transform and every synced
-custom component the server owns. Sync accepted positions and state from the server and keep
-client interpolation visual. Validate with a server and a separate client. For the role check
-and component validators, load `authoritative-server` and read *Server/Client Branching*
-and *Synced Components with Validation* in `{baseDir}/../authoritative-server/SKILL.md`.
+Check the server role in `main()` before starting movement. Only the server calls
+`syncEntity` for the NPC and publishes accepted positions and state. Register
+`validateBeforeChange` rules on the server, including for the NPC's Transform and custom
+synced state. Follow the scene-wide deny-by-default pattern in `authoritative-server`
+under *Validator slots and defaults* so other components also refuse unexpected client
+writes. See *Server/Client Branching* and *Synced Components with Validation* in
+`{baseDir}/../authoritative-server/SKILL.md`. Keep client interpolation visual and
+validate with a server and a separate client.
 
 If the Lab demo prepared with `pnpm preview:prepare-authoritative` fails before the NPC
 moves, use a short absolute output path for `room name length exceeds limits`. For

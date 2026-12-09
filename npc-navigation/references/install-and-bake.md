@@ -57,8 +57,11 @@ stand on or collide with. Decorative meshes can create phantom floors or close a
 The [GLB collision mask recipe](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/recipes.md#recipe-glb-masks)
 checks SDK masks separately from the extractor's mesh selection.
 
-The GLB extractor handles transforms inside the GLB. Compose the SDK entity and its parents
-into one scene-local placement matrix and apply it once to the model-local triangles. Reverse
+The offline GLB extractor applies the transforms inside the GLB. For the standard copy-kit
+bake, place the level inside the GLB hierarchy and mount its SDK entity at scene origin
+with an identity transform and no transformed parent. If the level is placed by SDK code,
+compose the entity and its parents into one scene-local placement matrix and apply it once
+to the extracted model-local triangles before baking. Reverse
 triangle winding if that matrix has a negative determinant. Test one reflection and two nested
 reflections. For known GLBs placed by a layout generator, follow [Changing levels](changing-levels.md)
 so visual and bake placement stay in sync. [Mirrored ramp](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/recipes.md#recipe-mirrored-glb)
