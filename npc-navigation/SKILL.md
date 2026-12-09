@@ -1,6 +1,6 @@
 ---
 name: npc-navigation
-description: "Build, adapt, compare, or debug ground pathfinding for Decentraland SDK7 NPCs. Use for navmesh baking and path following, stacked floors, procedural GLBs and changing obstacles, jumps and crouching, crowd movement, or server-owned NPC routing. Covers navcat, patched Detour, and alternatives for a specific level."
+description: "Build and debug ground pathfinding for Decentraland SDK7 NPCs. Use when NPCs need to walk around walls, get stuck, go to the wrong floor, or navigate changing levels, jumps, low passages, crowds, or server-owned routes. Covers navmesh baking, navcat, patched Detour, and route comparisons."
 ---
 
 # NPC ground navigation

@@ -125,6 +125,10 @@ instead of starting a general search for whether DCL can run HTN. The
 separates behavior domains, sensed facts, action executors and replanning. Guard/stalker examples
 provide starting logic; they do not supply a cook's understanding of orders or teammate intent.
 
+For obstacle-aware movement, use **npc-navigation** to choose a route executor. The
+[HTN/HFSM delivery recipe](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/htn-delivery.md)
+shows one game-owned integration with live routes and a fallback if a helper becomes unavailable.
+
 **Boundary:** a usable teammate still needs this game's domain, actions, perception, integration
 and quality checks. Do not call HTN a ready-made NPC, free solo mode, or a tested replacement for
 a person. A different behavior or client can justify inspecting relevant implementation files

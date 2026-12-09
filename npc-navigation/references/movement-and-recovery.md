@@ -93,14 +93,15 @@ the requested floor throughout routing and movement. For richer levels, use an a
 body sweep and support test. Treat the baked mesh as route input and server collision as
 the authority for movement.
 
-Start movement only in the server role, reject client writes to owned NPC state, replicate
-accepted positions/events to renderers, and keep client interpolation visual. Validate with a
-server and a separate client. A client-only test can prove visible movement; it cannot establish
-server authority or multiplayer agreement. For platform-specific setup use `authoritative-server`.
-[Run the server NPC and controls](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/authoritative-navigation.md#run-it)
+Check the server role in `main()` before starting movement. Register server-side
+`validateBeforeChange` rules there for the NPC's server-owned Transform and every synced
+custom component the server owns. Sync accepted positions and state from the server and keep
+client interpolation visual. Validate with a server and a separate client. Use
+`authoritative-server` for the [role check and component validators](https://github.com/decentraland/sdk-skills/blob/main/authoritative-server/SKILL.md#serverclient-branching).
 
 If that local preview fails before the NPC moves, use a short absolute generated-project
 path for `room name length exceeds limits`. For `message.recipients is not iterable`,
-retain the documented `mini-comms` override in the generated preview only. The recorded
+retain the [preview's `mini-comms` override](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/authoritative-navigation.md#run-it)
+in the generated project only. The recorded
 local Bevy server checks used a separate headless client. Verify graphical Explorer and
 the target realm separately when the game needs them.

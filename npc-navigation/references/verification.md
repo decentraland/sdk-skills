@@ -15,7 +15,7 @@ actor that owns the movement.
 | NPC gets stuck in a doorway it appears to fit | Compare bake radius, cell size, body shape and the actual collider sweep. Test both sides of the intended clearance threshold, against the same physical geometry. |
 | Door shuts or bridge breaks between plan and movement | Hold before the invalid next step, invalidate the corridor and verify safe rerouting or refusal. For random damage, use separate seeds for a supported detour and for missing support at a start or goal. |
 | Link succeeds on paper but the body clips, falls or overshoots | Observe entry/exit pose, landing support, motion and reservations. Compare one long tick to equivalent short updates. Spend its time budget and sweep each waypoint segment in order. Use the direct chord across two turns as the failing control. |
-| NPC moves on stale time after a fullscreen UI closes | Use **Open Explorer map** in the recipe panel. Require `OPENED` and matching open/close events for the UI and request. `WAS_ALREADY_OPEN` starts no owned session. Change a door while held, then replan on the current revision and cap the first resumed step so it avoids the gate. A missing event leaves the check unverified. |
+| NPC moves on stale time after a fullscreen UI closes | In the Lab's **Resume after fullscreen UI** recipe, use **Open Explorer map**. In your scene, reproduce this through its own map action. Require `OPENED` and matching open/close events for the UI and request. `WAS_ALREADY_OPEN` starts no owned session. Change a door while held, then replan on the current revision and cap the first resumed step so it avoids the gate. A missing event leaves the check unverified. |
 | Two remote players occupy two landing pads | Use one observer and two distinct guests in the same realm. Compare physics-only and avatar-inclusive rays. Track pads by hit position and mask when remote IDs are shared or unavailable. Move one guest and verify the other pad stays blocked. Report one-guest smoke, deterministic duplicate-ID tests and live two-guest checks separately. |
 | Several NPCs face each other or repair at once | Check progress, stalls, wait time, starvation, clearance and arrivals. Compare the same starts and update workload with and without the mitigation. |
 
@@ -40,7 +40,8 @@ Measure first open or bake, query and accepted movement separately. For dynamic 
 measure time from edit to usable replacement, peak work per tick, queue age and stale results.
 For bursts and crowds preserve p95 and worst spikes alongside completion, clearance and stalls.
 
-1. In the target Explorer, open the Lab and select **Traversal tests → Two floors · navcat live**,
+1. For the Lab comparison, open Ground Navigation Lab in the target Explorer. In that scene's
+   own menu, select **Traversal tests → Two floors · navcat live**,
    then **Two floors · Detour live**. Require upper-floor arrival and isolated-platform rejection
    for each backend. Save the raw `[navmesh-two-floors]` events and compare elapsed open time
    and the same 64-query batch. Use separate fresh scene sessions for cold-open comparisons

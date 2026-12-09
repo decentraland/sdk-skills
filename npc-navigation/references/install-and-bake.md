@@ -8,18 +8,20 @@
 - **Patched Detour** suits an existing Recast pipeline or named query features such as
   filtered wall/portal segments or sliced path search. Keep the matching `detour-wasm.mjs`
   with embedded WASM beside `runtime.mjs`, its declarations and types. Use the same
-  factory when baking. Verify startup in the actual deployment target. [Patched queries](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/creator/detour/README.md#patched-detour-queries)
+  factory when baking. Verify startup in the actual deployment target. [Patched queries](https://github.com/decentraland/sdk7-test-scenes/blob/82a5b505160cb0504d57e486a62ed6a5494a6440/scenes/95,-11-ground-navigation/creator/detour/README.md#patched-detour-queries)
 - Godot and landmass have native comparison evidence or replays in the lab. Read the
   [backend and port status](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/future-work.md#what-runs-today-and-what-to-port)
   before offering them as SDK7 runtime options.
 
-[Copy-kit entry point](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/README.md#choose-and-copy-a-navigation-kit)
-· [navcat files](https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/95,-11-ground-navigation/creator/navcat)
-· [Detour files](https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/95,-11-ground-navigation/creator/detour)
+[Copy-kit entry point](https://github.com/decentraland/sdk7-test-scenes/blob/82a5b505160cb0504d57e486a62ed6a5494a6440/scenes/95,-11-ground-navigation/README.md#choose-and-copy-a-navigation-kit)
+· [navcat files](https://github.com/decentraland/sdk7-test-scenes/tree/82a5b505160cb0504d57e486a62ed6a5494a6440/scenes/95,-11-ground-navigation/creator/navcat)
+· [Detour files](https://github.com/decentraland/sdk7-test-scenes/tree/82a5b505160cb0504d57e486a62ed6a5494a6440/scenes/95,-11-ground-navigation/creator/detour)
 
-1. Inspect the selected kit's README, `SOURCE.json` and licenses at the same revision. Copy its
-   `src/navmesh/` into the scene beside existing code. Keep one kit for the initial integration.
-   Copy the kit's tools for offline baking and its example models only if using the GLB starter.
+1. Use the linked snapshot for the copy, or inspect a newer Lab revision and resolve it to
+   a commit before copying. Record the chosen commit with the kit's `SOURCE.json`. Inspect
+   the README, source manifest and licenses there. Copy `src/navmesh/` into the scene beside
+   existing code. Keep one kit for the initial integration. Use that same commit for
+   `bake.mjs`, `measure.mjs` and any other copied tools or GLB starter assets.
 2. In a disposable SDK7 preview, import `startNavigationExample` from the copied
    `navmesh/examples/starter` and call it in `main()`. The fixed-coordinate fixture adds
    colliders, so use an empty test area if running it inside an existing scene and keep its
@@ -37,8 +39,8 @@ Use the recipe source for crowd steering, dynamic updates, off-mesh actions and 
 For offline baking use Node 24. Run `node` commands from the kit's `tools/` beside its `src/`
 and, for the bundled GLB example, `models/`. The tools can stay in a separate bake folder;
 copy or regenerate the resulting mesh data for the SDK7 runtime in the receiving scene.
-[navcat bake commands](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/creator/navcat/tools/README.md)
-· [Detour bake commands](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/creator/detour/tools/README.md)
+[navcat bake commands](https://github.com/decentraland/sdk7-test-scenes/blob/82a5b505160cb0504d57e486a62ed6a5494a6440/scenes/95,-11-ground-navigation/creator/navcat/tools/README.md)
+· [Detour bake commands](https://github.com/decentraland/sdk7-test-scenes/blob/82a5b505160cb0504d57e486a62ed6a5494a6440/scenes/95,-11-ground-navigation/creator/detour/tools/README.md)
 
 ## Bake the physical level
 
