@@ -13,6 +13,8 @@ Choose the character's representation and decision logic separately.
 | **AvatarShape** | Decentraland avatar appearance: wearables, expressions or a copy of the player |
 | **GLB or primitives with SDK components** | Custom movement/animation, or a prototype body; the game owns interactions |
 
+An AvatarShape or GLB-body NPC standing in the scene at load is a composite entity (through the MCP, `search_catalog` for an NPC item first), and code attaches its behaviour after a lookup by name (**sdk-scenes** → *CRITICAL RULE — Composite-first scene authoring*). `npc.create` builds its own entity, so an NPC Toolkit character is created in code.
+
 For behavior selection, extensions or integration, read [behavior-selection.md](references/behavior-selection.md).
 Choose SDK systems, FSM/HFSM, HTN or a hybrid from the actual tasks, reuse, recovery and available cost evidence.
 For chosen HTN behavior, load `htn-npcs` for domain authoring, module setup and host contracts.

@@ -114,6 +114,18 @@ All static entities (models, primitive walls and floors, lights, spawn points) M
 
 Composite entities load faster, are editable in the Creator Hub, and keep the code focused on logic.
 
+Cases the table leaves open, all composite:
+
+- **A whole level baked into one GLB, or a few large pieces:** a composite entity like any model. It costs nothing, the creator can move it in the Hub, and its collider masks show there.
+- **A layout from a table, a loop or a generator script:** written into the composite once; a fixed layout is never rebuilt by a loop at runtime. Keep the generator in `tools/` (listed in `.dclignore`).
+- **A static prop that code changes later** (hides, shows, animates, toggles): in the composite. The function that changes it gets the entity from a lookup by name in `main()`, through the `EntityNames` enum the Hub regenerates in `assets/scene/entity-names.ts` (**composites** → `composite-reference.md` → Referencing Composite Entities from Code), not by creating it.
+- **A greybox sketched in code:** fine while iterating on a mechanic; move it into the composite by a route below before the scene grows around it.
+
+### How static content gets into the composite
+
+1. **The Creator Hub MCP, even for hundreds of entities** (`create_entity` + `set_component`, `place_smart_item`). Slower per entity, but it is the supported path and the creator sees each piece land in the editor (**creator-hub-mcp** → Workflow).
+2. **Only when the MCP is out** (no Creator Hub in play, or connecting failed or was declined: **creator-hub-mcp** → decision ladder): a layout list merged into `main.composite` by **composites** → *Generating a layout*, with the scene closed in the Creator Hub.
+
 ## CRITICAL RULE — Editing an existing composite
 
 **If the Creator Hub MCP is available, use it — never hand-edit the file**, and that includes `scene.json` (`set_scene_settings`, except `thumbnail`: write it with `set_component` on entity `0`, see **creator-hub-mcp**). Tools, connection and the decision ladder: **creator-hub-mcp**. A file edit made while the scene is open in the Creator Hub is lost silently: the inspector rewrites `main.composite` wholesale from memory on its next autosave and never re-reads the file (mechanism: **composites** → `composite-reference.md` → Editing an existing composite (edit mode)).

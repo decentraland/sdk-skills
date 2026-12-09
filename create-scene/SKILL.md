@@ -16,6 +16,8 @@ If the user hasn't described their scene, ask them:
 - Any specific features? (3D models, interactivity, UI, multiplayer)
 - For a game or activity: does everyone present share one run (the same round, puzzle or show), or does each visitor get their own? Settle it before writing game state: **multiplayer-sync** → *Shared or per-visitor? Decide first*.
 
+When the user describes a level or layout, plan where each piece lives before writing code: everything present at load goes in the composite, including a baked level GLB, a looped or tabled layout and props that code hides or animates later (**sdk-scenes** → *CRITICAL RULE — Composite-first scene authoring*). Plan how it gets there too: the Creator Hub MCP first, otherwise the **composites** layout generator with the scene closed in the Hub.
+
 Do not plan a login, nickname prompt, chat, friends list, emote menu, avatar editor or loading screen by default: the Explorer provides all of them. What a scene in a shared world can and cannot do, and the full list of what the Explorer provides: `{baseDir}/references/platform-provided.md`.
 
 ## 2. Scaffold the Project
