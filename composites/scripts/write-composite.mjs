@@ -15,9 +15,10 @@
 // Entries are created in order, so a parent comes before its children.
 //   { name: 'Lanterns', group: true }                                  empty parent, collapsed in the entity tree
 //   { name: 'Lantern_01', model: 'assets/Models/lantern.glb', position: [4, 0, 6], rotation: [0, 90, 0],
-//     parent: 'Lanterns' }                                             collider: { visible: 0, invisible: 3 } default
+//     parent: 'Lanterns' }                                             collider: { visible, invisible } masks
+//                                                                      (default 0 / 3), true (default) or false (0 / 0)
 //   { name: 'Wall_N', shape: 'box', position: [8, 1.5, 15.9], scale: [16, 3, 0.2], color: '#6b6b6b' }
-//                                                                      collider: mask (default 3) or false
+//                                                                      collider: mask (integer >= 0), true (3) or false
 // position [x, y, z] or {x, y, z}; rotation Euler degrees [x, y, z] (as Quaternion.fromEulerDegrees) or a
 // quaternion {x, y, z, w}; scale [x, y, z], {x, y, z} or one number; parent: a name from this layout or one
 // already in the composite.
@@ -75,6 +76,35 @@ function hexColor(hex, what) {
   return { r, g, b, a: 1 }
 }
 
+function mask(v, what) {
+  if (!Number.isInteger(v) || v < 0 || v > 0xffffffff) throw new Error(`${what}: a collision mask is an integer >= 0 (1 pointer, 2 physics, 3 both)`)
+  return v
+}
+
+/** The entry's collider, validated: { visible, invisible } for a model, a mask or null (none) for a shape. */
+function colliderOf(e, what) {
+  const c = e.collider
+  if (!e.model && !e.shape) {
+    if (c !== undefined) throw new Error(`${what}: collider needs a model or a shape`)
+    return null
+  }
+  if (e.model) {
+    if (c === undefined || c === true) return { visible: 0, invisible: 3 }
+    if (c === false) return { visible: 0, invisible: 0 }
+    if (c && typeof c === 'object' && !Array.isArray(c) && Object.keys(c).every((k) => k === 'visible' || k === 'invisible')) {
+      return {
+        visible: c.visible === undefined ? 0 : mask(c.visible, `${what} collider.visible`),
+        invisible: c.invisible === undefined ? 3 : mask(c.invisible, `${what} collider.invisible`)
+      }
+    }
+    throw new Error(`${what}: a model's collider is { visible, invisible } masks, true (default) or false`)
+  }
+  if (c === undefined || c === true) return 3
+  if (c === false) return null
+  if (typeof c === 'number') return mask(c, `${what} collider`)
+  throw new Error(`${what}: a shape's collider is a mask number, true (3) or false`)
+}
+
 function componentData(composite, name, jsonSchema) {
   let c = composite.components.find((x) => x.name === name)
   if (!c) {
@@ -121,6 +151,7 @@ export function mergeLayout(composite, layout, { update = false } = {}) {
     if (e.model && e.shape) throw new Error(`${what}: give model or shape, not both`)
     if (e.shape && !SHAPES.includes(e.shape)) throw new Error(`${what}: shape must be one of ${SHAPES.join(', ')}`)
     if (e.color && !e.shape) throw new Error(`${what}: color applies to shapes only`)
+    const collider = colliderOf(e, what)
     const existing = byName.get(e.name)
     if (existing === null) throw new Error(`${what}: the composite has several entities named "${e.name}"; rename them in the Creator Hub first`)
     if (existing !== undefined && !update) {
@@ -131,6 +162,12 @@ export function mergeLayout(composite, layout, { update = false } = {}) {
     if (e.parent !== undefined) {
       parent = byName.get(e.parent)
       if (parent === undefined || parent === null) throw new Error(`${what}: parent "${e.parent}" is not an earlier entry or a unique name in the composite`)
+    }
+    if (existing !== undefined) {
+      // --update can move an entity: refuse a parent that is the entity itself or one of its descendants.
+      for (let p = parent, hops = 0; p; p = transforms[String(p)]?.json?.parent ?? 0) {
+        if (p === existing || ++hops > 100000) throw new Error(`${what}: parent "${e.parent}" is "${e.name}" itself or inside it, which would make a parent loop`)
+      }
     }
     const id = existing ?? nextId++
     const key = String(id)
@@ -150,17 +187,16 @@ export function mergeLayout(composite, layout, { update = false } = {}) {
       for (const c of composite.components) if (RENDER.includes(c.name)) delete c.data[key]
     }
     if (e.model) {
-      const col = e.collider ?? {}
       componentData(composite, 'core::GltfContainer')[key] = {
-        json: { src: e.model, visibleMeshesCollisionMask: col.visible ?? 0, invisibleMeshesCollisionMask: col.invisible ?? 3 }
+        json: { src: e.model, visibleMeshesCollisionMask: collider.visible, invisibleMeshesCollisionMask: collider.invisible }
       }
     } else if (e.shape) {
       const params = { box: { uvs: [] }, plane: { uvs: [] }, cylinder: { radiusTop: 0.5, radiusBottom: 0.5 }, sphere: {} }[e.shape]
       componentData(composite, 'core::MeshRenderer')[key] = { json: { mesh: { $case: e.shape, [e.shape]: params } } }
-      if (e.collider !== false) {
+      if (collider !== null) {
         const colliderParams = e.shape === 'cylinder' ? { radiusTop: 0.5, radiusBottom: 0.5 } : {}
         componentData(composite, 'core::MeshCollider')[key] = {
-          json: { collisionMask: e.collider ?? 3, mesh: { $case: e.shape, [e.shape]: colliderParams } }
+          json: { collisionMask: collider, mesh: { $case: e.shape, [e.shape]: colliderParams } }
         }
       }
       if (e.color) {

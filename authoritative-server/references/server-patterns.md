@@ -278,7 +278,7 @@ room.onMessage('checkpoint', (data, context) => {
   if (!context) return
   const who = context.from.toLowerCase()
   const r = runs.get(who)
-  if (!r || r.run !== data.run || data.id !== r.checkpoints) return // this run, in order, once each
+  if (!r || r.run !== data.run || data.id !== r.checkpoints || r.checkpoints >= CHECKPOINTS.length) return // this run, in order, once each
   const pos = playerPosition(who)
   // a null position is its own failure, and the server's copy lags: SKILL.md → Server Reading Player Positions
   if (!pos || Vector3.distance(pos, CHECKPOINTS[data.id]) > 6) return

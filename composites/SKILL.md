@@ -22,7 +22,7 @@ For many static entities from a table, a loop or a generator, when the Gate leav
    - `name` (required, unique); `model: 'assets/Models/x.glb'` or `shape: 'box' | 'plane' | 'cylinder' | 'sphere'`; neither = an empty parent.
    - `position: [x, y, z]`, `rotation: [x, y, z]` in Euler degrees (as `Quaternion.fromEulerDegrees`) or `{x, y, z, w}`, `scale: [x, y, z]` or one number.
    - `parent`: the name of an earlier entry or of an entity already in the composite.
-   - `collider`: a model's `{ visible, invisible }` masks (default `0` / `3`); a shape's `MeshCollider` mask (default `3`) or `false`. `color: '#rrggbb'` for a shape.
+   - `collider`: a model's `{ visible, invisible }` masks (default `0` / `3`; `false` sets both to `0`); a shape's `MeshCollider` mask (default `3`) or `false` for none. Anything else is refused. `color: '#rrggbb'` for a shape.
    - `group: true` on the empty parent of a family: it opens collapsed in the entity tree (authoring checklist → *Mass-placed entities are grouped*).
 3. With the scene closed in the Creator Hub, from the scene root: `node {baseDir}/scripts/write-composite.mjs tools/layout.mjs`. It refuses while an `sdk-commands start --data-layer` process runs (the scene is open), and while the Hub app runs at all until you pass `--scene-closed`, because under the Babylon renderer the data layer lives inside the app. Pass `--scene-closed` only after the user confirms this scene is closed. `--dry-run` reports without writing.
 4. Re-runs leave an entry whose name already exists untouched, so moves the creator made in the Hub survive. `--update` rewrites those entities' transform, model or shape, collider and colour from the layout; ask before using it on a scene the creator has edited.

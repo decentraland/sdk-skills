@@ -74,6 +74,39 @@ describe('mergeLayout in edit mode', () => {
     assert.equal(data(c, 'core::GltfContainer')[534].json.src, 'assets/Models/cup.glb')
   })
 
+  it('--update refuses a parent that would make a loop', () => {
+    const c = editModeComposite()
+    mergeLayout(c, LAYOUT) // Lanterns (531) holds Lantern 1 (532)
+    const before = JSON.stringify(data(c, 'core::Transform'))
+    assert.throws(() => mergeLayout(c, [{ name: 'Lanterns', group: true, parent: 'Lantern 1' }], { update: true }), /parent loop/)
+    assert.throws(() => mergeLayout(c, [{ name: 'Lanterns', group: true, parent: 'Lanterns' }], { update: true }), /parent loop/)
+    assert.equal(JSON.stringify(data(c, 'core::Transform')), before)
+  })
+
+  it('validates collider for models and shapes', () => {
+    const c = editModeComposite()
+    mergeLayout(c, [
+      { name: 'Ghost', model: 'assets/Models/ghost.glb', collider: false },
+      { name: 'Solid', model: 'assets/Models/rock.glb', collider: { visible: 3 } },
+      { name: 'Step', shape: 'box', collider: true }
+    ])
+    const gltf = data(c, 'core::GltfContainer')
+    assert.deepEqual([gltf[531].json.visibleMeshesCollisionMask, gltf[531].json.invisibleMeshesCollisionMask], [0, 0])
+    assert.deepEqual([gltf[532].json.visibleMeshesCollisionMask, gltf[532].json.invisibleMeshesCollisionMask], [3, 3])
+    assert.equal(data(c, 'core::MeshCollider')[533].json.collisionMask, 3)
+    for (const bad of [
+      { name: 'A', model: 'assets/Models/a.glb', collider: 2 },
+      { name: 'B', model: 'assets/Models/b.glb', collider: { visible: -1 } },
+      { name: 'C', model: 'assets/Models/c.glb', collider: { solid: true } },
+      { name: 'D', shape: 'box', collider: { visible: 3 } },
+      { name: 'E', shape: 'box', collider: 1.5 },
+      { name: 'F', shape: 'box', collider: 'yes' },
+      { name: 'G', group: true, collider: 3 }
+    ]) {
+      assert.throws(() => mergeLayout(editModeComposite(), [bad]), /collider|collision mask/, bad.name)
+    }
+  })
+
   it('rejects an unknown parent, a repeated name and an ambiguous existing name', () => {
     assert.throws(() => mergeLayout(editModeComposite(), [{ name: 'A', parent: 'Nope' }]), /parent "Nope"/)
     assert.throws(() => mergeLayout(editModeComposite(), [{ name: 'A' }, { name: 'A' }]), /used twice/)
