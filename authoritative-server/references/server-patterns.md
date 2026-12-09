@@ -354,15 +354,6 @@ room.onMessage('claim', async (data, context) => {
 - The API verifies the signature; the server's check that the signer is the sender is what ties the reward to the player who asked. If the API does not refuse a second claim by itself, keep a claimed-once record per wallet in Storage.
 - Each claim costs a host call (`EnvVar.get`) and an outbound `fetch` on the isolate's shared in-flight cap, and a burst of claims uses up the cap every player's `Storage.set` shares: keep the per-sender throttle (*Server Resource Limits*).
 
-### A claim that survives a crash and never goes out twice
-
-When the server grants rewards itself (on a completion, on rejoin retries), keep a status per reward and player in the player's Storage record: `earned` → `claiming` → `claimed` (with the provider's claim id) or `failed` (with its error).
-
-- **Lock before the first `await`.** Check and add the in-flight key in the same synchronous block, then re-read the reward's status after every `await`. A lock taken after `await EnvVar.get(...)` lets two triggers (a completion and a rejoin retry) both pass the check and both POST.
-- **Persist `claiming` before the request, and send only if that save resolved `true`.** On load, turn a leftover `claiming` into `failed` and retry it later: the crash may have come before or after the provider saw the request.
-- **Turn on the provider's per-player limit too** (a dispenser's "limit assignments"), so a request that went through but timed out cannot grant twice on retry.
-- Decide guest status from server data (`PlayerIdentityData`); a player the server has not seen yet counts as a guest and keeps the reward `earned` until a later check.
-
 ## State Reconciliation
 
 When server state diverges from client state, the server always wins:
@@ -498,8 +489,6 @@ async function flush() {
 ```
 
 Persist on: game over, player leaves, round end, or a periodic debounced save. Never persist on: every score change, every position update, every frame/tick.
-
-**Keep a leaving player's state until its last save lands.** Deleting the in-memory record on leave and then saving it loses everything since the last checkpoint when that `set` resolves `false`: the periodic flush only walks players it still holds. Drop the record only after the save resolves `true`; otherwise keep it in `dirty` (or a retry list) for the next flush. Never save a record whose load failed (*Load-or-create* below).
 
 ### Load-or-create a player save (never overwrite on join)
 

@@ -73,8 +73,6 @@ The protocol also lists `ALLOW_TO_MOVE_PLAYER_INSIDE_SCENE`, `ALLOW_TO_TRIGGER_A
 
 Valid values: `"enabled"`, `"disabled"`. For `portableExperiences` also: `"hideUi"`.
 
-**`"portableExperiences": "disabled"` also stops the visitor's smart wearables.** While the player is in the scene, the Explorer unloads every running smart wearable and starts them again when the player leaves for a scene that allows them (unity-explorer `SmartWearableSystem`: `CurrentSceneAllowsSmartWearables`; `"hideUi"` counts as allowed). Use it in parkour, puzzle and race scenes, where a smart wearable that flies or speeds the player up skips the challenge. It is client-side: a modified client can ignore it, so a server that hands out rewards still checks positions.
-
 ## Spawn Points
 
 Configure where and how players enter the scene:
