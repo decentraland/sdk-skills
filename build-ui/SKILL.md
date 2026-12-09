@@ -14,6 +14,8 @@ Decentraland SDK7 draws 2D overlays with a React-like JSX system (`@dcl/sdk/reac
 
 Both are ordinary React-ECS and run anywhere; the editable contract is a *subset*. Do not ask the user which mode they want: pick editable unless the UI hits a coded-only trigger, and say so when it does.
 
+**Every px is on a virtual canvas: 1920×1080 on desktop, 1600×720 on phones** (7.26.0+). Coded UI passes `{ virtualWidth: 1920, virtualHeight: 1080 }` (*Coded UI (corner cases)*); the editable aggregator passes nothing and gets the same canvases. So a fixed-px panel designed on desktop must still fit 720 units of height: a 900-unit dialog runs off a phone screen. `UiCanvasInformation` reports raw screen pixels: choose a layout from them, and convert to virtual units before sizing anything with them (`{baseDir}/references/coded-ui.md` → *Responsive sizing from UiCanvasInformation*).
+
 ## When to use which UI approach
 
 | Need | Approach | See |

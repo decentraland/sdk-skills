@@ -149,7 +149,7 @@ The Creator Hub inspector has a dedicated **ParticleSystem panel** (works on mul
 1. Add a `ParticleSystem` component to an entity in the editor.
 2. Tweak all fields live in the inspector panel -- no code, no scene reload.
 
-Reserve code (`ParticleSystem.create`/`getMutable` in `src/` or via a Script component) for dynamic runtime behavior only: toggling emitters from game logic, wiring play/stop to triggers/actions, or computing configs at runtime.
+An emitter placed in the scene is a composite entity like any static content (**sdk-scenes** → *CRITICAL RULE — Composite-first scene authoring*). Reserve code (`ParticleSystem.create`/`getMutable` in `src/` or via a Script component) for dynamic runtime behavior only: toggling emitters from game logic, wiring play/stop to triggers/actions, or computing configs at runtime.
 
 ### Programmatic / composite component name
 

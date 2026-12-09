@@ -167,6 +167,8 @@ Available from `EasingFunction`: `EF_LINEAR`, `EF_EASEINQUAD`/`EASEOUTQUAD`/`EAS
 
 For complex animations, create a system with `engine.addSystem((dt) => { ... })` and modify `Transform.getMutable(entity)` each frame. Use a custom component (e.g. `Spinner`) to mark which entities need animating.
 
+**Material values (a pulsing glow, a fade, a colour cycle) are not tweenable**, and rebuilding the material from a system every frame is the costly way: quantise and write on change, or animate a texture or a transform instead (**advanced-rendering** → *Emissive (Glow Effects)*).
+
 ### Following / easing toward a moving goal: tween first, `dt`-based smoothing second
 
 - **Default: continuous tweens.** For an entity that keeps chasing a goal that moves (pet, homing pickup, follower, drifting marker), use `Tween.setMoveContinuous` / `setRotateContinuous`, re-aimed only when the direction changes materially. The renderer interpolates at display frame rate from its own live transform, so motion is frame-rate independent with no per-frame CRDT writes. Full chase loop: `{baseDir}/references/animation-patterns.md` → *Follow a constantly changing target*.

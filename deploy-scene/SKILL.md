@@ -26,7 +26,9 @@ Before deploying, verify:
    - `display.title` — the scene name, shown under the minimap in-world and in the map modal
    - `display.description` — one or two sentences on what the scene is. Aim for ~140 characters that say what the player *does* there (verb first, who with, why come back). It is the line on the Places card that earns the tap ([Foundation marketing requirements](https://app.notion.com/p/decentraland/New-Experience-Marketing-Requirements-38b5f41146a580f1bd93c86f8f1ca96d))
    - `tags` — root-level array, 1-3 Places-dApp categories inferred from the scene's theme. Valid values: `{baseDir}/../create-scene/references/scene-json.md` → Tags (scene categories)
-   - `display.navmapThumbnail` — set, and the image passes every check in **Thumbnail image** below
+   - `display.navmapThumbnail` — set, the file exists at that path (`ls` it; the CLI template points at `images/scene-thumbnail.png`), and the image passes every check in **Thumbnail image** below
+
+   Then clear what the templates leave behind: a title or description still reading *SDK7 Scene Template*, *template scene with SDK7* or *Empty Scene Template*, an empty description, `contact.name: "SDK"` (put the creator's name, or empty it), and the Creator Hub template's `requiredPermissions` entries `ALLOW_TO_TRIGGER_AVATAR_EMOTE` / `ALLOW_TO_MOVE_PLAYER_INSIDE_SCENE`, which a scene ignores (`{baseDir}/../create-scene/references/scene-json.md` → Required Permissions).
 
 3. **Code compiles**:
 
@@ -37,11 +39,13 @@ Before deploying, verify:
 4. **Scene previews correctly**:
    Run `npx @dcl/sdk-commands start` to verify the scene works in the Desktop Explorer, the client to judge it by (drive it with **unity-explorer-mcp**). `--web` opens the Bevy web client instead: use it only as a second-client compatibility check. Two clients for multiplayer: **multiplayer-sync** → *Multiplayer Testing*.
 
-5. **Dependencies installed**:
+5. **Dependencies pinned and installed**:
 
    ```bash
    npm install
    ```
+
+   `@dcl/sdk` and `@dcl/js-runtime` name an exact version in `package.json`, not `latest` or a caret range (a Multiplayer Server scene: the `auth-server` tag, **authoritative-server** → Setup), and `package-lock.json` is committed, so the deploy builds what you tested: **create-scene** → step 2 (*Then pin the SDK*).
 
 6. **Assets are within limits** — see the **optimize-scene** skill for full limit formulas per parcel count (triangles, entities, materials, textures) and the flat 330 m height limit. Keep scene load time under 15 seconds by optimizing assets.
 
@@ -57,6 +61,17 @@ Before deploying, verify:
 7. **`.dclignore` covers all working files** — Blender/FBX sources, concept art, spreadsheets, markdown docs, etc. must not be uploaded. See the `.dclignore` section below.
 
 8. **Asset references and file names hold up outside your machine** — after moving, renaming or re-exporting assets, run the reference check in **add-3d-models** (*After any move, rename or re-export*), and check letter case (*Letter case* below).
+
+9. **Cleanup pass: ship only the experience.** Players get everything that deploys, and everything in the bundle is public. Before publishing:
+
+   - Test and debug switches are off or gone: `TEST_*` / `DEBUG` flags, autoplay or bot modes, cheat keys, objects hung on `globalThis`, capability-test harnesses imported from `main()`. Keep a dev tool only behind `isPreview` (*Scene & Realm Information* in **scene-runtime**).
+   - Admin commands and hard-coded admin wallet lists exist only where the experience needs moderation, and their checks run on a server (**authoritative-server**), not in the client.
+   - No dead code paths: alternate `main` files, never-imported modules, template stubs (`src/ui.tsx` beside `src/ui/`: **build-ui** → *Setup (editable)*), and file names that say test (`test-2.ts`) for modules the game runs.
+   - Static scenery is in the composite: entities created in `main()` or a setup helper with a literal `Transform` and a `GltfContainer` or `MeshRenderer`, and no runtime reason to exist in code (spawned on demand, count set by game state), are candidates to move there by **sdk-scenes** → *How static content gets into the composite*. Offer the move; it changes the scene the creator edits.
+   - No placeholder content presented as real: a mock leaderboard seeded with invented names, lorem text, "coming soon" buttons that do nothing.
+   - Every file under `assets/` is loaded by the scene or matched by `.dclignore`: superseded versions (`_v13`, `_v14`), duplicate folders, `*_EVAL_ONLY` or draft exports. Grep the code and `main.composite` for each file name as a first pass; paths built at runtime need the literal-table check in **add-3d-models** (*After any move, rename or re-export*).
+   - Working folders are in `.dclignore`: `screenshots/`, `scripts/`, `tools/`, `server/` sources, `*.py`, design notes (*.dclignore* below).
+   - The size pass of item 6 is done on what remains.
 
 ## Deployment Process
 

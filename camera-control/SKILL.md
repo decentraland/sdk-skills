@@ -88,6 +88,8 @@ CameraModeArea.create(fpArea, {
 
 When the player leaves the area, the camera reverts to their preferred mode.
 
+**Size the area to the design.** A scene played entirely in one camera mode (a first-person game) can cover the whole scene. When the scene also has a lobby or social space, cover only the space where the mode matters (the arena, the corridor, the cockpit), so visitors keep their own camera elsewhere.
+
 **The volume is invisible and has no collider** — the player walks in and the camera changes with nothing on screen to explain it. Where the switch is part of the experience (a doorway, a crawlspace, a cockpit), give the footprint its own visual: a translucent plate or box entity on the same centre and size, or the room geometry itself (`9,99-modifier-areas` and `149,149-synthetic-input-showcase` S7 both draw one).
 
 **Resize the region through `area`.** A non-zero `area` fixes the region size for the life of the component: scaling the entity or its parents does not resize it (an axis scaled to 0 still collapses it), so write `CameraModeArea.getMutable(e).area`. Full rule: **player-avatar** → Avatar Modifier Areas.
@@ -199,6 +201,8 @@ function endShot() {
 	}, 1000)
 }
 ```
+
+**Release on every exit path.** A game can drive the camera from its very start (one played entirely through its own camera) or bind `virtualCameraEntity` only for a shot or mode; either way, release it when the activity ends, restarts, throws (`finally`) or the local player leaves. Leaving the scene disables the active virtual camera on the desktop client (unity-explorer `MainCameraSystem.OnSceneIsCurrentChanged`); clear the binding yourself in `onLeaveScene` so the scene's state agrees. Input locks taken with it follow the same rule: **advanced-input** → *One owner for the player lock*.
 
 **Never release across a teleport.** The 0.5 s blend back runs toward the player camera's *new* pose, so releasing just before or after a `movePlayerTo` flies the view across the scene. Release behind a cover (a loading screen) or once the player has landed.
 

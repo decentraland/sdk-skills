@@ -9,10 +9,11 @@ description: "Add 3D models (.glb/.gltf) to a Decentraland scene with GltfContai
 
 1. **Choose the source** with the user: a free catalog model or a custom Blender model (RULE: New models — offer the catalog AND custom authoring in Blender).
 2. **Get the file** into the project: grep the catalogs and download (Free 3D Models — two catalogs), or export from Blender into `assets/Models/`.
-3. **Audit its bounding box** in DCL axes and compute the safe placement zone (RULE: Check bounding boxes before placing models).
-4. **Set the collider masks** from whether the GLB has `_collider` meshes (RULE: Always check for built-in colliders).
-5. **Decide what its clips do**: add an `Animator` if the GLB has clips you want to control (RULE: Always check for animations).
-6. **Place it**: through the Creator Hub MCP when the scene is open there, otherwise in `main.composite` for scene-load models or in code for runtime spawns (RULE: Use composite for initial models).
+3. **Weigh it**: file size (`ls -lh`) and its largest embedded texture (`npx @gltf-transform/cli inspect <file>.glb`, Textures table). A Genesis City scene gets 15 MB per parcel; a World draws on its owner's wallet budget, shared by all their Worlds (**deploy-worlds** → *Storage Budget*). Either way, a single model of several MB, or any embedded map over 1024 px (the converter downscales it anyway, and the raw file still counts), is fixed before it is placed: **optimize-scene** → *Texture Optimization* and *Scene Limits (Per Parcel Count)*.
+4. **Audit its bounding box** in DCL axes and compute the safe placement zone (RULE: Check bounding boxes before placing models).
+5. **Set the collider masks** from whether the GLB has `_collider` meshes (RULE: Always check for built-in colliders).
+6. **Decide what its clips do**: add an `Animator` if the GLB has clips you want to control (RULE: Always check for animations).
+7. **Place it**: through the Creator Hub MCP when the scene is open there, otherwise in `main.composite` for scene-load models or in code for runtime spawns (RULE: Use composite for initial models).
 
 **Done when** you have reported the model's native dimensions, the chosen scale and position, and its resulting world-space bounding box against the scene bounds (RULE: Swapping a model `src`, step 5).
 
@@ -89,7 +90,7 @@ Keep labels near models clear of solid geometry: **advanced-rendering** → *Tex
 
 Put the **final** model in the composite. If code replaces or deletes a composite model at start, the client has already requested the original: the composite loads before scene code runs, so a placeholder swapped on the first tick still costs its download.
 
-Models present at scene load go in `assets/scene/main.composite`, through the Creator Hub MCP when the scene is open there; only models spawned at runtime go in TypeScript (**sdk-scenes** → *CRITICAL RULE — Composite-first scene authoring*). To add behavior to a composite model, fetch it by name or tag (`{baseDir}/../composites/composite-reference.md` → Referencing Composite Entities from Code).
+Models present at scene load go in `assets/scene/main.composite`, a whole level baked into one or a few GLBs included, through the Creator Hub MCP when the scene is open there; only models spawned at runtime go in TypeScript (**sdk-scenes** → *CRITICAL RULE — Composite-first scene authoring*). To add behavior to a composite model, fetch it by name or tag (`{baseDir}/../composites/composite-reference.md` → Referencing Composite Entities from Code).
 
 Through the MCP (**creator-hub-mcp**): `search_catalog` + `place_smart_item` for a catalog item (the catalog covers static items as well as Smart Items and downloads the files for you), or `create_entity` + `set_component` `Transform` + `set_component` `core::GltfContainer` for a GLB you placed under `assets/Models/`. The bounding-box, collider-mask, and Animator rules in this skill apply either way.
 
@@ -264,7 +265,7 @@ Lamp meshes, bulb shapes, chandelier arms, and other light-fixture geometry in a
 
 ## Model Best Practices
 
-- Keep models under 50MB per file for good loading times
+- 50 MB per file is the hard deploy limit, not a target: weigh each model against the scene's size budget (*Adding a model*, step 3)
 - Use `.glb` format (binary GLTF) — smaller than `.gltf`
 - Optimize triangle count: aim for under 1,500 triangles per model for small props
 - Use texture atlases when possible to reduce draw calls

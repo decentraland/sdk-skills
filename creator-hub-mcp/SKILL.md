@@ -32,7 +32,7 @@ Decision ladder — pick the first row that matches:
 
 What still lives in files and is yours to edit directly: `src/**` (scene code; saving triggers a rebuild automatically), `assets/Scripts/*.tsx` (script components — write the file, then `attach_script`), and asset files you add under `assets/Models/`, `assets/Images/`, etc.
 
-**Static geometry goes in through these tools**: walls, floors, furniture and props, primitives or GLBs, via `create_entity` + `set_component` `MeshRenderer` / `GltfContainer`, or `place_smart_item`. This is **sdk-scenes** → *CRITICAL RULE — Composite-first scene authoring* applied through the MCP.
+**Static geometry goes in through these tools**: walls, floors, furniture and props, primitives or GLBs, via `create_entity` + `set_component` `MeshRenderer` / `GltfContainer`, or `place_smart_item`, a layout computed from a table or a loop included. This is **sdk-scenes** → *CRITICAL RULE — Composite-first scene authoring* applied through the MCP; the file-side fallback for a generated layout is in that rule's *How static content gets into the composite*.
 
 **On-screen UI is editor content too.** Write it in the UI Designer's editable format under `src/ui/` (**build-ui**), a small toast and UI ported from another scene included: a ported UI's mode does not carry over. Coded UI is the exception, only when the UI hits one of **build-ui**'s coded-only triggers, and say which.
 

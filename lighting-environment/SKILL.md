@@ -22,6 +22,8 @@ Use `place_smart_item` with the `assetId` and a `position`. It handles everythin
 
 The manual `LightSource` component API documented below remains the authoritative reference for both paths -- Smart Items use the same underlying component.
 
+Either way, a light that exists at scene load is a composite entity, not one created in `main()` (**sdk-scenes** → *CRITICAL RULE — Composite-first scene authoring*); code that toggles or animates it looks it up by name.
+
 If you must set a light Smart Item's `asset-packs::Placeholder` by hand via `set_component`, use the real on-disk path (e.g. `assets/asset-packs/spotlight/spotlight.glb`), not the template variable `{assetPath}/spotlight.glb`, which leaves an invisible/broken gizmo. `place_smart_item` resolves it automatically.
 
 ## RULE: 3D model light fixtures do not emit light

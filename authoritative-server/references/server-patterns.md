@@ -243,6 +243,61 @@ export function registerRequestHandlers(): void {
 
 **The server as one shared poller.** When every client would poll the same external source (a published sheet, a CMS), let the server poll it once, keep the last value in Storage, seed its cache from Storage at start-up and push only changes; clients keep a direct fetch as the fallback for when the server does not answer. After seeding, broadcast once: clients that asked during start-up got nothing, and the first poll matches the seed, so a change-only push would never send it. Keep the poll-and-diff code in one module both sides import, so the fallback cannot drift.
 
+## Server-timed runs
+
+A ranked time or score comes from the server's clock and the server's state (**SKILL.md** → *Time runs on the server*). The client says what happened (a run started, a run finished); it never sends the time, the score or the rank.
+
+1. **Start only while the room is ready.** The client sends `runStart { run }` with a fresh id per attempt, and only when `room.isReady()`: a start that waited in the send queue (a cold start takes ~15 s) reaches the server late, and the server would rank a shorter time than the player took. The server stores `{ run, start: Date.now() }` under `context.from`.
+2. **Count progress as it happens.** Checkpoints, pickups and hits are their own intent messages, each validated on arrival (phase, proximity: **SKILL.md** → *Validation Patterns*; the server's positions lag the client's: *Server Reading Player Positions*). A total sent at the end is a claim.
+3. **Finish.** On `runEnd { run }` the server refuses a run with no matching start for that wallet, one shorter than the fastest plausible run of the course or longer than a cap, and a run id it already answered. It computes the result from its own elapsed time and its own counts.
+4. **Publish from the server only.** The board is a synced entity the server writes (**SKILL.md** → Pattern 1, server-only writes), persisted at checkpoints (*Storage Patterns*). Cap the length of any display name a client sends.
+
+```typescript
+// server: register before the first await of startup
+import { engine, PlayerIdentityData, Transform } from '@dcl/sdk/ecs'
+import { Vector3 } from '@dcl/sdk/math'
+import { room } from '../shared/messages' // runStart: { run }, runEnd: { run }, checkpoint: { run, id }
+
+const MIN_RUN_MS = 25_000  // faster than the best possible route: refused
+const MAX_RUN_MS = 900_000
+const CHECKPOINTS = [Vector3.create(8, 1, 20), Vector3.create(30, 4, 42)] // the course's checkpoints, in order
+const runs = new Map<string, { run: string; start: number; checkpoints: number }>()
+
+function playerPosition(address: string): Vector3 | null {
+  for (const [entity, id] of engine.getEntitiesWith(PlayerIdentityData)) {
+    if (id.address.toLowerCase() === address) return Transform.getOrNull(entity)?.position ?? null
+  }
+  return null
+}
+
+room.onMessage('runStart', (data, context) => {
+  if (!context || typeof data.run !== 'string' || data.run.length > 40) return
+  runs.set(context.from.toLowerCase(), { run: data.run, start: Date.now(), checkpoints: 0 })
+})
+room.onMessage('checkpoint', (data, context) => {
+  if (!context) return
+  const who = context.from.toLowerCase()
+  const r = runs.get(who)
+  if (!r || r.run !== data.run || data.id !== r.checkpoints || r.checkpoints >= CHECKPOINTS.length) return // this run, in order, once each
+  const pos = playerPosition(who)
+  // a null position is its own failure, and the server's copy lags: SKILL.md → Server Reading Player Positions
+  if (!pos || Vector3.distance(pos, CHECKPOINTS[data.id]) > 6) return
+  r.checkpoints += 1
+})
+room.onMessage('runEnd', (data, context) => {
+  if (!context) return
+  const who = context.from.toLowerCase()
+  const r = runs.get(who)
+  if (!r || r.run !== data.run) return // no start, or an old run
+  runs.delete(who) // one result per run
+  const ms = Date.now() - r.start
+  if (ms < MIN_RUN_MS || ms > MAX_RUN_MS || r.checkpoints < CHECKPOINTS.length) return
+  recordResult(who, ms) // writes the server-owned board; Storage at checkpoints
+})
+```
+
+A client timer may still drive the on-screen clock; compare it with the server's only within the margin in **SKILL.md** → *Time runs on the server*. A leaderboard that is a local mock, or seeded with invented names, is not a leaderboard: leave it out of the build until the server path works.
+
 ## Chunking large room payloads
 
 A room message over ~13 KB is refused (**SKILL.md** → *Messages*). Split on code points while counting UTF-8 bytes (`string.length` counts UTF-16 units, so non-ASCII text overshoots), and reassemble per sender, key and version so a live update racing a snapshot never mixes two versions. On the server, where the chunks come from clients, the receiver also range-checks the indices, caps the chunk count and drops abandoned buffers.

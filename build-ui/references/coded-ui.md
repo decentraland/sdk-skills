@@ -235,7 +235,7 @@ export function toggleMenu() { showMenu = !showMenu }
 
 `display: 'none'` hides an element without removing it. UI renders as a 2D overlay on top of the 3D scene.
 
-The render function runs every frame, so keep it to reading values. Resolve atlas UVs, `UiTexture` objects and lookup tables once (at init or on first open) into module variables, and rebuild strings and colours only when their input changes. Replace an object you change, never mutate it in place: react-ecs diffs props by reference, then by `JSON.stringify`, so a `Color4` or `uvs` array changed in place is never seen (`SKILL.md` → **The driver pattern**).
+The render function runs every frame, as a system at priority 100000 with no `dt`, so keep it to reading values. Game state, timers and countdowns advance in your own systems, never in the render callback; and nothing in it may change on every call (`Math.random()`, `Date.now()` text), or every UI element it touches is re-sent every frame. Resolve atlas UVs, `UiTexture` objects and lookup tables once (at init or on first open) into module variables, and rebuild strings and colours only when their input changes. Replace an object you change, never mutate it in place: react-ecs diffs props by reference, then by `JSON.stringify`, so a `Color4` or `uvs` array changed in place is never seen (`SKILL.md` → **The driver pattern**).
 
 ## Patterns
 
