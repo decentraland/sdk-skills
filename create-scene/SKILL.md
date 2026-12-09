@@ -26,7 +26,7 @@ Run `npx @dcl/sdk-commands init` in the empty project folder. It writes scene.js
 
 Generate scene.json, package.json and tsconfig.json with `init`, not by hand: the SDK templates change between versions and hand-written copies diverge. The template's tsconfig already carries the `jsx` / `jsxImportSource` settings; keep them as generated.
 
-**Then pin the SDK.** Both templates (the CLI's and the Creator Hub's) declare `"@dcl/sdk": "latest"` and `"@dcl/js-runtime": "latest"`, and their `.gitignore` lists `package-lock.json`. Replace each `latest` with the exact installed version (`node_modules/@dcl/sdk/package.json`, `node_modules/@dcl/js-runtime/package.json`), rewrite the template's `upgrade-sdk` script to move both packages together (`npm install --save-dev --save-exact @dcl/sdk@latest @dcl/js-runtime@latest`; the template's version upgrades `@dcl/sdk` alone, which with exact pins leaves `@dcl/js-runtime` behind, and the two are released with the same version), delete the `package-lock.json` line from `.gitignore` and commit the lockfile, so every later install and every deploy builds what you tested. The Creator Hub's own SDK update installs with `--save-exact`, so it rewrites the pin to the new exact version rather than fighting it; accept an update as a deliberate step and re-test. Prerelease and Multiplayer Server builds: **sdk-scenes** → *A feature that needs a newer SDK* (Prerelease pins) and **authoritative-server** → Setup.
+**Then pin the SDK** right after scaffolding: **sdk-scenes** → *A feature that needs a newer SDK* → *Pin the SDK*.
 
 ## 3. Find Matching 3D Assets
 
@@ -107,8 +107,6 @@ Minimal example — a single named box. Components share entity IDs across their
 }
 ```
 
-**A `MeshRenderer` only draws.** A primitive players must not walk through (a wall, pillar, step or raised floor) also needs a `core::MeshCollider` of the same shape (in code `MeshCollider.setBox(entity)`). With no `collisionMask` it is solid and clickable; `2` is solid only, and `1` is clickable but walked through: `{baseDir}/../composites/composite-reference.md` → core::MeshCollider.
-
 For multi-entity scenes, GLB models with collision masks, tags, and the full component-grouping pattern, see `{baseDir}/../composites/composite-reference.md`.
 
 > **IMPORTANT**: When placing a floor entity, always set the y position to 0.01 or higher so that it doesn't z-fight with the default ground.
@@ -120,7 +118,7 @@ For multi-entity scenes, GLB models with collision masks, tags, and the full com
 
 Use `index.ts` for behavior on composite entities, dynamically spawned entities (enemies, projectiles, clones), systems, game logic and UI. Composite entities are fetched by name (`engine.getEntityOrNullByName(EntityNames.BlueCube)`) or tag inside `main()`, never re-created: `{baseDir}/../composites/composite-reference.md` → Referencing Composite Entities from Code.
 
-**Code layout.** Keep `index.ts` to `main()` wiring and split the rest by feature or system, one system per file as a default (`src/systems/round.ts`, `src/systems/hazards.ts`, `src/net/shared.ts`), with a soft cap of about 500–800 lines per file. Write formatted code (the template's `prettier` settings), never minified one-liners: a file of thousands of lines is as hard for the next AI edit as for a person, and edits in it collide. UI files follow **build-ui** → *Setup (editable)*: the template's `src/ui.tsx` stub goes once `src/ui/` exists.
+**Code layout:** **sdk-scenes** → *Code layout*.
 
 **Done when:** (1) `main.composite` parses as JSON and every entity ID that appears in any component's `data` map has a `core::Transform` and a `core-schema::Name` entry; (2) every composite position lies within parcel bounds (`0 ≤ x ≤ 16·width`, `0 ≤ z ≤ 16·depth`) — an entity placed entirely outside is silently hidden, and a model straddling the boundary renders only the part inside; (3) `src/index.ts` contains no `engine.addEntity()` for load-time scenery — grep for `engine.addEntity` and confirm every hit is a runtime spawn; (4) `scene.json` has `"runtimeVersion": "7"` and `scene.base` is a member of `scene.parcels`; (5) `npm run build` exits 0.
 

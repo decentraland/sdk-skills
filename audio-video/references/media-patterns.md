@@ -56,7 +56,8 @@ pointerEventsSystem.onPointerDown(
     opts: { button: InputAction.IA_POINTER, hoverText: 'Play sound' },
   },
   () => {
-    // playSound reliably retriggers from 0 on every click (createOrReplace under the hood).
+    // playSound plays from 0 once the last click's sound has ended; a click during it is ignored.
+    // Clicks faster than the clip: a pool of entities (SKILL.md → One AudioSource plays one clip at a time).
     // Do NOT hand-mutate getMutable().playing for retriggers — LWW-CRDT may dedup repeat clicks.
     AudioSource.playSound(audioEntity, 'assets/Audio/click.mp3')
   }

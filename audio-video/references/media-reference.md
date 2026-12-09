@@ -32,14 +32,14 @@ audio.pitch = 1.5      // Speed up
 
 ### Retrigger / Replay (use the helpers)
 
-Use `playSound` / `stopSound` to reliably retrigger. They write the whole component, so identical-parameter clicks still re-emit — hand-mutating `getMutable().playing` can be silently deduped by the LWW-CRDT when values are unchanged, so repeat clicks may do nothing.
+Use `playSound` / `stopSound` to reliably retrigger. They write the whole component, so identical-parameter clicks still re-emit — hand-mutating `getMutable().playing` can be silently deduped by the LWW-CRDT when values are unchanged, so repeat clicks may do nothing. The Explorer ignores a repeat of the same clip while it is still playing (SKILL.md → *The same clip does not restart while it is still playing*); repeats that overlap need a pool of entities.
 
 ```typescript
 // Signatures:
 //   AudioSource.playSound(entity, src: string, resetCursor = true): boolean  // creates the AudioSource if missing; always true
 //   AudioSource.stopSound(entity, resetCursor = true): boolean               // false if the entity has no AudioSource
 
-AudioSource.playSound(entity, 'sounds/effect.mp3')        // play from 0 every call
+AudioSource.playSound(entity, 'sounds/effect.mp3')        // play from 0 (ignored while this clip still plays)
 AudioSource.playSound(entity, 'sounds/effect.mp3', false) // resume from currentTime
 AudioSource.stopSound(entity)                             // stop, reset cursor to 0
 AudioSource.stopSound(entity, false)                      // stop, keep cursor position

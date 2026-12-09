@@ -63,8 +63,10 @@ Designing a whole soundscape (sparse opening, silence and stingers, camera-attac
 
 **Retriggering (play a sound again on every click):** use the helper `AudioSource.playSound(entity, clipUrl, resetCursor?)` — do NOT hand-mutate `getMutable().playing`. `playSound` writes a full component (via `createOrReplace`/`getMutableOrNull`), so it reliably re-emits even with identical params. Hand-setting `getMutable(entity).playing = true` (or the old "playing=false then playing=true" trick) can be silently swallowed by LWW-CRDT dedup when the values are unchanged — the second and later triggers may do nothing. `stopSound(entity, resetCursor?)` stops it. `resetCursor` defaults to `true` on both (start/stop at 0); pass `false` to resume/pause at the current `currentTime`.
 
+**The same clip does not restart while it is still playing.** The Explorer seeks only when the source is stopped or the `currentTime` it receives differs from the last one it applied, and `playSound` sends `0` every time (unity-explorer `UpdateAudioSourceSystem.HandleSDKChanges`). So `playSound` plays a clip from 0 once it has ended, or after a `stopSound` in an earlier frame; called again while the same clip still plays, it does nothing. A stop and a play in the same frame merge into one update and do nothing either. A different URL always swaps the clip and plays it. A sound that can repeat before it ends (rapid clicks, footsteps, hits, coin pickups) needs a pool of entities: *One `AudioSource` plays one clip at a time* below.
+
 ```typescript
-AudioSource.playSound(entity, 'assets/Audio/click.mp3') // retriggers from 0 every call
+AudioSource.playSound(entity, 'assets/Audio/click.mp3') // plays from 0; ignored while this clip still plays
 AudioSource.stopSound(entity)                            // stops, resets cursor to 0
 ```
 
@@ -76,13 +78,13 @@ AudioSource.stopSound(entity)                            // stops, resets cursor
 // entity already has an AudioSource (getMutable throws otherwise)
 function playVaried(entity: Entity, clip: string, spread = 0.06) {
   AudioSource.getMutable(entity).pitch = 1 + (Math.random() * 2 - 1) * spread // 0.94–1.06
-  AudioSource.playSound(entity, clip) // keeps the pitch just set, restarts from 0
+  AudioSource.playSound(entity, clip) // keeps the pitch just set; plays from 0 if the entity is idle
 }
 ```
 
 Skip it for music, voice lines and UI cues whose exact note matters.
 
-**One `AudioSource` plays one clip at a time.** `playSound` on an entity that is already playing replaces that clip (the retrigger test scene's URL-swap case), so cues that can overlap — a click, a verdict sting, a death sound — each need their own entity, and positional repeats that can stack (several tiles clicked in a row) need a small pool of entities. Take an idle one first (`AudioSource.get(e).playing` is `false` once a one-shot ends on its own) and fall back to the oldest: a pure round-robin pool silently cuts whatever its next slot is playing, including a long or looping clip another caller still holds. Keep music, ambience and any loop whose volume you ride on dedicated entities, outside the one-shot pool. Also check each clip's length against the moment it plays in (`ffprobe -v quiet -show_entries format=duration -of csv=p=0 file.mp3`): a 10 s sting over a 2 s gameplay beat is either cut off by the next cue or spills past it (owner-reported, 2026-10).
+**One `AudioSource` plays one clip at a time.** `playSound` on an entity that is already playing replaces that clip (the retrigger test scene's URL-swap case), so cues that can overlap — a click, a verdict sting, a death sound — each need their own entity, and positional repeats that can stack (several tiles clicked in a row) need a small pool of entities. Take an idle one first (`AudioSource.get(e).playing` is `false` once a one-shot ends on its own). When every slot is busy, skip the play or add a slot: a busy slot still playing the same clip ignores `playSound`, and one playing another clip gets cut, which is how a pure round-robin pool silently cuts a long or looping clip another caller still holds. Keep music, ambience and any loop whose volume you ride on dedicated entities, outside the one-shot pool. Also check each clip's length against the moment it plays in (`ffprobe -v quiet -show_entries format=duration -of csv=p=0 file.mp3`): a 10 s sting over a 2 s gameplay beat is either cut off by the next cue or spills past it (owner-reported, 2026-10).
 
 **There is no fade or crossfade API.** `PBAudioSource` has `volume` and nothing else for levels, so ducking is a system that eases `AudioSource.getMutable(entity).volume` toward a target per frame (write only while the value is changing). To duck music and bring it back mid-track, keep it `playing: true` at volume 0 — or pause with `stopSound(entity, false)` and resume with `playSound(entity, url, false)`, since the default `resetCursor` would restart the track.
 
