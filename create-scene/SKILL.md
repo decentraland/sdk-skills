@@ -107,6 +107,8 @@ Minimal example — a single named box. Components share entity IDs across their
 }
 ```
 
+A primitive players must not walk through also needs a `MeshCollider`: **sdk-scenes** → *A `MeshRenderer` only draws*.
+
 For multi-entity scenes, GLB models with collision masks, tags, and the full component-grouping pattern, see `{baseDir}/../composites/composite-reference.md`.
 
 > **IMPORTANT**: When placing a floor entity, always set the y position to 0.01 or higher so that it doesn't z-fight with the default ground.

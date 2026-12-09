@@ -21,7 +21,8 @@ AudioSource.create(speaker, {
 
 ### Play/Stop/Toggle
 ```typescript
-// Prefer the helpers — they retrigger reliably and reset the cursor by default.
+// Prefer the helpers: they always send the update and write currentTime 0 by default.
+// The same clip restarts only once it has ended or was stopped (SKILL.md).
 AudioSource.playSound(speaker, 'assets/Audio/music.mp3') // play from 0
 AudioSource.stopSound(speaker)                            // stop, reset to 0
 
