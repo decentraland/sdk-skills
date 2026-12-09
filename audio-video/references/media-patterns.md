@@ -21,7 +21,8 @@ AudioSource.create(speaker, {
 
 ### Play/Stop/Toggle
 ```typescript
-// Prefer the helpers — they retrigger reliably and reset the cursor by default.
+// Prefer the helpers: they always send the update and write currentTime 0 by default.
+// The same clip restarts only once it has ended or was stopped (SKILL.md).
 AudioSource.playSound(speaker, 'assets/Audio/music.mp3') // play from 0
 AudioSource.stopSound(speaker)                            // stop, reset to 0
 
@@ -56,7 +57,8 @@ pointerEventsSystem.onPointerDown(
     opts: { button: InputAction.IA_POINTER, hoverText: 'Play sound' },
   },
   () => {
-    // playSound reliably retriggers from 0 on every click (createOrReplace under the hood).
+    // playSound plays from 0 once the last click's sound has ended; a click during it is ignored.
+    // Clicks faster than the clip: a pool of entities (SKILL.md → One AudioSource plays one clip at a time).
     // Do NOT hand-mutate getMutable().playing for retriggers — LWW-CRDT may dedup repeat clicks.
     AudioSource.playSound(audioEntity, 'assets/Audio/click.mp3')
   }
