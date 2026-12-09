@@ -73,6 +73,8 @@ The protocol also lists `ALLOW_TO_MOVE_PLAYER_INSIDE_SCENE`, `ALLOW_TO_TRIGGER_A
 
 Valid values: `"enabled"`, `"disabled"`. For `portableExperiences` also: `"hideUi"`.
 
+`"portableExperiences": "disabled"` also stops visitors' smart wearables while they are in the scene (**smart-wearables** → *Host scenes win*), which suits parkour and race scenes. The client enforces it, so a server that hands out rewards still checks positions.
+
 ## Spawn Points
 
 Configure where and how players enter the scene:

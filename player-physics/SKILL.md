@@ -63,6 +63,18 @@ While the player is gliding (glider open), forces behave differently:
 - The **upward component** of a continuous force can **lift** a gliding player. `glidingFallingSpeed` (in `AvatarLocomotionSettings`) only caps *descent* speed; it does not cancel upward motion, so an angled or vertical current pushes the player along the full force direction. Enables thermal updrafts / wind corridors.
 - **One-shot impulses** (`applyImpulseToPlayer`, `applyKnockbackToPlayer`) are **NOT** affected by gliding — identical whether the glider is open or closed.
 
+## How far an impulse throws the player
+
+Desktop client values (unity-explorer `CharacterControllerSettings.asset` and `CharacterMotion/Velocity/*`, read 2026-12), matching in-preview measurements from a shipped scene (2026-10):
+
+- **One impulse unit is 1 m/s.** Δv = impulse / `CharacterMass`, and the mass is 1. A force of 1 adds 1 m/s².
+- **An upward impulse cancels the fall first.** Any impulse with a positive `y` zeroes a falling player's downward speed, then adds its own. So `+20` on a player falling at 20 m/s throws them up at about 20 m/s; it does not merely stop them. A small upward impulse therefore levels any exit, whatever the speed of the fall before it.
+- **Impulse speed decays in proportion to itself.** Each frame `v *= 1 − damping·dt` (`ApplyExternalVelocityDragAndClamp`), with damping 1.5 /s in the air (measured ≈ 1.6) and 1.5 + 4 = 5.5 /s on the ground, where the vertical part is also dropped. A push left to decay covers about `v ÷ damping` before it stops: v / 1.5 m while airborne, v / 5.5 m on the ground (a 5 m/s ground push slides under a metre). Launch from the air, or with an upward component, for long throws. Impulse speed is capped at 50 m/s.
+- **Gravity is 10 m/s²** (measured ≈ 10.4). Holding a movement key adds air control on top, so the same push flies further with forward held.
+- **An impulse sent in the same frame as `movePlayerTo` survives the move.** Send the push with the teleport, not after the move's promise: waiting shows the player standing still at the exit for a moment.
+
+To launch at a set speed, pass the velocity in m/s: `Physics.applyImpulseToPlayer(velocity)`. To make up the speed a teleport freeze loses, add a short force along the exit direction on an owner entity, `Physics.applyForceToPlayer(owner, exitDirection, magnitude)`, and end it with `Physics.removeForceFromPlayer(owner)` (or use `Physics.applyForceToPlayerForDuration`).
+
 ## Mobile does not move exactly like desktop
 
 Mobile app 1.15.0 aligned capsule size, step height, jump arc, gravity, run speed and air control with desktop in a first pass; older mobile apps differ more. Physics-relevant rules on mobile: give every collider at least 1 cm of thickness (thinner ones collide only from above); never fence a play area or kill boundary with an invisible collider alone (invisible blockers may not block), back it with a `TriggerArea` + `movePlayerTo` or visible geometry; leave a margin on step and ledge heights and on landing zones after an impulse or knockback, and verify precision platforming on a device. Full list of movement and collision differences: `{baseDir}/../sdk-scenes/references/mobile-parity.md`.
