@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- promote-scene tool version: 2026-11-27 -->
+<!-- promote-scene tool version: 2026-12-09 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -322,7 +322,7 @@ function decorate(t) {
   return esc(t)
     .replace(/(https?:\/\/\S+)/g, '<span class="lnk">$1</span>')
     .replace(/(\{N\}|\{DATE\}|\{LINK\}|\{WHEN\})/g, '<mark>$1</mark>')
-    .replace(/(#[\p{L}\p{N}_]+)/gu, '<span class="tags">$1</span>')
+    .replace(/(^|[^&\p{L}\p{N}_])(#[\p{L}\p{N}_]+)/gu, '$1<span class="tags">$2</span>')   // not after "&": esc() writes ' as &#39;, and "#39" is no hashtag
     .replace(/\[FOOTAGE\]/g, '<mark>[clip goes here]</mark>');
 }
 function igUser() { return (K.handle || K.game).replace(/^@/, '').toLowerCase(); }
