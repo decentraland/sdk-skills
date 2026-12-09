@@ -228,12 +228,13 @@ The same logic applies beyond plain colors: prefer one texture atlas over many s
 
 ## RULE: No materials on collider meshes
 
-Collider meshes (name ending in `_collider`) are never rendered — the engine strips them to physics geometry. **Blender is not the engine:** an imported GLB brings its `_collider` meshes in as ordinary visible geometry, so hide or delete them before any preview render, or they show up as white boxes. A material on a collider mesh still counts against the scene's material limit and bloats the file for zero visual effect.
+Collider meshes (name ending in `_collider`) are never rendered — the engine strips them to physics geometry (unless skinned: last bullet below). **Blender is not the engine:** an imported GLB brings its `_collider` meshes in as ordinary visible geometry, so hide or delete them before any preview render, or they show up as white boxes. A material on a collider mesh still counts against the scene's material limit and bloats the file for zero visual effect.
 
 - Clear all material slots on every `_collider` mesh before export (`obj.data.materials.clear()`).
 - Keep colliders ultra-low-poly: boxes, planes, or convex hulls approximating the visible shape — never a copy of the detailed mesh.
 - Name them `<meshName>_collider` and keep them in the export; the entity then needs `visibleMeshesCollisionMask: 0, invisibleMeshesCollisionMask: 3` on its `GltfContainer` (see the parent SKILL.md for the mask patterns).
 - Simple props often don't need a collider mesh at all — colliding on the visible mesh (`visibleMeshesCollisionMask: 3`) is fine when the visible mesh is already low-poly: under 10,000 visible triangles, the threshold above which the Creator Hub warns. Above it, add a `_collider` mesh.
+- **Never skin a `_collider` mesh to an armature.** The Explorer treats every skinned mesh as a *visible* mesh, whatever its name (unity-explorer `GLTFContainer/Utils.cs`: skinned renderers go to the visible-collider list, never the `_collider` list). So a skinned `_collider` is **drawn** (grey, in its default material) and blocks nothing under the default masks; with a visible mask it collides in its bind pose, not where the animation puts it. Rat Scape's doors, stairs and teleporters showed grey slabs in their doorways for this reason (2026-10). For a moving collider, animate the `_collider` *object* (object/node animation follows the clip), or leave it out and drive an invisible `MeshCollider` box from code alongside the clip. Unparent colliders from the armature before export: the glTF exporter skins every mesh child of an armature.
 
 ## RULE: Stay within scene limits
 

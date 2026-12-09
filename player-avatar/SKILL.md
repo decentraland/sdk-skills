@@ -545,6 +545,10 @@ function teleportThen(target: Vector3, onArrive: () => void) {
 }
 ```
 
+**Judge arrival by the position, not the answer.** On phones the move has been answered as failed although the player moved (Rat Scape, 2026-11), and on desktop the position still reads at the start for a frame after a confirmed move. Logic that re-arms on the position (a teleporter, a zone) then fires again and sends the player back. Keep a `teleporting` flag from the call until the position arrives or the wait times out, and log the answer instead of branching on it.
+
+**Move the player before you build colliders where they stand.** When a scene swaps geometry in the same space (levels, rooms, rounds), a collider that appears around the avatar makes the Explorer push it out, possibly out of the scene, and from then on `movePlayerTo` resolves `false` without moving anyone: the Explorer refuses it while the scene is not the player's current scene (unity-explorer `RestrictedActionsAPIImplementation.TryMovePlayerToAsync`). Freeze the player, `movePlayerTo` the new spawn, and spawn the new colliders when the move has landed, ignoring answers from a superseded load (a load counter). A new `movePlayerTo` call also cancels one still in flight.
+
 ### Smooth transition with duration
 
 When `duration` is set, `movePlayerTo` is awaitable. The resolved value has a `success` boolean — `false` if the player interrupted the movement with input.
