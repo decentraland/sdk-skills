@@ -88,7 +88,12 @@ mobile-ready in any useful sense, whatever the section says.
 
 One or two document sentences, but ask for the real thing: what stays on screen during the loop, how
 much it covers, and what the thumb holding the phone does. Thumb reach is a layout constraint;
-anything essential in a top corner is unreachable one-handed.
+anything essential in a top corner is unreachable one-handed. The lower left belongs to the
+floating joystick and the bottom right to the action buttons.
+
+A phone player picks first or third person by pinching, and the camera returns to third person
+after each loading screen. A design that needs one camera mode forces it (**camera-control** →
+*CameraModeArea*) rather than asking the player to switch.
 
 ## Park
 

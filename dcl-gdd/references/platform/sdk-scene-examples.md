@@ -196,8 +196,9 @@ combine native tweens, trigger-started journeys, pickups and a separate audio en
 pickup removal. [Following cube](https://github.com/decentraland/sdk7-test-scenes/blob/5606ac68816094771e5e3e393d75b433213700f1/scenes/79,-4-tween-following-cube/src/index.ts)
 retargets finite or continuous movement and stops near the player. Add route/collision rules,
 authority and cancellation as needed. For an NPC that chooses a route around obstacles, use
-**npc-navigation**. Moving platform contact needs its own client check, and mobile `TweenSequence` (run by the SDK, unverified
-on a device) a device test.
+**npc-navigation**. Moving platform contact needs its own client check. On mobile a `TweenSequence` plays with a short
+pause between legs and at the loop point, so time follow-up logic on `tweenSystem.tweenCompleted`, not summed durations,
+and test looping motion on a phone.
 
 **Avatar-style NPCs →** a greeter, customer, patrol or character demonstrating an action.
 [AvatarShape creation](https://github.com/decentraland/sdk7-test-scenes/blob/5606ac68816094771e5e3e393d75b433213700f1/scenes/4,20-avatar-shape/src/index.ts)
@@ -436,8 +437,9 @@ and authoritative role assignment are not established by this inspection.
 
 **Light budget:** follow the lighting skill (`{baseDir}/../lighting-environment/SKILL.md`),
 *Light Limits* and *Mobile light budget*. Author at most 8 lights and 2 shadow-casting lights
-(the mobile soft limits); the renderer then shows only the nearest few per quality profile, and
-desktop *Low* and mobile *Very Low* show none. Keep every essential cue readable without scene
+(the mobile soft limits); the renderer then shows only the nearest few (desktop: one per parcel, at
+most 4 per scene, shadows from the 3 nearest spot lights only), and desktop *Low* and mobile *Very Low*
+show none. Keep every essential cue readable without scene
 lights or shadows.
 
 ## Particle evidence

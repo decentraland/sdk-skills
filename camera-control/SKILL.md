@@ -88,6 +88,8 @@ CameraModeArea.create(fpArea, {
 
 When the player leaves the area, the camera reverts to their preferred mode.
 
+**Mobile:** players switch mode by pinching or in **Settings** > **Gameplay**; inside the area both are blocked (the dropdown is greyed out, "set by the creator"). The phone's camera also returns to third person after every loading screen unless the scene sets it, so a first-person scene that leaves the mode to the player starts in third person on a phone after each loading screen, until the player pinches back: force it with an area.
+
 **Size the area to the design.** A scene played entirely in one camera mode (a first-person game) can cover the whole scene. When the scene also has a lobby or social space, cover only the space where the mode matters (the arena, the corridor, the cockpit), so visitors keep their own camera elsewhere.
 
 **The volume is invisible and has no collider** — the player walks in and the camera changes with nothing on screen to explain it. Where the switch is part of the experience (a doorway, a crawlspace, a cockpit), give the footprint its own visual: a translucent plate or box entity on the same centre and size, or the room geometry itself (`9,99-modifier-areas` and `149,149-synthetic-input-showcase` S7 both draw one).
