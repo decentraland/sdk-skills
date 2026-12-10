@@ -32,7 +32,7 @@ The `1`/`2`/`3`/`4` buttons (`IA_ACTION_3`..`IA_ACTION_6`) and `IA_SECONDARY` (F
 
 **It is a stack, not a swap.** `mainAction` pulls one action to the front, and everything else re-packs in priority order behind it — it does not trade places with the old main button. Making `IA_PRIMARY` (E) the main action puts E in the big central slot and lands `IA_JUMP` in the **first cluster slot**, not in E's old position. Hiding buttons re-packs the rest with no gaps.
 
-The "+" reflow (8, 6 and 5 visible) matches the docs screenshots retaken on the shipped mobile app (docs *On-screen Controls*, 2026-12). [UNVERIFIED on a device: the `mainAction` re-pack order comes from the docs and the Creator Hub MobileHUD preview. Check slot order on a device when a layout depends on it.]
+The "+" reflow (8, 6 and 5 visible) matches the docs screenshots retaken on mobile app 1.16.3 (docs *On-screen Controls*, 2026-12). [UNVERIFIED on a device: the `mainAction` re-pack order comes from the docs and the Creator Hub MobileHUD preview. Check slot order on a device when a layout depends on it.]
 
 **In a Creator Hub scene that uses the UI Designer, all of this is edited from the MobileHUD panel**, which owns `src/mobile-hud.ts`. Do not hand-write `TouchScreenControls` there — see the **build-ui** skill > "MobileHUD".
 
