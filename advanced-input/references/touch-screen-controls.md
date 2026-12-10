@@ -28,11 +28,11 @@ The on-screen slots are fixed too. Visible buttons fill those slots from the top
 | Leave 5 or fewer buttons visible | All show directly (central button + up to 4 around it); no "+" overflow toggle. |
 | Leave more than 5 buttons visible | The "+" takes the last slot: 4 show directly (central + 3), the rest sit behind the "+" overflow. |
 
-The `1`/`2`/`3`/`4` buttons (`IA_ACTION_3`..`IA_ACTION_6`) and `IA_SECONDARY` (F) are hidden by the default set, so a scene that wants them must name them with `hide: false` (or call `showAll()`). Showing all eight brings back the "+" overflow; to get them all on screen directly, keep the visible count to five or fewer — see *The default button set* in SKILL.md.
+The `1`/`2`/`3`/`4` buttons (`IA_ACTION_3`..`IA_ACTION_6`) and `IA_SECONDARY` (F) are hidden by the default set, so a scene that wants them must name them with `hide: false` (or call `showAll()`). `showAll()` leaves eight visible: the central button and three around it show directly, and the other four sit behind the "+"; to get them all on screen directly, keep the visible count to five or fewer — see *The default button set* in SKILL.md.
 
 **It is a stack, not a swap.** `mainAction` pulls one action to the front, and everything else re-packs in priority order behind it — it does not trade places with the old main button. Making `IA_PRIMARY` (E) the main action puts E in the big central slot and lands `IA_JUMP` in the **first cluster slot**, not in E's old position. Hiding buttons re-packs the rest with no gaps.
 
-[UNVERIFIED against the mobile client: this model comes from the Decentraland docs and the Creator Hub UI Designer's MobileHUD preview. Check slot order on a device when a layout depends on it.]
+The "+" reflow (8, 6 and 5 visible) matches the docs screenshots retaken on the shipped mobile app (docs *On-screen Controls*, 2026-12). [UNVERIFIED on a device: the `mainAction` re-pack order comes from the docs and the Creator Hub MobileHUD preview. Check slot order on a device when a layout depends on it.]
 
 **In a Creator Hub scene that uses the UI Designer, all of this is edited from the MobileHUD panel**, which owns `src/mobile-hud.ts`. Do not hand-write `TouchScreenControls` there — see the **build-ui** skill > "MobileHUD".
 

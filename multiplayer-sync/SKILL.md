@@ -14,6 +14,8 @@ Every scene is a shared space: other visitors are there, and they watch each oth
 1. **Per-visitor instance.** Each client runs its own copy and syncs nothing. Say so in `display.description` and on screen ("solo run: other visitors play their own"), because others otherwise see a player react to things they can't see. Optionally hide other avatars inside the play area (`AvatarModifierArea` with `AMT_HIDE_AVATARS` and the local player's own address in `excludeIds`, so each visitor still sees themself: **player-avatar** → Avatar Modifier Areas) or give each visitor their own spot. A social space never runs its shared content this way.
 2. **Shared.** Shared game state lives on an authoritative server, which validates every input: **authoritative-server**. Serverless `syncEntity` (below) suits shared props where a conflicting write is harmless (a door, a light, a decoration).
 
+A shared NPC that routes around obstacles needs one owner that moves it: **npc-navigation** → `references/movement-and-recovery.md` → *Choose who moves shared NPCs* (server-run example: the [Ground Navigation Lab](https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/95,-11-ground-navigation)).
+
 For a shared game:
 
 - **Don't build host election over `MessageBus`.** Host election, clock offsets from `Date.now()` and "trust whoever is host" built on messages break under loss, late joiners and two clients that both think they are host. Put the state on the server.

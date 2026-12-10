@@ -102,9 +102,9 @@ LightSource.create(spotlight, {
 ```
 
 - Shadows render only for **spot** lights; `shadow` on a point light has no effect.
-- Max **3** shadow-casting lights render at a time, the 3 spots nearest the reference point (see *Light Limits*); the rest render without shadow. Disable `shadow` on lights that don't need it. Spot lights suit dramatic effects such as flashlights; add `shadow: true` to one only after a screenshot shows its beam.
+- Max **3** shadow-casting lights render at a time: the 3 **spots** nearest the camera, counted **whether or not their `shadow` is on** (`LightSourceCullingSystem` ranks every active spot). A `shadow: false` spot nearer the camera than a `shadow: true` one uses up a slot, so the shadow spot loses its shadow; keep decorative spots away from the shadow-casting ones or make them point lights. The rest render without shadow. Disable `shadow` on lights that don't need it. Spot lights suit dramatic effects such as flashlights; add `shadow: true` to one only after a screenshot shows its beam.
 - **Flashlight / first-person lamp:** parent the spot to `engine.CameraEntity`, offset about 0.5 m along local +Z, and start around 100,000-150,000 cd with `innerAngle`/`outerAngle` near 28/48. The default 16,000 cd is invisible on dark materials, and the beam reads only on surfaces with albedo above roughly 0.2. A shadow-casting spot exactly at the camera origin read as a dim pool; moving it 0.5 m forward and turning `shadow` off produced the beam (in-world, 2026-11-04). [UNVERIFIED: the offset and the shadow change were made together; in first person the avatar's renderers are disabled (source), so the player's own body is not the cause]
-- Shadow quality and culling follow the light's distance from the reference point (camera or avatar, see *Light Limits*). The desktop Explorer ships a single internal quality level, so the same distances apply on Medium and High:
+- Shadow quality and culling follow the light's distance from the camera (see *Light Limits*). The desktop Explorer ships a single internal quality level, so the same distances apply on Medium and High:
 
 | Distance | Spot light with `shadow: true` | Point light |
 |----------|--------------------------------|-------------|
@@ -112,7 +112,7 @@ LightSource.create(spotlight, {
 | 20–160 m | Lit, no shadow | Lit, no shadow |
 | > 160 m | Off | Off |
 
-  Source: unity-explorer `origin/main` 2026-12-03, `Quality Settings.asset` `customSettings[0]` (spot LODs 20 m `Shadows: 1` / 160 m; point LODs 10 m / 160 m, both `Shadows: 1` then `0`, but `MaxPointLightShadows: 0` drops point shadows first). `ProjectSettings/QualitySettings.asset` defines that one level, so the asset's other entries (soft shadows within 10 m, culling at 20-30 m) are never selected. The creator docs' "soft under 10 m, hard 10-20 m" table describes those unused entries.
+  Source: unity-explorer `origin/main` 2026-12-03, `Quality Settings.asset` `customSettings[0]` (spot LODs 20 m `Shadows: 1` / 160 m; point LODs 10 m / 160 m, both `Shadows: 1` then `0`, but `MaxPointLightShadows: 0` drops point shadows first). `ProjectSettings/QualitySettings.asset` defines that one level, so the asset's other entries (soft shadows within 10 m, culling at 20-30 m) are never selected. The creator docs (*Lights*) give the same table.
 
 ### Shadow Mask Textures (Gobos)
 
@@ -141,10 +141,9 @@ lightData.active = !lightData.active
 - A scene may **create** many lights (the engine test scene spawns ~9 across 2 parcels); the renderer decides how many render.
 - Desktop has two separate limits (unity-explorer source, checked 2026-12-03):
   - **Per scene:** the Explorer keeps at most `min(parcels, 4)` `LightSource` lights on (`LightsPerParcel: 1`, `HardMaxLightCount: 4`, `LightSourceCullingSystem`). Lights beyond 160 m are dropped first; the rest are ranked by distance to the reference point below and the overflow switches off.
-  - **Settings preset:** **Low turns scene lights off entirely.** Medium and High set the renderer's additional-light limit to 6 / 10 (`maxSceneLights` in `QualityPreset*.asset`, applied as URP `maxAdditionalLightsCount`); the Settings slider can lower it. The creator docs present 6 / 10 as the per-scene cap, but the per-scene ranking uses the 4 above. [UNVERIFIED in-world: a 6-parcel scene with 6 lights on High was not tested]
+  - **Settings preset:** **Low turns scene lights off entirely.** Medium and High set the renderer's additional-light limit to 6 / 10 (`maxSceneLights` in `QualityPreset*.asset`, applied as URP `maxAdditionalLightsCount`); the Settings slider can lower it. Neither raises the per-scene cap of 4 (creator docs *Lights* agree).
 - **Reference point for "nearest": the camera**, not the avatar. This one reference drives the ranking, the 3-shadow choice, the shadow distances and the 160 m cutoff (`LightSourceCullingSystem`, `DistanceToCameraSq`).
 - **Troubleshoot "my light doesn't show" by checking the player's active preset first** — on Low a correctly authored `LightSource` renders nothing, and no amount of intensity, range, material or attachment-offset tuning changes that. State the supported minimum (Medium) rather than demanding High. A visible emissive flame is not proof the candle lights the room: keep the glowing mesh and the light cast onto surroundings as separate checks.
-- The renderer auto-culls lights based on quality settings and proximity.
 - Intensity is in **candela** (lumens/m² at 1m, i.e. lumens/4π). Default `16000`.
 - `range` default is `-1` → auto-computed as `intensity^0.25` (fourth root, in meters). Set an explicit `range` to override — this also limits a light's influence and saves performance.
 - Spread lights out so few are near the camera at once, which in normal play means near the player (only the nearest ones render).
