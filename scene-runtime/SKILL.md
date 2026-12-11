@@ -35,6 +35,8 @@ const res = await fetch("https://api.example.com/data");
 
 The scene's `fetch` is the runtime's own, not the browser's (`@dcl/js-runtime` typings; the Unity explorer's `FetchApi.js`): the request `body` is a string, and the `Response` has only `json()` and `text()`, readable once, with no `arrayBuffer()`, `blob()` or stream. A scene cannot read binary data (image bytes, texture pixels): compute image-derived values on a server or at build time and fetch them as JSON.
 
+**On the desktop client a `fetch` body must be JSON text.** The client's `fetch` runs `JSON.parse` on `init.body` and re-serializes the result (`Init.js`, `FetchApi.js`): a JSON body arrives re-formatted (integers past 2^53 lose precision), any other text (form-encoded, plain) rejects with a `SyntaxError` before a request is made, and the parsed object replaces `body` on the `init` you passed, so reusing one `init` object for a retry fails the same way. Build a fresh `init` per call, and send a non-JSON body with `signedFetch`, which passes the string as given. The mobile client and the Bevy runtimes send the string unchanged.
+
 **signedFetch** proves the player's identity to your backend. Use `getHeaders()` to obtain only the signed headers (useful when a library manages its own fetch):
 
 ```typescript
@@ -64,7 +66,7 @@ Verifying the signature proves *who* signed, not *for which scene*. Any scene or
 - **The two clients sign different metadata.** The mobile client (godot-explorer, as of 2026-11) sends no `hashPayload`, and always sends `isGuest: false` and `tld: "org"` (`network` is `"mainnet"` on both clients). So verify `hashPayload` when present rather than requiring it (requiring it refuses every phone player), and don't rely on `isGuest` to tell guests apart on phones.
 - **Roll it out log-only first.** Log what the check *would* refuse across at least one real publish, on desktop and mobile, before enforcing it, with each request's client and which metadata fields it carried.
 
-Once signed in, keep the session's limits per wallet rather than per connection (one wallet can open many sockets), make any ticket you hand out single-use, and send it in the first socket message rather than the URL. Check what your **host** logs, not only your own log lines: request logs can keep each player's IP, approximate location and the full URL. Fail closed: if a secret or setting the backend needs is missing, refuse everyone instead of treating everyone as verified, and keep test-only sign-ins behind `isPreview` in the scene *and* a check on the server.
+Once signed in, keep the session's limits per wallet rather than per connection (one wallet can open many sockets), make any ticket you hand out single-use, and send it in the first socket message rather than the URL. Check what your **host** logs, not only your own log lines: request logs can keep each player's IP, approximate location and the full URL. Fail closed: if a secret or setting the backend needs is missing, refuse everyone instead of treating everyone as verified, and keep test-only sign-ins behind `isPreview` in the scene *and* a check on the server. A switch that fakes server replies for offline testing follows `isPreview` too, never a constant someone must remember to flip before deploying.
 
 > **Permission**: a scene needs none — scenes and portable experiences run with every permission granted. Only a **smart wearable** must declare `"USE_FETCH"` for `fetch` (and `"USE_WEBSOCKET"` for sockets) in `requiredPermissions`, or the call fails with `Fetch API: permission denied`; `signedFetch` is gated by no permission (**smart-wearables** → Permissions). `fetch` and `signedFetch` need no prior player interaction.
 
@@ -76,6 +78,12 @@ ws.onopen = () => ws.send("hello");
 ws.onmessage = (event) => console.log(event.data);
 ws.onclose = () => console.log("disconnected");
 ```
+
+Use the four `on*` properties: the desktop socket has no `addEventListener`, ignores `protocols`, and its close event carries no `code` or `reason`. Binary frames (`Uint8Array` / `ArrayBuffer`) work despite the `send(data: string)` typing. Details and a client library on top: **multiplayer-sync** → `references/third-party-realtime-client.md`.
+
+## Runtime globals
+
+Not a browser and not Node. On the desktop and mobile clients and on the Multiplayer Server there is no `URL`, `URLSearchParams`, `XMLHttpRequest`, `btoa` or `atob` (the Bevy web client runs scenes in a browser worker where some of these resolve, so a test there proves nothing). `Headers` is a global only on mobile, and `TextEncoder` / `TextDecoder` are missing on desktop until `polyfillTextEncoder()` from `@dcl/sdk/text-codec` (SDK 7.34.0+) installs them. The `@dcl/js-runtime` typings declare only `fetch`, `WebSocket`, `console` and the timers. Base64 therefore needs a small encoder of your own over `TextEncoder` bytes. Supplying globals for a third-party library: **multiplayer-sync** → `references/third-party-realtime-client.md`.
 
 ## Scene & Realm Information
 
@@ -186,6 +194,8 @@ engine.addSystem(function waitForSceneRevealed() {
 `engine.addSystem(fn, priority?, name?)` runs `fn(dt)` every frame. The `priority` parameter controls **when** in the frame it runs relative to other systems.
 
 **Tick rate = render frame rate, for the scene the player stands in.** At 60 FPS its systems run 60 times a second (`dt` ≈ 1/60), with no 30-tick cap. Every other loaded scene, and every portable experience, ticks at the slower rate of its distance partition. So scale every gradual change by `dt`, and measure frame rate with `EngineInfo.frameNumber` over `totalRuntime`, never by counting your own ticks, which reads low in a portable experience and in any scene the player is not standing in (**optimize-scene** → *Low-FPS settings prompt*).
+
+A tick can also take longer than a frame: after an overlong tick the desktop client starts the next one right away, so one tick can span several render frames. A value the renderer rewrites every frame, such as `PrimaryPointerInfo.screenDelta`, then holds only the last frame's movement and the earlier frames' movement is lost. Scale such a per-frame delta by the change in `EngineInfo.frameNumber` since the previous tick (**advanced-input** → *Field details*).
 
 **HIGHER priority number = runs EARLIER in the frame** (systems sort descending), the opposite of Unity/Godot. "Make this run first" means a **large** number; a system with priority `1` runs almost last.
 
@@ -399,6 +409,8 @@ export async function startRain() {
 }
 export function stopRain() { session++; }
 ```
+
+**A game made of stages** (cast, bite, reel, reveal) runs as one system that calls `steps[current].update(dt)`; pause the whole game by removing that one system. Apply the same counter to stages: increment a generation number on every stage change and every stop, have each timer or promise callback capture it at creation and do nothing if it has changed, so a timer from an earlier stage cannot act on the next one. A step that finishes itself mid-update returns right after, so the rest of its update does not run on a stage that has ended.
 
 The `dt` passed to systems (and so to `timers`) is capped at 0.1 s. A long frame (asset load, hitch) advances a `dt` sum by only 0.1 s, so the sum falls behind wall time. Anything that must stay in step with audio or real time computes elapsed time from `Date.now()`, anchored at its start event.
 

@@ -281,6 +281,8 @@ engine.addSystem(() => {
 
 **A gate on this state needs a timeout.** When something waits for it (a loading screen, a delayed start), treat `FINISHED`, `FINISHED_WITH_ERROR` and `NOT_FOUND` as terminal and also proceed after a fixed time. The mobile app has an open report of the state never reaching `FINISHED` although the model renders (godot-explorer issue 3123, app 1.15.1, open as of 2026-12-03); a gate without a timeout then never opens.
 
+**Waiting for every model** (an intro that starts once the world is in, a start gate): each tick, count the entities with `GltfContainer` and how many have a terminal state. Treat the scene as loaded only after every one has been terminal for about 1 s with no new model created meanwhile, so models the code adds a little later are waited for too. Keep any cover up for a minimum time (about 1.5 s) so it does not flash, let other subsystems hold the gate by name (`hold('playerData')` / `release('playerData')`) for waits that are not models, and give up after a hard cap (about 30 s), logging the paths and holds still pending. Remove the system once the gate opens.
+
 ## Preloading Assets (AssetLoad)
 
 `AssetLoad` starts loading a list of assets (GLB, audio, video) before they are used. It does not load them faster, it loads them earlier: an asset whose preload has finished by the time it is first referenced appears immediately, so start the preload a few seconds or more before the asset is needed. A preloaded `.png`/`.jpg` does not help `Material`, `ParticleSystem` or UI (`uiBackground`) textures, which are cached under a different key (**optimize-scene** → `references/asset-preloading.md`). `assetLoadLoadingStateSystem` reports per-asset load state via a callback.

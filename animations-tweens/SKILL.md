@@ -36,6 +36,8 @@ Set up with `Animator.create(entity, { states: [{ clip: 'idle', playing: true, l
 - **Name the clip in an `Animator` even when autoplay happens to pick the right one.** Blender's glTF export mode decides clip names (one clip per action, a single `Animation`, or `Scene`), so a re-export can rename the clip and silently stop an autoplayed model. After each re-export, check the clip names in the GLB against the `states[]` you play.
 - **A GLB with one clip per armature or per animated object** (two rigs animating together; several objects animated in Blender, which exports one clip each by default) needs every one of those states `playing: true`: autoplay picks only one, and `playSingleAnimation` stops all other states, so the other parts freeze. Or merge them into one clip at export (**add-3d-models** → *RULE: Always check for animations*, which also covers material animations that never play).
 
+- **Return a pooled model with every state `playing: false`.** The next grab writes `playing: true` for its clip; if the state was already `true` from the last use, that write changes nothing and is not sent, so the clip does not restart.
+
 Lazy-registering wrapper, for code that plays clips by name without setting `states[]` up front:
 
 ```ts
@@ -92,6 +94,13 @@ engine.addSystem(() => {
 })
 ```
 
+**Looping clips report nothing, so keep your own clock to switch at the seam.** For clips that must chain seamlessly (an idle that turns into a wave, a bird's glide into a flap), author them to share their first and last pose, read each clip's length from its last keyframe, and keep a scene clock per model:
+
+- Start the clock when `GltfContainerLoadingState` reaches `FINISHED`, since the renderer starts the clip only once the model is in, and with a timeout fallback (the mobile client may never report `FINISHED`: `{baseDir}/../sdk-scenes/references/mobile-parity.md`).
+- Advance it with the raw `dt`, never a capped one: the renderer keeps playing the clip through a script hitch.
+- Write the `Animator` only at a switch, and never change `speed` mid-clip, or the clock drifts from what plays.
+- Switch when the clock crosses the clip's end. If the crossing is noticed more than about two frames late, the clip is already into its next loop: wait for the following end instead.
+
 - **Poll with `Animator.get()` only.** `Animator.getClip()` and `getMutable()` return a mutable ref and mark the component dirty every frame.
 - The engine only flips the flag when the clip ends by itself. Looping clips never flip it, `speed: 0` states never finish, and a scene-side `stopAllAnimations()` is your own write (track it yourself if you need to tell them apart).
 - Treat the flag as a *notification*, not a guarantee: never hard-block gameplay on it. Where a missed signal would wedge the scene, keep a `timers.setTimeout` fallback sized from the clip length.
@@ -123,7 +132,7 @@ Animate entity properties smoothly over time. Create with `Tween.create(entity, 
 
 **Move from the CURRENT position / retarget mid-travel**: pass `Transform.get(entity).position` as `start` — the engine writes the tweened entity's interpolated Transform back to the scene every frame a tween is active, so that read is the live mid-flight position. `Tween.setMove(entity, Transform.get(entity).position, target, duration, easing)` therefore moves from wherever the entity currently is, and calling it again while a previous tween is still running smoothly redirects the entity mid-travel — no snap, no teleport (the `set*` helpers use `createOrReplace`, which re-triggers even with identical values) (verified in `79,-4-tween-following-cube`).
 
-**Cost at scale:** that write-back is a message to the scene every frame for every active tween. A few are free; in one scene about 200 looping tweens (fireflies) produced about 100 messages per tick and the tween system took about 10% of an idle tick (measured once, 2026-11). For many repeating ambient movers, prefer a looping clip baked into the model (**Animator**), or run the tweens only near the player.
+**Cost at scale:** that write-back is a message to the scene every frame for every active tween. A few are free; in one scene about 200 looping tweens (fireflies) produced about 100 messages per tick and the tween system took about 10% of an idle tick (measured once, 2026-11). For many repeating ambient movers, prefer a looping clip baked into the model (**Animator**), or run the tweens only near the player (**optimize-scene** → *Activity gates*). For a long scripted flight or route, simulate it once up front, sample it into keyframes and play each pair as one linear tween, chained from script time: `{baseDir}/references/animation-patterns.md` → *Precomputed path as chained tweens*.
 
 **Delete a one-shot `Tween` once it completes.** The SDK's tween system serializes the `Tween` of every entity that holds one, every tick, to detect changes (`@dcl/ecs` `systems/tween.ts`), finished or not, for as long as the component stays. On `tweenSystem.tweenCompleted(entity)`, call `Tween.deleteFrom(entity)` and write the end value into `Transform` yourself so the pose is exact.
 
@@ -154,6 +163,10 @@ Other mobile gaps: `{baseDir}/../sdk-scenes/references/mobile-parity.md`.
 `TweenSequence.create(entity, { sequence: [], loop: TweenLoop.TL_YOYO })` on an entity that already has a plain `Tween` makes **that base tween itself** loop/yoyo — no sequence steps needed. This is the idiomatic way to make a single `setMove`/`setRotate`/`setScale`/`setTextureMove` repeat forever (verified in `77,-5-tweens-moving-platforms`, `0,3-texture-movement`). Use `TL_YOYO` for back-and-forth (platform bobbing), `TL_RESTART` for a hard reset each cycle (scrolling texture, one-directional spin).
 
 For a multi-waypoint path, the base `Tween` is the first leg and `sequence[]` holds the remaining legs; each step's `start`/`end` must chain from the previous leg's end (verified in `77,-5-tweens-moving-platforms` platform4).
+
+### PATTERN: delay a tween without a timer
+
+Make the first leg a zero-motion tween (a `Move` whose `start` and `end` are both the start position, with `duration` = the delay) and the real tween the next leg of the `TweenSequence`. Staggered starts (letters of a title popping in one after another, lights coming on in a row) then need no timer per item: create all of them at once, each with its own hold. Or create the tween with `playing: false`, which holds its start value, and flip `playing` when its moment comes. On mobile each leg starts a tick or more late (*Who runs the sequence*), so keep holds longer than a few frames.
 
 ## Detecting Tween Completion
 

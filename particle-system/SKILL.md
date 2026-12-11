@@ -103,6 +103,9 @@ shape: ParticleSystem.Shape.Box({ size: Vector3.create(1, 1, 1) })
 
 To **rotate the emission direction** (e.g. point a cone downward for snow/rain), rotate the parent entity's `Transform.rotation`. Example: snow falling from a cone uses `rotation: Quaternion.fromEulerDegrees(180, 0, 0)` on the entity, or any orientation that flips the cone axis.
 
+- **No ring or path shape.** For a band along a shoreline or around an arena, lay a few long `Box` emitters end to end along it and derive each one's `rate` and `maxParticles` from its length, so density stays even. Each box counts against the emitter budget above.
+- **Flat rings on water or the floor** (ripples, shockwaves): `billboard: false`, `initialRotation: Quaternion.fromEulerDegrees(90, 0, 0)` so the sprite lies flat, a `Box` a millimetre tall, `PSS_WORLD`, `PSB_ADD`, `sizeOverTime` growing and `colorOverTime` ending at alpha 0.
+
 ## Bursts
 
 Discrete emission events at specific times. Set `rate: 0` to use bursts only, or combine with `rate > 0` for continuous + bursty.
@@ -116,6 +119,8 @@ bursts: {
 Burst fields: `time` (s from cycle start), `count` (particles per burst), `cycles` (default `1`, `0` = infinite), `interval` (s between cycles, default `0.01`), `probability` (0–1 chance per cycle, default `1`).
 
 Multiple bursts in one cycle = staggered ignition pattern (fireworks).
+
+A staggered one-shot (one particle every 0.1 s, five times) is one entry, `{ time: 0, count: 1, cycles: 5, interval: 0.1 }`, not five entries. No event reports that the last particle died: remove or recycle the emitter on a `timers.setTimeout` of `(cycles - 1) * interval + lifetime` plus a margin.
 
 ## Common patterns
 
@@ -177,6 +182,8 @@ ps.active = false
 
 Use `playbackState = PS_STOPPED` for a hard cut. Use `active = false` for a graceful trail-off.
 
+**Hide or stop an emitter with these fields, not `VisibilityComponent`.** The desktop client applies no visibility to particles (unity-explorer `Visibility/Systems` handle GLB, primitives and text only), so a hidden emitter keeps emitting; the mobile client does hide it. For an emitter reused at different spots (a splash, a footstep puff), create it once with `active: false` and park it out of sight, then move it to the spot and set `active`; rewrite `rate`, `lifetime` or size only when the effect's state changes (walking to standing), not per frame.
+
 ## Sprite-sheet animation
 
 Texture atlas with frames laid out in a grid (left-to-right, top-to-bottom). Total frames = `tilesX * tilesY`.
@@ -213,6 +220,8 @@ The full Texture form supports filterMode/wrapMode but particle systems generall
 
 **One white-to-grey sheet serves every colour.** `initialColor` / `colorOverTime` multiply the texture, so author the sprite white-to-grey and tint it in code: one file instead of one per colour. Multiplying only darkens, so the texture must reach white where the tint should show at full strength.
 
+**Colour components above 1 do not over-brighten.** The desktop client hands `initialColor` to Unity unclamped (unity-explorer `PBParticleSystemDefaults.cs`), but Unity stores particle colour as 8-bit per channel; the mobile client bakes continuous emission's colour into an 8-bit gradient texture (godot-explorer `particle_system.rs`). So `Color4.create(3, 3, 1.5, 1)` draws as white and cannot drive bloom. For a hot glow, use `PSB_ADD` with overlapping particles and a bright sprite.
+
 ## Gotchas
 
 - **Texture path** — textures go in `assets/Images/` (folder conventions: **add-3d-models** → Asset folder conventions). Legacy scenes may have them under `assets/scene/Images/` or `assets/scene/textures/`; that still works, so reference those paths as-is.
@@ -235,6 +244,7 @@ The full Texture form supports filterMode/wrapMode but particle systems generall
 - Disable systems out of view via `playbackState = PS_STOPPED` or `active = false`.
 - Prefer `PSB_ALPHA` for opaque/translucent effects. `PSB_ADD` is best for glow/fire (it stacks visually) but multi-layer additive overdraw is the most expensive case.
 - Sprite sheets are cheap; multiple textures per system is not supported (one texture per system).
+- **Cap each per-player effect type.** In a multiplayer scene where every player can trigger an effect (a power-up aura, a celebration burst), keep a list of live instances per type with a cap (about 8). When it is full, stop the oldest instance that belongs to another player, and never evict the local player's own: their effect is the feedback for their action. Expiry, manual stop and eviction all go through one stop function per instance.
 - **Create emitters once and leave them alone.** Each change to a `ParticleSystem` is a CRDT update the renderer reapplies (**optimize-scene** → *Write Components Only When the Value Changes*). [UNVERIFIED, one scene, desktop, 2026: re-firing bursts through `playbackState` thousands of times an hour, and re-setting four emitters' fields every frame, preceded repeated client crashes (`EXC_BAD_ACCESS`) that stopped once those emitters were removed; root cause not established.] For a short burst that repeats every few seconds, that team used a fixed pool of billboarded planes with their material set once, changing only `Transform` and `VisibilityComponent` at runtime, and kept `ParticleSystem` for continuous effects.
 
 ## Resources

@@ -69,6 +69,10 @@ GltfNodeModifiers.create(entity, {
 })
 ```
 
+**Mesh carriers.** For shapes primitives cannot give (a ring, a dome, a beam) that the scene tints in code, export the mesh with no material at all and give it its look only through this override: one GLB file serves every colour, with no texture per tint. Set both `GltfContainer` collision masks to `ColliderLayer.CL_NONE` for a purely visual shape, and `castShadows: false` in the override for a glow.
+
+**Texture tweens on an override:** a `TextureMove` tween on the GLB's entity reaches a whole-model override (`path: ''`), whose material sits on that entity; it cannot reach per-path overrides, which the desktop client keeps on internal entities (unity-explorer `SetupGltfNodeModifierSystem.cs`, `GltfNodeModifierSystemBase.cs`). Tiling baked into a mesh's UVs cannot be tweened at all: scale the entity slightly up and back instead to make the pattern drift.
+
 ## Texture Tweens
 
 You can use tweens to make a texture slide sideways or shrink or zoom in, this can be used to achieve very cool effects. Requires a `Material` with a texture whose `wrapMode` is `TWM_REPEAT`, and a `TweenSequence` component (even with an empty `sequence`) for the tween to loop.

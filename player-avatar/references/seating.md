@@ -16,4 +16,4 @@ Companion to **player-avatar**. The parts (`movePlayerTo` with `avatarTarget`, e
 
 - Release on every exit path, not just step 7: the player teleporting away, leaving the area, or the feature being torn down must also restore the collider and release the lock reason.
 - The mobile app keeps an emote playing across `movePlayerTo` (**sdk-scenes** → `references/mobile-parity.md`), so do not rely on a move to end the sit there.
-- To turn the avatar without moving it (a swivel chair), pass the current position as `newRelativePosition` and the new facing point as `avatarTarget`.
+- To turn the avatar without moving it (a swivel chair), pass the current position as `newRelativePosition` and the new facing point as `avatarTarget`. On mobile that call turns the camera to the point too (`SKILL.md` → *Teleporting the Player*).

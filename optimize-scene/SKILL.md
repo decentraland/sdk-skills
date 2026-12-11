@@ -85,6 +85,8 @@ function getBullet(): Entity {
 }
 ```
 
+**Pools of items that show different models are keyed by model.** Give each model file its own entities (`Map<string, Entity[]>` keyed by `src`), each keeping its `GltfContainer` for life, and hide (`VisibilityComponent`) and reparent them on reuse. Changing `src` on a pooled entity makes both clients drop the old model and load the new one on the same entity (unity-explorer `ResetGltfContainerSystem.cs`, godot-explorer `gltf_container_load.rs`), so nothing shows there until it loads: the hitch you pooled to avoid. Grow each model's list lazily, and cap transient visuals per model (about 3): past the cap, skip the visual rather than swapping a model on a busy entity. Reset per-use state on release (**animations-tweens** → *Return a pooled model with every state `playing: false`*).
+
 ### Remove Unused Entities
 
 ```typescript
@@ -314,7 +316,12 @@ function puffSystem(dt: number) {
 }
 ```
 
-For delays use `timers.setTimeout`, never a system per timeout (**scene-runtime**). A system registered per feature and gated by `if (!enabled) return` still runs every frame: remove it in the feature's teardown, as you remove its entities.
+For delays use `timers.setTimeout`, never a system per timeout (**scene-runtime**).
+
+### Activity gates
+
+Run an area's systems, tweens, particles and sounds only while the player is near it. One throttled check per area (every 0.5 s, horizontal distance) switches it on inside an `activeRadius` and off only beyond a larger `inactiveRadius`, so standing on the edge does not flicker it. An optional `isBusy()` holds it on while the player is mid-action there (carrying an item, playing a round). On switch-off, put half-done state away (return a carried item, reset the round) so nothing follows the player around the scene. The gate's own check is then the only thing the area runs while empty. Two `TriggerArea`s give the same hysteresis without polling: enter on the inner one, exit on the outer one (*Loading Areas for Large Scenes*).
+ A system registered per feature and gated by `if (!enabled) return` still runs every frame: remove it in the feature's teardown, as you remove its entities.
 
 ## Asset Preloading (AssetLoad Component)
 
