@@ -62,6 +62,11 @@
       "state": "unreleased",
       "gates": "NOT a flag. Admin Toolkit VideoControl on @dcl/sdk/cast (dcl-one #2003, asset-packs 3.0.0) and admin screen content kept on the comms gatekeeper /scene-screens (dcl-one #4091, asset-packs 3.1.0; production gatekeeper route unverified). Both are in creator-hub@1.2.0, but @dcl/sdk@7.35.2 sdk-commands still bundles @dcl/asset-packs 2.31.0, so scenes do not get them. Release them when an @dcl/sdk release pins @dcl/asset-packs >=3.0.0 in sdk-commands (also add their items to the next Release Notes entry), then drop this entry.",
       "lastChecked": "2026-12-10"
+    },
+    "creatorhub-use-dcl-dev-setting": {
+      "state": "internal",
+      "gates": "NOT a flag. The Creator Hub 'Use dcl.dev' app setting (creator-hub@1.1.0, dcl-one #3769) is an internal testing switch. The user decided on 2026-12-11 that it stays out of the skills and the docs; don't re-triage it on later syncs.",
+      "lastChecked": "2026-12-11"
     }
   }
 }
