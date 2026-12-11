@@ -234,6 +234,8 @@ import { InputAction } from '@dcl/sdk/ecs'
 
 While the element is held down, `InputAction.IA_JUMP` fires as if the player were pressing the spacebar. Multiple actions can be bound to one element. The underlying ECS component is `PBUiInputBinding { actions: InputAction[] }`.
 
+Only the mobile client acts on it. The desktop clients have no handler for the component, so a button that relies on it alone does nothing for a desktop player: keep the key path, or add `onMouseDown`. Rebinding while pressed and the other rules: **advanced-input** → *On-screen touch controls*.
+
 Combine with `TouchScreenControls` (**advanced-input**) for full mobile control customization: hide the native on-screen buttons, then bind the same actions to your own UI. In a scene that uses the UI Designer's MobileHUD panel, the `TouchScreenControls` config belongs to the panel (`SKILL.md` → **MobileHUD**).
 
 ## Backgrounds
@@ -281,6 +283,10 @@ Texture `src` paths are relative to the scene root (`'images/panel.png'`), not `
 ```
 
 Mobile apps below 1.16.0 ignore `color` tint and alpha on `uvs` crops: `{baseDir}/../sdk-scenes/references/mobile-parity.md`.
+
+**`uvs` apply only in `stretch` mode.** `nine-slices` and `center` draw the whole texture and ignore `uvs` on desktop (`DCLImage`) and mobile (`dcl_ui_background.rs`), so an atlas sprite cannot be nine-sliced. A panel that must stretch and lives in an atlas is three `stretch` elements in a row, each with its own `uvs`: the two end caps at their native width × the UI's scale, the middle with `flexGrow: 1` taking the rest. For a panel that stretches both ways, ship it as its own nine-slice PNG instead.
+
+**An empty slot keeps its place.** A slot in a row or grid with nothing to show keeps its box and drops only its background: `uiBackground={hasIcon ? iconBackground : undefined}` in coded UI; in editable UI, put the image on a child of the fixed-size slot and gate the child with an `active` display layer. `display: 'none'` on the slot itself collapses it and shifts every later sibling (and a `space-between` row re-spaces). Never pass `texture: { src: '' }` for "no image": leave the texture out.
 
 **Atlas sprites: crop to the artwork first.** `stretch` maps the whole image (or the whole `uvs` rect) onto the box, transparent margins included, so art exported centred in a large square file arrives squashed and anything placed against it lands off. When packing UI sprites into an atlas, crop each to its alpha bounds (treat alpha ≤ 2 as empty: a soft glow trails off into rows of alpha 1 that inflate the box), keep a 2 px transparent gutter so filtering does not bleed between sprites, and generate a table of named regions (uvs plus pixel width and height). Size each element from that table and look sprites up by name, so a repack cannot silently shift one.
 
@@ -338,6 +344,7 @@ ReactEcsRenderer.addUiRenderer(owner, MyWidget, { screenInset: 'interactable' })
 - Inset values are reported in canvas pixels and are compensated for the UI scale factor internally, so they stay correct at any virtual screen size.
 - **An inset does not clip.** `ScreenInsetArea` / `InteractableArea` are absolutely-positioned containers at the inset margins and set **no `overflow`** (Yoga defaults to visible), so a child positioned beyond the inset renders *into* the reserved zone rather than being cut off. The inset is a layout origin, not a mask — an absolutely-positioned element with a negative offset, or one larger than the area, will still collide with the notch or the game HUD. Do not rely on the inset to hide overflow, and do not add `overflow: 'hidden'` to hide it either: the overflow is the signal that a node is mis-placed. The Creator Hub UI Editor's mobile preview deliberately shows this overflow for the same reason.
 - **Never stack a wrapper on the matching renderer inset.** A `<ScreenInsetArea>` inside a renderer already using `'device'` applies the margin twice, pushing the UI inwards by double the amount. Rely on `screenInset`, or pass `screenInset: 'none'` and place the wrapper yourself.
+- **Pick the inset by where the element sits.** A corner HUD can use `'interactable'` and sit hard against its corner. Anything centred horizontally uses `'device'`: the interactable area leaves out the left column, so its centre lies right of the screen's. A window or modal uses `'none'` on the renderer with a `<ScreenInsetArea>` inside it around the content, so the dimmed backdrop covers the whole screen while buttons stay in the safe area.
 
 ## Renderer zIndex (Stacking Between Renderers)
 

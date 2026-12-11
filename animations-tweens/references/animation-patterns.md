@@ -320,6 +320,52 @@ TweenSequence.create(plane, { sequence: [], loop: TweenLoop.TL_RESTART })
 
 ---
 
+## Precomputed path as chained tweens
+
+A long route (a plane's flight, a ship's circuit, a creature's dash pattern) simulated once at startup and played as renderer tweens: no per-frame `Transform` writes, and the scene does work only at keyframe boundaries.
+
+- Simulate the whole route once and sample it at a fixed interval into keyframes (position, rotation, scale).
+- One `Tween.Mode.MoveRotateScale` tween per segment carries position, rotation and scale together. Mobile apps below 1.15.0 do not animate that mode: to support them, split the channels over nested entities instead, a mover (Move), a child sizer (Scale) and a grandchild body with the model (Rotate).
+- A system reads the time elapsed since the route started from `Date.now()` (summed `dt` is capped at 0.1 s per tick and falls behind after a hitch) and, when it crosses into a new segment, writes the next pair of keyframes as one linear tween. If the boundary is noticed late, start the new tween partway in with `currentTime`, so the object never lags behind its timeline.
+- Compute any position you need (for a hit test, a splash) from the same timeline, not from `Transform`, which trails the renderer.
+
+```typescript
+import { engine, Entity, Tween, EasingFunction } from '@dcl/sdk/ecs'
+import { Quaternion, Vector3 } from '@dcl/sdk/math'
+
+type Key = { position: Vector3; rotation: Quaternion; scale: Vector3 }
+
+const KEY_SECONDS = 0.5
+let keys: Key[] = [] // sampled once from your simulation
+let startMs = 0
+let currentKey = -1
+
+function playRoute(mover: Entity) {
+  if (keys.length < 2) return // a route needs two keyframes
+  startMs = Date.now()
+  currentKey = -1
+  engine.addSystem(() => {
+    const t = (Date.now() - startMs) / 1000 // wall time: summed dt lags after a hitch
+    const key = Math.min(Math.floor(t / KEY_SECONDS), keys.length - 2)
+    if (key === currentKey) return
+    currentKey = key
+    const progress = Math.min(Math.max(t / KEY_SECONDS - key, 0), 1) // noticed late: start that far in
+    Tween.createOrReplace(mover, {
+      mode: Tween.Mode.MoveRotateScale({
+        position: { start: keys[key].position, end: keys[key + 1].position },
+        rotation: { start: keys[key].rotation, end: keys[key + 1].rotation },
+        scale: { start: keys[key].scale, end: keys[key + 1].scale }
+      }),
+      duration: KEY_SECONDS * 1000,
+      easingFunction: EasingFunction.EF_LINEAR,
+      currentTime: progress
+    })
+  }, undefined, 'route')
+}
+```
+
+Remove the system (`engine.removeSystem('route')`) and `Tween.deleteFrom` the entities when the route ends. On mobile a looping tween replays its own `currentTime` (SKILL.md → *Who runs the sequence*); these one-shot segments are each written fresh, so that does not apply.
+
 ## Same motion for every player (derive it from something already shared)
 
 Motion that every player should see in step (a rotating platform, a floating prop, a cycling door, a light show) needs no `syncEntity` or messages when its phase can be computed from a value every client already agrees on. Each client derives the motion from that value, so late joiners land on the right phase for free. Possible references:

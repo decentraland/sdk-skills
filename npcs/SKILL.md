@@ -84,7 +84,7 @@ For full dialogue scripting, movement paths, state machines, and all config opti
 
 ### GLB NPCs, with or without the toolkit
 
-- **Every clip that can hold for an unknown time loops** (idle, talking, waiting for the player's click). A one-shot that ends leaves the NPC frozen or in its bind pose, depending on the client. Switch clips only on state changes: `playSingleAnimation` restarts a clip that is already playing. On mobile keep at most two clips playing at once (**animations-tweens** → *Blending, and the mobile client*).
+- **Every clip that can hold for an unknown time loops** (idle, talking, waiting for the player's click). A one-shot that ends leaves the NPC frozen or in its bind pose, depending on the client. Switch clips only on state changes: `playSingleAnimation` restarts a clip that is already playing. To switch without a pop, author the clips to share their first and last pose and switch at the end of a loop, which needs a scene-side clock (**animations-tweens** → *Looping clips report nothing*). On mobile keep at most two clips playing at once (**animations-tweens** → *Blending, and the mobile client*).
 - **Give the NPC its own click target:** a child entity with `MeshCollider.setBox(child, ColliderLayer.CL_POINTER)` sized to the body. A slim model gives the pointer little to hit, and a pointer-only collider on an NPC that moves never shoves the player.
 - **Conversation cameras** (framing from the NPC's facing, hiding the player's own avatar, releasing everything when the talk ends): **camera-control** → `references/camera-patterns.md` → *Dialog shots*.
 

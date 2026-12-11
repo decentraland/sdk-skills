@@ -1,6 +1,6 @@
 ---
 name: multiplayer-sync
-description: "Serverless (peer-to-peer) multiplayer in Decentraland with CRDT syncEntity and MessageBus. Use when the user wants synced entities, shared world state, broadcast events, player-to-player communication without a server, to decide whether a game or activity is shared or runs per visitor, or to test a scene with two local players. For server-authoritative state, anti-cheat or persistence see authoritative-server."
+description: "Serverless (peer-to-peer) multiplayer in Decentraland with CRDT syncEntity and MessageBus. Use when the user wants synced entities, shared world state, broadcast events, player-to-player communication without a server, to decide whether a game or activity is shared or runs per visitor, to connect a third-party realtime server or client library (Colyseus and similar), or to test a scene with two local players. For server-authoritative state, anti-cheat or persistence see authoritative-server."
 ---
 
 # Multiplayer Synchronization in Decentraland
@@ -128,7 +128,7 @@ function addScore(points: number) {
 }
 ```
 
-> **Use `Schemas.Int64` for timestamps and other large numbers.** `Schemas.Number` and `Schemas.Float` are 32-bit floats: a `Date.now()` value comes back rounded to the nearest 131,072 ms (up to ±65 s off), so a timeline synced from it drifts by up to a minute. `Schemas.Int` is a 32-bit integer and overflows. `Schemas.Int64` holds such values exactly (as `lastUpdated` above does); it serializes through `BigInt`, so round first: a fractional value throws.
+> **Use `Schemas.Int64` for timestamps and other large numbers.** `Schemas.Number` and `Schemas.Float` are 32-bit floats: a `Date.now()` value comes back rounded to the nearest 131,072 ms (up to ±65 s off), so a timeline synced from it drifts by up to a minute. `Schemas.Int` is a 32-bit integer and overflows. `Schemas.Int64` holds such values exactly (as `lastUpdated` above does); it serializes through `BigInt`, so round first: a fractional value throws. A field clients compare to detect a new version (`if (state.updatedAt === shown) return`) is the case that fails silently: as a `Schemas.Number` holding `Date.now()`, two updates up to about two minutes apart can round to the same value, and the second is never shown. Use a counter the writer increments (`version: Schemas.Int`) for change detection.
 
 **Custom schemas must be deterministic:** the same component name must map to the same schema across all clients.
 
@@ -312,6 +312,8 @@ See the **scene-runtime** skill for full `fetch` and `signedFetch` patterns.
 ## WebSocket Connections
 
 WebSocket connect, reconnect with backoff, heartbeat and message format: `{baseDir}/references/networking-patterns.md`. Raw `WebSocket` API in the scene runtime: **scene-runtime**.
+
+A browser-oriented realtime client library (a Colyseus or similar SDK) runs in the scene only after you supply the browser globals it expects and do its matchmaking with `signedFetch`. Wiring, identity, remote visuals driven by state changes, and reconnection: `{baseDir}/references/third-party-realtime-client.md`. Read it before adding such a library.
 
 ---
 

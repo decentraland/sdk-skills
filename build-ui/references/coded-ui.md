@@ -126,6 +126,8 @@ Some engine test scenes that lay everything out with flow / `margin` (no absolut
 
 A scene that only ever calls `addUiRenderer` still gets the platform default virtual screen and the default `'device'` inset — the defaults are not tied to the main renderer. The virtual size passed here is ignored if `setUiRenderer` already passed one; `screenInset` and `zIndex` are honored per renderer.
 
+Register renderers at startup without waiting for the platform: react-ecs resolves the virtual size from the options and `isMobile()` on every tick (`resolveVirtualSize` in `system.ts`), so a renderer registered before the explorer answers moves to `1600x720` by itself on a phone. Wait for `getPlatform()` only for values your own code computes from it (a per-window scale, a layout table).
+
 By convention the root returned to `addUiRenderer` follows the same shape as `setUiRenderer`: a full-canvas wrapper containing any absolute-positioned children.
 
 ```tsx
@@ -235,7 +237,9 @@ export function toggleMenu() { showMenu = !showMenu }
 
 `display: 'none'` hides an element without removing it. UI renders as a 2D overlay on top of the 3D scene.
 
-The render function runs every frame, as a system at priority 100000 with no `dt`, so keep it to reading values. Game state, timers and countdowns advance in your own systems, never in the render callback; and nothing in it may change on every call (`Math.random()`, `Date.now()` text), or every UI element it touches is re-sent every frame. Resolve atlas UVs, `UiTexture` objects and lookup tables once (at init or on first open) into module variables, and rebuild strings and colours only when their input changes. Replace an object you change, never mutate it in place: react-ecs diffs props by reference, then by `JSON.stringify`, so a `Color4` or `uvs` array changed in place is never seen (`SKILL.md` → **The driver pattern**).
+The render function runs every frame, as a system at priority 100000 with no `dt`, so keep it to reading values. Game state, timers and countdowns advance in your own systems, never in the render callback; and nothing in it may change on every call (`Math.random()`, `Date.now()` text), or every UI element it touches is re-sent every frame. Resolve atlas UVs, `UiTexture` objects and lookup tables once (at init or on first open) into module variables, and rebuild strings and colours only when their input changes. Replace an object you change, never mutate it in place: react-ecs diffs props by reference, then by `JSON.stringify`, so a `Color4` or `uvs` array changed in place is never seen (`SKILL.md` → **The driver pattern**). The same goes for a cache of `UiTexture` objects keyed by `src` alone: a caller that sets `filterMode` on the shared object changes it for every user of that image, unseen by the renderer. Key the cache by every texture field, or hand out copies.
+
+**`display: 'none'` skips the draw, not the render function.** A hidden element's props are still evaluated every frame, so every getter a pooled slot calls must answer before its feature is initialised and for an index past the current data: return a shared empty object (`EMPTY_ROW`), never `undefined.field`, and allocate nothing.
 
 ## Patterns
 
@@ -256,6 +260,18 @@ const HealthBar = () => (
   </UiEntity>
 )
 ```
+
+**Textured fill (stars, a painted gauge):** shrink the element and sample the same share of the texture, so the art is revealed rather than squashed. No clipping parent is needed.
+
+```tsx
+// f in 0..1; for a vertical fill, shrink height and crop V instead
+<UiEntity
+  uiTransform={{ width: 64 * f, height: 64, display: f > 0 ? 'flex' : 'none' }}
+  uiBackground={{ textureMode: 'stretch', texture: { src: 'assets/Images/star.png' }, uvs: [0, 0, 0, 1, f, 1, f, 0] }}
+/>
+```
+
+Rebuild the `uvs` array only when `f` changes (`uvs` apply only in `stretch` mode: `ui-components.md` → Backgrounds).
 
 ### Modal dialog / OK prompt
 
@@ -383,6 +399,17 @@ const Announcement = () => {
 
 Mount `OkPrompt` and `Announcement` as children of the root UI component so they overlay the rest of the HUD. Both full-screen wrappers carry **no** pointer handler and no `pointerFilter`.
 
+### Notification stack
+
+Several toasts at once, queued per screen position. Rules (no `.map()` over a growing list):
+
+- **A fixed pool per position, one slot more than the visible limit**, so the evicted toast can animate out while the new one animates in. Write the slots out by hand or `.map()` over the fixed pool.
+- **Callers hold a notification id, never a slot index.** A slot is reused as soon as it frees, so a stale index would hide whichever toast took it.
+- **Lower limits on mobile** (e.g. 5 per position on desktop, 2 on a phone), read on each request, since `isMobile()` settles after startup.
+- **Resolve everything the view reads when a slot is bound** (text, colours, a new background object per binding so the renderer sees the change); render only reads.
+- **Only clickable toasts block the pointer** (`pointerFilter: 'block'` and a handler); the rest stay click-through.
+- **Toasts other players can trigger** (a broadcast) are clamped on receipt: duration, text length, font size, scale, icons limited to the scene's own `assets/` paths (**multiplayer-sync** → `references/networking-patterns.md` → *MessageBus Typed Payloads*).
+
 ### Scrollable container
 
 Set `overflow: 'scroll'` on a parent with fixed dimensions; content that exceeds it scrolls via drag or mouse wheel. Values: `'hidden'` (clip), `'visible'` (overflow extends beyond parent), `'scroll'`.
@@ -475,6 +502,12 @@ export function press() {
 - Start from the entity's current value (`Transform.get(pulse).scale`), so an interrupted animation continues from where it is.
 - Remove the `Tween` (or the entity) when the motion ends: a finished `Tween` left on the entity still costs a serialization every tick (**animations-tweens** → *Delete a one-shot `Tween` once it completes*).
 - In editable UI the multiplication freezes the node: move the easing to a driver (`adapting-coded-ui.md` §2).
+- **One entity per value that can animate at the same time.** An entity holds one `Tween`, so a slide that can start while a progress bar runs needs two entities. Carry each 0..1 value on its own axis (`position.x` for a slide, `scale.x` for a progress bar); an overshooting easing (`EF_EASEOUTBACK`) then reads as a slide past the rest position.
+- **A timed bar is a linear tween** over the same duration as the auto-hide timer it shows.
+- **Chain stages with `TweenSequence`**, not with `timers.setTimeout` between `Tween`s: an interrupted sequence of timers still fires its later stages.
+- **Snap to rest** (resetting a pooled slot) with `Tween.deleteFrom(entity)` plus a direct `Transform` write.
+- **Content sized by a spawn tween that starts at 0 stays invisible on any path that skips the tween** (reopening an already-open panel, a reused slot): set the rest value whenever the animation is not run.
+- **Several staggered elements from one clock:** a system advances one phase time; each element computes its own offset and alpha from `phaseTime - index * stagger` in render. Move an in-flow element with `positionType: 'relative'` and `position: { top: offset }`: the offset does not reflow its siblings.
 
 ### Texture UV helpers (sprite sheets, rotation)
 
@@ -518,6 +551,10 @@ function rotateUVs(angle: number): number[] {
 
 let spinnerAngle = 0
 engine.addSystem((dt: number) => { spinnerAngle = (spinnerAngle + dt * 5) % (Math.PI * 2) })
+
+// rotateUVs allocates a new array each frame. For a steady spin, precompute a full turn once
+// (e.g. 64 steps: const SPIN = Array.from({ length: 64 }, (_, i) => rotateUVs(i * Math.PI / 32)))
+// and render SPIN[step]; the fixed arrays also satisfy the "replace, don't mutate" diff rule.
 
 // Square element, square texture with transparent corners (e.g. a ring on a 128x128 transparent PNG)
 <UiEntity
@@ -577,6 +614,8 @@ engine.addSystem(() => {
 ```
 
 Only with the virtual screen disabled (`{ virtualWidth: 0, virtualHeight: 0 }`, or no size below 7.26.0) are canvas pixels layout units as they stand.
+
+**A cursor position goes through the same factor.** `PrimaryPointerInfo.screenCoordinates` is in canvas pixels: in a `screenInset: 'none'` renderer the virtual position is `x / scale`, `y / scale` with the one `scale` above, read every frame (the window can be resized). Mapping each axis on its own (`x / c.width * 1920`, `y / c.height * 1080`) drifts from the cursor on any window that is not 16:9, and the constants are wrong on mobile's `1600x720`. In an inset renderer, also subtract that area's margins first.
 
 ### Dropdown driven externally
 

@@ -418,6 +418,53 @@ When the server grants rewards itself (on a completion, on rejoin retries), keep
 - **Turn on the provider's per-player limit too** (a dispenser's "limit assignments"), so a request that went through but timed out cannot grant twice on retry.
 - Decide guest status from server data (`PlayerIdentityData`); a player the server has not seen yet counts as a guest and keeps the reward `earned` until a later check.
 
+## One request at a time per wallet
+
+Two messages from one player that arrive together both run their handler, and each handler that `await`s Storage reads the same stored value: both grant, or the second write erases the first. Chain each wallet's requests and keep its loaded record in memory, so every request builds on the previous one and none is dropped (an in-flight set refuses the second instead):
+
+```typescript
+const records = new Map<string, PlayerRecord>()     // loaded once per wallet, then reused
+const queues = new Map<string, Promise<void>>()
+
+room.onMessage('questRequest', (data, context) => {
+  if (!context) return
+  const address = context.from.toLowerCase()
+  const next = (queues.get(address) ?? Promise.resolve()).then(() => handleRequest(address, data))
+  queues.set(address, next)
+  void next.then(() => { if (queues.get(address) === next) queues.delete(address) })
+})
+// handleRequest catches its own errors: a rejection would break the chain for that wallet
+```
+
+Remove a wallet's `records` entry when the presence sweep below finds the player gone (after its last save), or the map grows by every wallet ever seen.
+
+## Free what a player holds with a presence sweep
+
+A "leave" message is never guaranteed: a closed tab or a dropped connection sends nothing. Every 1–2 s, build the set of present addresses from `PlayerIdentityData` and release everything held by a wallet not in it (a seat, a carried prop, a turn). Skip the scan while nothing is held.
+
+```typescript
+let sweepTimer = 0
+engine.addSystem((dt) => {
+  sweepTimer += dt
+  if (sweepTimer < 1.5 || holders.size === 0) return
+  sweepTimer = 0
+  const present = new Set<string>()
+  for (const [, id] of engine.getEntitiesWith(PlayerIdentityData)) present.add(id.address.toLowerCase())
+  for (const address of holders.keys()) if (!present.has(address)) release(address)
+})
+```
+
+Clients do the same for per-player visuals they pooled for remote players: release a player's visuals when their address leaves the visible set, whatever messages did or did not arrive.
+
+## A vehicle one player drives
+
+The pilot's client simulates the vehicle so steering feels immediate; the server relays it; everyone else follows.
+
+- **Server:** seat arbitration on the server (first request pilots, later ones ride, all from `context.from`). Accept a `pose` message only from the recorded pilot, check every number with `Number.isFinite`, keep the position inside the route's bounds and the step within the vehicle's top speed since the last accepted pose, then write a server-only synced component (validator: server-only writes). Free the seat with the presence sweep above.
+- **Pilot:** send the pose at a fixed rate (10 Hz) only while it changes; nothing while the vehicle is still.
+- **Everyone else:** move toward the synced pose each frame with a frame-rate-independent factor (`t = Math.min(1, sharpness * dt)`, `Vector3.lerp` / `Quaternion.slerp`), and snap when the gap exceeds a distance (a teleport, the first pose).
+- **Leaving:** a player who steps off locally sets a pending flag until the server's state shows them gone, so the stale synced state does not seat them again.
+
 ## State Reconciliation
 
 When server state diverges from client state, the server always wins:
@@ -729,7 +776,7 @@ The in-flight host-call cap is **isolate-wide**: one counter (`maxInflightHostCa
 
 Design implications:
 - **Storage**: keep working state in memory; persist only at checkpoints (see Storage Patterns above). Never `Storage.set` per event/tick, and always check the boolean it resolves to — `false` means the write did not persist.
-- **Memory**: in-memory state is the right place for working data, but it is not unbounded — 256 MB caps how much you can cache. Prune stale per-player state when players leave.
+- **Memory**: in-memory state is the right place for working data, but it is not unbounded — 256 MB caps how much you can cache. Prune stale per-player state when players leave (*Free what a player holds with a presence sweep*).
 - **CPU**: never run unbounded synchronous loops on the server; a single turn exceeding 10 s kills the isolate for all players. Spread heavy work across ticks with a dt-accumulator system.
 - **Messages**: throttle client→server sends; a peer exceeding 300 msgs/s has excess frames dropped (they are lost, not queued). Never send per-frame.
 

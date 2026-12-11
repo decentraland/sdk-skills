@@ -96,7 +96,7 @@ These are the underlying ECS UI components (from `@dcl/sdk/ecs`). You normally d
 | **UiDropdown** | `options: string[]`, `selectedIndex`, `onChange` | Dropdown selector. |
 | **UiDropdownResult** | Read-only | Selected dropdown value. |
 | **UiCanvasInformation** | Read-only | Screen dimensions and device pixel ratio. |
-| **UiInputBinding** | `actions: InputAction[]` | Bind `InputAction`s to a UI element so they fire while it is pressed (touch or pointer). Used as a React-ECS prop `uiInputBinding={{ actions: [InputAction.IA_JUMP] }}` on `UiEntity`. |
+| **UiInputBinding** | `actions: InputAction[]` | Bind `InputAction`s to a UI element so they fire while it is pressed (touch or pointer). Used as a React-ECS prop `uiInputBinding={{ actions: [InputAction.IA_JUMP] }}` on `UiEntity`. Implemented by the mobile client only (**advanced-input** → *On-screen touch controls*). |
 
 ## Touch / Mobile Controls
 

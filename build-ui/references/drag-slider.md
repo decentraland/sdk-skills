@@ -25,7 +25,7 @@ export type Listeners = {
 
 So you cannot compute a value from *where* the click landed. You **can** track how far the mouse has *moved* since the drag started — which is what a slider actually needs.
 
-`PrimaryPointerInfo.screenDelta` (on `engine.RootEntity`) is a `Vector2` of pixels moved since the last frame, updated every frame regardless of what the cursor is over. The official docs endorse exactly this for drag gestures: *"slide an entity along a rail using `delta.x` as an offset."*
+`PrimaryPointerInfo.screenDelta` (on `engine.RootEntity`) is a `Vector2` of pixels moved since the last frame, updated every frame regardless of what the cursor is over. When a scene tick spans several render frames it holds only the last frame's movement, so a drag reads slow under load unless the delta is scaled by the change in `EngineInfo.frameNumber` (**advanced-input** → *Field details*). The official docs endorse exactly this for drag gestures: *"slide an entity along a rail using `delta.x` as an offset."*
 
 ## The pattern
 

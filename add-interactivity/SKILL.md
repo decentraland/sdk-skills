@@ -119,6 +119,14 @@ PointerEventType.PET_PROXIMITY_ENTER; // Player walks within entity's proximity 
 PointerEventType.PET_PROXIMITY_LEAVE; // Player moves out of entity's proximity range
 ```
 
+### Register every event type you read
+
+The mobile client and Bevy write a `PointerEventsResult` for an entity only for the event types, and buttons, listed in its `PointerEvents` (godot-explorer `pointer_events.rs`, bevy-explorer `pointer_results.rs`). The desktop client sends down and up for every button once any entry is in range, but hover only for registered hover entries with button `IA_POINTER` or `IA_ANY` (unity-explorer `ProcessPointerEventsSystem.cs`, `AppendPointerEventResultsIntent.cs`). A scene that polls a type it never registered works on desktop and is silent on phones.
+
+- **Release:** an entity whose `PET_UP` you read (`inputSystem.getInputCommand(IA_POINTER, PET_UP, entity)`, a hold-and-release mechanic) also registers it: `pointerEventsSystem.onPointerUp`, or a `PET_UP` entry in its `PointerEvents`.
+- **Hover as aim:** to know what the player aims at (a mobile action button's label, a throw target), register `onPointerHoverEnter` / `onPointerHoverLeave` beside the click, with `showFeedback: false, showHighlight: false` (the click's entry keeps the hint) and the click's own `maxDistance`, so hover is reported exactly where the click would work. The client resolves the hovered entity under the cursor, or under the crosshair while the cursor is locked and on mobile, against every collider in the way, so no scene raycast is needed. Keep the default button (`IA_ANY`): the mobile client reports hover with button `IA_ANY`.
+- **Tap or camera drag:** on a touch screen the same finger taps and turns the camera. For a click that must be deliberate (placing an object at the spot clicked), store the camera rotation (`Transform.get(engine.CameraEntity).rotation`) on `PET_DOWN` and ignore the `PET_UP` if it has changed by more than a small threshold (about 0.01 per quaternion component). Register both types.
+
 ### Handler removal keeps the `PointerEvents` entry in step (`@dcl/sdk` 7.29.0+)
 
 - `removeOnPointerDown` / `removeOnClick` / `removeOnPointerUp` / the hover and proximity variants **remove the `PointerEvents` entry the registration created, whether or not `hoverText` was passed**, so the renderer stops advertising an interaction whose callback is gone, and re-registering does not grow the array.
