@@ -241,6 +241,8 @@ Late joiners get `Teams` with the synced state and dress everyone on the next sc
 - [ ] For color variants export a separate `.glb` per variant, textures embedded; byte-identical copies in two folders may share one look once deployed. An edited file is a new item (preview hot reload picks it up).
 - [ ] A deployed scene loads its `.glb` items from its converted asset bundles. A scene loaded before the conversion finished skips every `.glb` entry, with no fallback, until the scene is loaded again after asset processing finishes. Local preview loads the files directly, so a working preview does not prove the deployed scene.
 
+**Creator Hub:** the **Avatar Shape** panel (on the Player or an NPC) lists each scene `.glb` under the slot its file name gives. A model skinned to the avatar skeleton (`Avatar_*` bones, no animation) is detected whatever its name, with a slot suggested from its mesh names; picking it writes a copy `<name>_<slot>.glb` beside the original and uses that, leaving the original untouched. Local Assets has a **Wearables** filter. The panel's avatar preview does not draw scene `.glb` wearables; the editor viewport does.
+
 ## Which items show
 
 - **Same category twice:** the later entry wins; the earlier one neither renders nor hides anything. This holds on NPCs too.

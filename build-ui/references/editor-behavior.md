@@ -47,6 +47,8 @@ The style field was renamed **Opacity** and reads as a percentage, default **100
 
 Artboard framing kicks in when the root has a fixed **px** width **and** height (both in points); the snap grid is **10px** and **Shift overrides** it; tool modes are **Free / Move / Resize** (Free combines drag-move and resize handles; the rotate button exists but is disabled).
 
+Files dragged in from the computer anywhere in 2D mode open the import dialog. An image dropped on an Image fill's **Path** field imports it and sets it as that node's image; a file of the wrong type shows the field's error and imports nothing.
+
 ## Mode persistence
 
 The 2D/3D mode is stored **per scene in `.editor/project.json`** as `uiDesignerOpen`, **not in the composite**. Do not look for it in `inspector::UIState` — that field was removed. `.editor/project.json` is editor state, not scene content.
@@ -55,7 +57,7 @@ The 2D/3D mode is stored **per scene in `.editor/project.json`** as `uiDesignerO
 
 Under the Bevy renderer, opening 2D mode **freezes the scene** (and resumes on returning to 3D if it had been running). Expect no ticks while the user is laying out UI on Bevy — a driver's clock does not advance.
 
-The 3D viewport **hides the scene UI while the scene is stopped** (on open and after Stop), shows it on **Play** and keeps it on **Pause**. The 2D canvas shows the UI in every state. "My UI disappeared in the editor" while stopped is expected: press **Play**. Full run-state table: **create-scene** → `references/preview-options.md` → *Bevy editor renderer*.
+The 3D viewport **hides the scene UI while the scene is stopped** (on open and after Stop), shows it on the viewport toolbar's **Run** and keeps it on **Pause**. The 2D canvas shows the UI in every state. "My UI disappeared in the editor" while stopped is expected: press **Run**. Full run-state table: **create-scene** → `references/preview-options.md` → *Bevy editor renderer*.
 
 ## The mobile preview
 

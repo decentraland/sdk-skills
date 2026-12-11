@@ -54,7 +54,7 @@ Placed today, each is a collider-only model plus an editor placeholder, with no 
 - `core::GltfContainer` → `{assetPath}/<model>_collider.glb` (one `<node>_collider` mesh, positions and indices only) with `visibleMeshesCollisionMask: 0`, `invisibleMeshesCollisionMask: 2` (`CL_PHYSICS`: blocks the player, not clickable).
 - `asset-packs::Placeholder` → the visible `{assetPath}/<model>.glb`, drawn only by the editor while the scene is stopped.
 - `<model>` per item: Invisible Wall `invisible_box`, Invisible Dome `invisible_semisphere`, Invisible Sphere `invisible_sphere`, Invisible Cylinder `invisible_cylinder`, Invisible Ramp `invisible_ramp`.
-- In-world and on **Play** / **Pause** nothing renders and the shape still blocks the player.
+- In-world and while the editor scene runs or is paused (viewport **Run** / **Pause**) nothing renders and the shape still blocks the player.
 
 Items placed before this change keep the old form (visible model, `VisibilityComponent { visible: false }`) and still work in game; nothing migrates them. To make one clickable, add `CL_POINTER` to `invisibleMeshesCollisionMask` (`3`), not to the visible mask.
 
@@ -72,6 +72,15 @@ Composite: `core::ParticleSystem` (rate 40, lifetime 2, maxParticles 200, orange
 - **Several Skybox items**: the one enabled last is in place; disabling it restores the previous enabled one, disabling any other leaves the sky alone, so a day and a night item toggled by one button swap in either order.
 - Pitch black: `sunIntensity`, `ambientBrightness` and `starBrightness` at 0. A sky texture also replaces the sky seen over neighbouring parcels from inside the scene.
 - It is the reference for the script-param editor features in [`script-params.md`](script-params.md): `Color3` params, `@format image`, `@enabledIf`, fine-step sliders.
+
+## NPC
+
+`npc/Npc.tsx` (`Npc`, Smart Items → `social`, id `0b6f3c61-7a7e-4f4e-9d1e-2f3a8c5e9b14`). A click-to-talk character with no NPC Toolkit dependency. Composite: `core::AvatarShape` (name tag `NPC`, `BaseFemale` body in base wearables; restyle it in the **Avatar Shape (NPC)** panel, **npcs**), the Script, and `Actions` **Talk** (`talk`) / **End conversation** (`endConversation`).
+
+- **Params:** `dialogsFile` (`'dialogs.json'`; a bare name is read from the item's folder through `this.src`, a path starting `assets/` from the scene root), `firstLine` (`'start'`), `speakerName` (`''` = the AvatarShape name tag), `hoverText` (`'Talk'`), `talkDistance` (slider 1–20 step 0.5, `6` m; also the click `maxDistance`), `turnToPlayer` (`true`).
+- **`dialogs.json`:** an object of named lines. Each line: `text`, then `next` (line shown on **Next**), `options: [{ label, goTo? }]` (an option without `goTo` ends the talk), or `end: true`; a line with neither `next` nor `options` ends it too (**Close**). Optional `animation`: a built-in emote id such as `wave`, or an `_emote.glb` (bare name = item folder), played through `expressionTriggerId` / `expressionTriggerTimestamp`. An unreadable file logs `[Npc] Could not read …` and shows that error in the dialog; an unknown line name logs `[Npc] No line named …` and closes it.
+- **Events (Reactions):** `click`, and `approach` (once each time the player comes within `talkDistance`). Walking more than `talkDistance + 2` m away closes the conversation.
+- Avatars have no collider, so `start()` adds a child hit box (0.8 × 1.9 × 0.8 m, `CL_POINTER`). The dialog is a ReactEcs panel (`addUiRenderer(this.entity, …)`, virtual 1920×1080). Distances and facing use world position and rotation, so it works inside a group.
 
 ## Item behaviors worth knowing
 

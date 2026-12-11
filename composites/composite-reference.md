@@ -74,7 +74,7 @@ The Creator Hub entity tree has a **search bar** that filters entities by name (
 Why:
 
 - On save the inspector calls `dumpEngineToComposite(this.engine, 'json')` and then `compositeManager.save(...)`, which **regenerates the whole file from its in-memory engine and overwrites `main.composite` wholesale**. It is not a diff or a merge, and it never reads the on-disk file first — so anything you added that the in-memory engine does not know about is gone.
-- **Autosave is on by default** (`autosaveEnabled: true`). `onTransactionComplete` saves after *any* editor transaction, throttled only by `minSaveInterval = 100` ms. The user does not have to press save — nudging the camera or selecting an entity is enough to overwrite your work.
+- **Autosave is always on under the Bevy renderer** (the default; no Save button) **and on by default under Babylon** (`autosaveEnabled: true`). `onTransactionComplete` saves after *any* editor transaction, throttled only by `minSaveInterval = 100` ms. The user does not have to press save — nudging the camera or selecting an entity is enough to overwrite your work.
 - There is **no file watcher** in the data layer: the inspector never re-reads `main.composite` from disk after the initial load, so it cannot pick your changes up either. The overwrite is one-directional.
 - The same `performSave` also regenerates `assets/scene/entity-names.ts`, so both files are rewritten together.
 

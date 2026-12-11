@@ -163,7 +163,9 @@ visual and animation options. The toolkit supplies building blocks; the game sti
 customer or enemy logic. Player emotes, AvatarShape expressions and GLB Animator
 clips are different playback paths. The **npcs** skill records limitations on custom looping
 and upper-body masks for AvatarShape; inspect them before choosing an animation-dependent design.
-Implementation: `AvatarShape`, or a GLB with the NPC Toolkit. Source: npcs (`{baseDir}/../npcs/SKILL.md`).
+Implementation: `AvatarShape`, or a GLB with the NPC Toolkit. A greeter or guide that only talks needs no
+code: the Creator Hub's NPC Smart Item gives click-to-talk with branching answers written in a `dialogs.json`.
+Source: npcs (`{baseDir}/../npcs/SKILL.md`).
 For planned behavior (patrol, notice, chase, search, give up), follow the [HTN finding](dcl-capability-links.md#htn-bots-and-reusable-logic);
 its sample NPCs run per client, so a shared enemy still needs a synced owner.
 Implementation: **npcs** → *Behaviour: the HTN planner module*.
