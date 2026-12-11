@@ -127,7 +127,7 @@ maskedLight.shadowMaskTexture = Material.Texture.Common({
 
 - Set `shadowMaskTexture = undefined` to remove the mask again.
 - The mask projects light shape (e.g. a window pattern) — simulating caustics/soft shadows. Used on spot lights.
-- **Ground cursor or target marker:** a spot pointing straight down with a short `range` (about 1.5 m) and a ring image as `shadowMaskTexture`, spun slowly with `Tween.setRotateContinuous` and switched with `active`. It draws on whatever surface lies below (terrain, water, a deck) with no decal mesh and no z-fighting. It vanishes where scene lights are off (desktop Low, mobile Very Low) and takes a light slot, so keep a mesh marker for anything the player cannot do without.
+- **Ground cursor or target marker:** a spot pointing straight down with a short `range` (about 1.5 m) and a ring image as `shadowMaskTexture`, spun slowly with `Tween.setRotateContinuous` and switched with `active`. It draws on whatever surface lies below (terrain, water, a deck) with no decal mesh and no z-fighting. It vanishes where scene lights are off (desktop Low, mobile Very Low) takes a light slot and, being a spot, competes for the three shadow slots (*Shadows*), so keep a mesh marker for anything the player cannot do without.
 
 ## Toggling Lights
 
@@ -137,7 +137,7 @@ const lightData = LightSource.getMutable(light)
 lightData.active = !lightData.active
 ```
 
-**Firelight flicker by motion:** move the light, not its brightness. Give each fire light a short random `Move` tween (0.1–0.3 s, a few centimetres around its rest point) from a throttled system that exists only while the fire burns. Its shadows and pools shift like firelight, no `LightSource` field is rewritten, and the brightness never flashes (*RULE: Photosensitivity*). A fire's shadows need spot lights (points cast none): three spots 120° apart with wide cones, and unshadowed lights for the lamps around it, since each extra shadowed spot near the camera competes for the three shadow slots.
+**Firelight flicker by motion:** move the light, not its brightness. Give each fire light a short random `Move` tween (0.1–0.3 s, a few centimetres around its rest point) from a throttled system that exists only while the fire burns. Its shadows and pools shift like firelight, no `LightSource` field is rewritten, and the brightness never flashes (*RULE: Photosensitivity*). A fire's shadows need spot lights (points cast none): three spots 120° apart with wide cones, and **point** lights for the lamps around it: the three shadow slots go to the spots nearest the camera whether or not their `shadow` is on (*Shadows*), so any other spot near the fire, a ground-cursor spot included, can take one of its shadows.
 
 ## Light Limits
 

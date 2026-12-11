@@ -234,7 +234,7 @@ import { InputAction } from '@dcl/sdk/ecs'
 
 While the element is held down, `InputAction.IA_JUMP` fires as if the player were pressing the spacebar. Multiple actions can be bound to one element. The underlying ECS component is `PBUiInputBinding { actions: InputAction[] }`.
 
-Only the mobile client acts on it. The desktop clients have no handler for the component, so a button that relies on it alone does nothing for a desktop player: keep the key path, or add `onMouseDown`. Changing `actions` while the element is pressed releases the held actions, and the new ones are held only from the next press (**advanced-input** → *On-screen touch controls*).
+Only the mobile client acts on it. The desktop clients have no handler for the component, so a button that relies on it alone does nothing for a desktop player: keep the key path, or add `onMouseDown`. Rebinding while pressed and the other rules: **advanced-input** → *On-screen touch controls*.
 
 Combine with `TouchScreenControls` (**advanced-input**) for full mobile control customization: hide the native on-screen buttons, then bind the same actions to your own UI. In a scene that uses the UI Designer's MobileHUD panel, the `TouchScreenControls` config belongs to the panel (`SKILL.md` → **MobileHUD**).
 

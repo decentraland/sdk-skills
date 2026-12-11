@@ -79,11 +79,27 @@ ws.onmessage = (event) => console.log(event.data);
 ws.onclose = () => console.log("disconnected");
 ```
 
-Use the four `on*` properties: the desktop socket has no `addEventListener`, ignores `protocols`, and its close event carries no `code` or `reason`. Binary frames (`Uint8Array` / `ArrayBuffer`) work despite the `send(data: string)` typing. Details and a client library on top: **multiplayer-sync** → `references/third-party-realtime-client.md`.
+The desktop socket differs from a browser's:
+
+- only the four `on*` handler properties, no `addEventListener`;
+- the `protocols` argument is ignored;
+- the close event is `{ type: 'close' }` with no `code` or `reason`, and a receive that fails calls `onerror` and stops with no close event, so watch errors too;
+- binary frames (`Uint8Array` / `ArrayBuffer`) work on desktop and mobile despite the `send(data: string)` typing; `binaryType` accepts only `'arraybuffer'`.
+
+A client library on top of the socket: **multiplayer-sync** → `references/third-party-realtime-client.md`.
 
 ## Runtime globals
 
-Not a browser and not Node. On the desktop and mobile clients and on the Multiplayer Server there is no `URL`, `URLSearchParams`, `XMLHttpRequest`, `btoa` or `atob` (the Bevy web client runs scenes in a browser worker where some of these resolve, so a test there proves nothing). `Headers` is a global only on mobile, and `TextEncoder` / `TextDecoder` are missing on desktop until `polyfillTextEncoder()` from `@dcl/sdk/text-codec` (SDK 7.34.0+) installs them. The `@dcl/js-runtime` typings declare only `fetch`, `WebSocket`, `console` and the timers. Base64 therefore needs a small encoder of your own over `TextEncoder` bytes. Supplying globals for a third-party library: **multiplayer-sync** → `references/third-party-realtime-client.md`.
+Not a browser and not Node. What each runtime puts on `globalThis` (the Multiplayer Server runs the native Bevy runtime):
+
+| Global | Desktop | Mobile | Multiplayer Server |
+|---|---|---|---|
+| `fetch`, `WebSocket`, `console`, `setTimeout` family | yes | yes | yes |
+| `TextEncoder` / `TextDecoder` | only after `polyfillTextEncoder()` from `@dcl/sdk/text-codec` (SDK 7.24.0+) | yes | yes |
+| `Headers` | no | yes | no |
+| `URL`, `URLSearchParams`, `XMLHttpRequest`, `btoa`, `atob` | no | no | no |
+
+The Bevy web client runs scenes in a browser worker, where some browser globals resolve as bare names but not through `globalThis`: a scene that works there proves nothing about the desktop and mobile clients. The `@dcl/js-runtime` typings declare only `fetch`, `WebSocket`, `console` and the timers, so code that compiles against them can still fail at runtime on a missing global. Base64 needs a small encoder of your own over `TextEncoder` bytes. Supplying globals for a third-party library: **multiplayer-sync** → `references/third-party-realtime-client.md`.
 
 ## Scene & Realm Information
 
@@ -128,6 +144,9 @@ Read files deployed with the scene at runtime — use it for data files like JSO
 
 ```typescript
 import { readFile } from "~system/Runtime";
+import { polyfillTextEncoder } from "@dcl/sdk/text-codec";
+
+polyfillTextEncoder(); // desktop has no TextDecoder global (Runtime globals)
 
 executeTask(async () => {
   const result = await readFile({ fileName: "data/config.json" });
@@ -410,7 +429,7 @@ export async function startRain() {
 export function stopRain() { session++; }
 ```
 
-**A game made of stages** (cast, bite, reel, reveal) runs as one system that calls `steps[current].update(dt)`; pause the whole game by removing that one system. Apply the same counter to stages: increment a generation number on every stage change and every stop, have each timer or promise callback capture it at creation and do nothing if it has changed, so a timer from an earlier stage cannot act on the next one. A step that finishes itself mid-update returns right after, so the rest of its update does not run on a stage that has ended.
+**A game made of stages** (intro, round, results) runs as one system that calls `steps[current].update(dt)`; pause the whole game by removing that one system. Apply the same counter to stages: increment a generation number on every stage change and every stop, have each timer or promise callback capture it at creation and do nothing if it has changed, so a timer from an earlier stage cannot act on the next one. A step that finishes itself mid-update returns right after, so the rest of its update does not run on a stage that has ended.
 
 The `dt` passed to systems (and so to `timers`) is capped at 0.1 s. A long frame (asset load, hitch) advances a `dt` sum by only 0.1 s, so the sum falls behind wall time. Anything that must stay in step with audio or real time computes elapsed time from `Date.now()`, anchored at its start event.
 

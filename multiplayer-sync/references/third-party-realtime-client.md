@@ -2,18 +2,11 @@
 
 Wiring a browser-oriented realtime client library (a Colyseus SDK or similar room/state-sync client) into the scene runtime. The library's own API is per version: check every call below against the version the scene pins.
 
+**Default to the Decentraland Multiplayer Server (authoritative-server).** It needs no hosting, shares the scene's code and components, and knows each player's wallet. Add a third-party realtime backend only for a concrete reason, such as an existing game server or state shared with another client outside Decentraland.
+
 ## 1. Supply the globals the library expects
 
-The scene runtime is not a browser. What each runtime puts on `globalThis` (read in the desktop explorer's `Init.js`, the mobile app's `main.js` and the native Bevy runtime's `init.js`, which the Multiplayer Server runs):
-
-| Global | Desktop | Mobile | Multiplayer Server |
-|---|---|---|---|
-| `fetch`, `WebSocket`, `console`, `setTimeout` family | yes | yes | yes |
-| `TextEncoder` / `TextDecoder` | only after `polyfillTextEncoder()` from `@dcl/sdk/text-codec` (SDK 7.34.0+) | yes | yes |
-| `Headers` | no | yes | no |
-| `URL`, `URLSearchParams`, `XMLHttpRequest`, `btoa`, `atob` | no | no | no |
-
-The Bevy web client runs scenes in a browser worker, where some browser globals resolve as bare names but not through `globalThis`: a scene that works there proves nothing about the desktop and mobile clients. `@dcl/js-runtime` declares only `fetch`, `WebSocket`, `console` and the timers, so code that compiles against those typings can still fail at runtime on a missing global.
+The scene runtime is not a browser: it has `fetch`, `WebSocket`, `console` and the timers, and little else. The table of which global exists on which client is in **scene-runtime** → *Runtime globals*.
 
 Steps:
 
@@ -24,11 +17,7 @@ Steps:
 
 Example (Colyseus SDK 0.17.x, read in its source): the client constructor parses the endpoint with `new URL(...)` and reads `url.searchParams`, and its HTTP layer builds `Headers`; it falls back to `XMLHttpRequest` only when there is no `fetch`.
 
-**WebSocket in the scene.** Binary frames work on desktop and mobile although the typings declare `send(data: string)` only: send a `Uint8Array` or `ArrayBuffer`. `binaryType` accepts only `'arraybuffer'`. The desktop socket (`WebSocketApi.js`) differs from a browser's in three ways a library notices:
-
-- only the four `on*` handler properties, no `addEventListener`, so a library that listens with `addEventListener` hears nothing;
-- the `protocols` argument is ignored;
-- its close event is `{ type: 'close' }` with no `code` or `reason`, and a receive that fails calls `onerror` and stops without any close event. A library that decides from the close code whether to reconnect treats every desktop close as final, and may never see an abrupt drop as a close: watch errors too, and keep an application-level heartbeat.
+**WebSocket in the scene.** The desktop socket has only the four `on*` handler properties, ignores `protocols`, and closes with no `code` or `reason` (**scene-runtime** → *WebSocket*). What that means for a library: one that listens with `addEventListener` hears nothing; one that decides from the close code whether to reconnect treats every desktop close as final, and may never see an abrupt drop as a close. Watch errors too, and keep an application-level heartbeat.
 
 ## 2. Identity: matchmake with `signedFetch`
 
@@ -59,6 +48,8 @@ async function joinRoom() {
 
 - Keep the token's lifetime to seconds and accept it once.
 - `signedFetch` sends the body string as given. The desktop client's plain `fetch` accepts only JSON text as a body (**scene-runtime** → *HTTP*), so send anything else through `signedFetch`.
+- **The room server validates everything itself.** The authoritative-server rules do not reach a third-party server automatically: bind the seat to the wallet taken from the signed headers, never to an address in the message; decide outcomes on the server from intents; and check every message with `Number.isFinite` on numbers, per-wallet cooldowns and caps (**authoritative-server** → *Messages*).
+- The server URL ships in the scene's public bundle, so anyone can call it directly: a hidden address protects nothing.
 
 ## 3. Remote players' visuals from state changes
 

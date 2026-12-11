@@ -97,7 +97,7 @@ engine.addSystem(() => {
 **Looping clips report nothing, so keep your own clock to switch at the seam.** For clips that must chain seamlessly (an idle that turns into a wave, a bird's glide into a flap), author them to share their first and last pose, read each clip's length from its last keyframe, and keep a scene clock per model:
 
 - Start the clock when `GltfContainerLoadingState` reaches `FINISHED`, since the renderer starts the clip only once the model is in, and with a timeout fallback (the mobile client may never report `FINISHED`: `{baseDir}/../sdk-scenes/references/mobile-parity.md`).
-- Advance it with the raw `dt`, never a capped one: the renderer keeps playing the clip through a script hitch.
+- Measure it from `Date.now()` anchored at the clip start, not from summed `dt`: system `dt` is capped at 0.1 s, so a summed clock falls behind after a hitch while the renderer keeps playing the clip.
 - Write the `Animator` only at a switch, and never change `speed` mid-clip, or the clock drifts from what plays.
 - Switch when the clock crosses the clip's end. If the crossing is noticed more than about two frames late, the clip is already into its next loop: wait for the following end instead.
 

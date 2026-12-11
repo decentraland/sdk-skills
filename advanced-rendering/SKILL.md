@@ -173,7 +173,7 @@ Material.setPbrMaterial(entity, {
 ```
 
 - `MTM_ALPHA_TEST` is cheaper than `MTM_ALPHA_BLEND` — use cutout when smooth transparency isn't needed.
-- **Dissolve with `alphaTest`:** give a PBR material a `texture` whose alpha is a gradient (noise, or dark-to-light along the shape) and raise `alphaTest` from 0 to 1. The shape erodes along the gradient instead of fading evenly, and it stays on the opaque path, so it never sorts wrongly against alpha-blended surfaces such as water. Step the value a few times per second (*Emissive* → GOTCHA below).
+- **Dissolve with `alphaTest`:** give a PBR material `transparencyMode: MaterialTransparencyMode.MTM_ALPHA_TEST` and a `texture` whose alpha is a gradient (noise, or dark-to-light along the shape), then raise `alphaTest` from 0 to 1. The mode must be set: in the default auto mode the texture's alpha is ignored and nothing dissolves. The shape erodes along the gradient instead of fading evenly, and it stays on the opaque path, so it never sorts wrongly against alpha-blended surfaces such as water. Step the value a few times per second (*Emissive* → GOTCHA below).
 - An explicit `MTM_ALPHA_BLEND` stays blended (transparent queue, no depth write) even at albedo alpha 1; only auto mode turns opaque at alpha 1. Set `MTM_OPAQUE` to make it opaque.
 
 **How the desktop Explorer resolves texture transparency** — verified in its material systems and scene shaders (unity-explorer `dev`, 2026-11-04). Whether each behaviour is intended or a defect is unconfirmed, and other renderers may differ:

@@ -325,8 +325,8 @@ TweenSequence.create(plane, { sequence: [], loop: TweenLoop.TL_RESTART })
 A long route (a plane's flight, a ship's circuit, a creature's dash pattern) simulated once at startup and played as renderer tweens: no per-frame `Transform` writes, and the scene does work only at keyframe boundaries.
 
 - Simulate the whole route once and sample it at a fixed interval into keyframes (position, rotation, scale).
-- One `Tween` per entity, so split the channels over nested entities: a mover (Move), a child sizer (Scale), a grandchild body with the model (Rotate).
-- A system tracks script time `t` and, when it crosses into a new segment, writes the next pair of keyframes as one linear tween per channel. If the boundary is noticed late, start the new tween partway in with `currentTime`, so the object never lags behind its timeline.
+- One `Tween.Mode.MoveRotateScale` tween per segment carries position, rotation and scale together. Mobile apps below 1.15.0 do not animate that mode: to support them, split the channels over nested entities instead, a mover (Move), a child sizer (Scale) and a grandchild body with the model (Rotate).
+- A system reads the time elapsed since the route started from `Date.now()` (summed `dt` is capped at 0.1 s per tick and falls behind after a hitch) and, when it crosses into a new segment, writes the next pair of keyframes as one linear tween. If the boundary is noticed late, start the new tween partway in with `currentTime`, so the object never lags behind its timeline.
 - Compute any position you need (for a hit test, a splash) from the same timeline, not from `Transform`, which trails the renderer.
 
 ```typescript
@@ -335,18 +335,19 @@ import { Vector3 } from '@dcl/sdk/math'
 
 const KEY_SECONDS = 0.5
 let keys: Vector3[] = [] // sampled once from your simulation
-let t = 0
+let startMs = 0
 let currentKey = -1
 
 function playRoute(mover: Entity) {
-  t = 0
+  if (keys.length < 2) return // a route needs two keyframes
+  startMs = Date.now()
   currentKey = -1
-  engine.addSystem((dt) => {
-    t += dt
+  engine.addSystem(() => {
+    const t = (Date.now() - startMs) / 1000 // wall time: summed dt lags after a hitch
     const key = Math.min(Math.floor(t / KEY_SECONDS), keys.length - 2)
     if (key === currentKey) return
     currentKey = key
-    const progress = Math.min(Math.max(t / KEY_SECONDS - key, 0), 1) // late by a frame: start that far in
+    const progress = Math.min(Math.max(t / KEY_SECONDS - key, 0), 1) // noticed late: start that far in
     Tween.createOrReplace(mover, {
       mode: Tween.Mode.Move({ start: keys[key], end: keys[key + 1] }),
       duration: KEY_SECONDS * 1000,
