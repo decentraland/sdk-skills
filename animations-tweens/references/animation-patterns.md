@@ -331,10 +331,12 @@ A long route (a plane's flight, a ship's circuit, a creature's dash pattern) sim
 
 ```typescript
 import { engine, Entity, Tween, EasingFunction } from '@dcl/sdk/ecs'
-import { Vector3 } from '@dcl/sdk/math'
+import { Quaternion, Vector3 } from '@dcl/sdk/math'
+
+type Key = { position: Vector3; rotation: Quaternion; scale: Vector3 }
 
 const KEY_SECONDS = 0.5
-let keys: Vector3[] = [] // sampled once from your simulation
+let keys: Key[] = [] // sampled once from your simulation
 let startMs = 0
 let currentKey = -1
 
@@ -349,7 +351,11 @@ function playRoute(mover: Entity) {
     currentKey = key
     const progress = Math.min(Math.max(t / KEY_SECONDS - key, 0), 1) // noticed late: start that far in
     Tween.createOrReplace(mover, {
-      mode: Tween.Mode.Move({ start: keys[key], end: keys[key + 1] }),
+      mode: Tween.Mode.MoveRotateScale({
+        position: { start: keys[key].position, end: keys[key + 1].position },
+        rotation: { start: keys[key].rotation, end: keys[key + 1].rotation },
+        scale: { start: keys[key].scale, end: keys[key + 1].scale }
+      }),
       duration: KEY_SECONDS * 1000,
       easingFunction: EasingFunction.EF_LINEAR,
       currentTime: progress
