@@ -15,6 +15,8 @@ Choose the character's representation and decision logic separately.
 
 An AvatarShape or GLB-body NPC standing in the scene at load is a composite entity (through the MCP, `search_catalog` for an NPC item first), and code attaches its behaviour after a lookup by name (**sdk-scenes** → *CRITICAL RULE — Composite-first scene authoring*). `npc.create` builds its own entity, so an NPC Toolkit character is created in code.
 
+**Scene open in the Creator Hub and the NPC only talks?** Place the **NPC** Smart Item (Social category): an `AvatarShape` plus a script with click-to-talk and a branching conversation in its `dialogs.json`, editable without code. Params, dialog format and events: **script-components** → `references/smart-items.md` → *NPC*. Dress any NPC in the editor with the entity's **+** menu → **Avatar Shape (NPC)**: body, skin and hair colours, one wearable row per slot picked from the scene's `.glb` wearables, the base avatars or the Marketplace catalog (or a pasted URN or path), and an **Animation** row (scene `_emote.glb`, built-in or catalog emote) with **Play again**. Write code instead when the NPC moves, follows paths or runs game logic.
+
 For behavior selection, extensions or integration, read [behavior-selection.md](references/behavior-selection.md).
 Choose SDK systems, FSM/HFSM, HTN or a hybrid from the actual tasks, reuse, recovery and available cost evidence.
 For chosen HTN behavior, load `htn-npcs` for domain authoring, module setup and host contracts.
