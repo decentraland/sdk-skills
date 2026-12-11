@@ -12,7 +12,7 @@
     "lastChecked": "2026-12-10"
   },
   "creator-hub": {
-    "lastCommit": "535e2c102b7627e7731727bc5ac9e634faf8cb80",
+    "lastCommit": "fdfd6037c4c8583b1089f7f27c78a61fbe5f64d3",
     "lastChecked": "2026-12-10"
   },
   "sdk7-test-scenes": {
@@ -56,6 +56,11 @@
     "scene-credits-server-side": {
       "state": "off",
       "gates": "NOT an explorer flag. ~system/SceneCredits.grantCredits (protocol scene_credits.proto via dcl-one #2601, authoritative-server payments #2444), plus the Studio 'Gift Credits' page (decentraland.org/shop/studio). The user confirmed on 2026-12-03 that Credits payouts are not available to content creators: only Decentraland's own Genesis Plaza uses them. Don't document either in the skills or the docs until the user says creators can get a program; the live flag lists can't show this, so ask rather than re-triage",
+      "lastChecked": "2026-12-10"
+    },
+    "asset-packs-3x-unreleased-in-sdk": {
+      "state": "unreleased",
+      "gates": "NOT a flag. Admin Toolkit VideoControl on @dcl/sdk/cast (dcl-one #2003, asset-packs 3.0.0) and admin screen content kept on the comms gatekeeper /scene-screens (dcl-one #4091, asset-packs 3.1.0; production gatekeeper route unverified). Both are in creator-hub@1.2.0, but @dcl/sdk@7.35.2 sdk-commands still bundles @dcl/asset-packs 2.31.0, so scenes do not get them. Release them when an @dcl/sdk release pins @dcl/asset-packs >=3.0.0 in sdk-commands (also add their items to the next Release Notes entry), then drop this entry.",
       "lastChecked": "2026-12-10"
     }
   }

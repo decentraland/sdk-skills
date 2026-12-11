@@ -141,7 +141,7 @@ Current strings, in case a user reads you a different one:
 | **Connect** (accordion) | One row per provider, status **Connected** or an amber-dot **Sign-in needed**. Only **Codex** gets in-app **Sign in** / **Sign out** buttons, and only when the Creator Hub installed it (not a Codex already on `PATH`); Claude, Cursor and Gemini sign in from a terminal. Each row's **Via Terminal** section gives the install and sign-in commands; on *Sign-in needed* a terminal-signed provider gets the re-login pair instead (a Hub-installed Codex: **Sign out**, then **Sign in**): `claude auth logout` / `claude auth login`, `codex logout` / `codex login`, `cursor-agent logout` / `cursor-agent login`, Gemini: run `gemini`, then `/auth logout`, `/auth login`. Then **Recheck** and resend the message. |
 | **Allow other AI apps to edit your scenes** | Outside access, off by default, below a divider and not nested under the assistant. While on: the snippet, **Copy configuration** and the note from step 4. |
 
-**Settings > Experimental holds only the Bevy renderer toggle.** The UI Editor is always on (see **build-ui**), gated only by the scene's SDK version.
+**The renderer switch is in Settings > Editor** (*Scene renderer*, **Use the Bevy renderer**, on by default). The UI Editor is always on (see **build-ui**), gated only by the scene's SDK version.
 
 **Out-of-date CLI warning.** The assistant refuses to use newer models behind an old CLI and shows: *"Your Claude CLI (vX) is out of date — run `claude update` in a terminal to use the latest models."* The minimum is Claude CLI **2.1.251**. The fix is `claude update` in a terminal, not anything in the Creator Hub. An unreadable version string is treated as up to date.
 

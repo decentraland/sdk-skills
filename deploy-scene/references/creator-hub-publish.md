@@ -33,6 +33,7 @@ The Deploy step shows a progress bar: *"Preparing the upload..."*, *"Uploading {
 
 ## After the upload
 
+- After the upload the dialog waits for asset-bundle conversion, read from the **abgen** registry (SKILL.md → *Post-Publish: Asset Bundle Conversion*), and offers **Jump In** when it completes. Brief connection drops are retried; after about 10 minutes with no answer it stops with *"Your scene was uploaded, but the asset bundle service is not responding, so its processing can't be confirmed."* The upload itself succeeded: check the registry or **Manage** rather than republishing.
 - The success screen adds: *"The scene itself is live now. Its card in the explorer — title, description and thumbnail — is indexed separately and can take a few minutes to catch up."* A stale card right after publishing is not a failed deploy.
 - The share link and **Jump In** point at the target actually deployed: the parcel, or for a World publish the World (`/jump?realm=NAME.dcl.eth`), and the Publish menu then offers **Republish to <world>**. **Jump In** opens the desktop client, or the web `/jump` page when no app handles `decentraland://` (share-link forms: SKILL.md → *The link to share after publishing*). The World success step links to the World's Settings.
 

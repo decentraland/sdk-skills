@@ -204,6 +204,8 @@ There is one `InputModifier` per player, so every write replaces every other fea
 
 `disableJog` is separate from `disableWalk` / `disableRun`: jog is the default movement speed, so disabling only walk and run still lets the player jog.
 
+**Creator Hub, no code:** the **Player** entity's **+** menu → **Input Modifier**: *Freeze the player* writes `disableAll`; the **Block** checkboxes (Walk, Jog, Run, Jump, Double jump, Glide, Emotes) write the other flags. It is stored in the composite, so it holds for every visit from scene start; a **Restrict Actions** smart item in the scene rewrites it at start (the panel warns), and so does any code that writes `InputModifier`. Use it for a scene-wide restriction; timed or conditional locks stay in code (owner module above).
+
 **Behavior when frozen:** gravity and external forces still apply, camera rotation stays available, global input events are still detectable, and the restrictions lift automatically when the player leaves the scene bounds. To lock input for an action, pair it with `triggerSceneEmote` or `movePlayerTo` (**player-avatar**) and remove the modifier when the action ends.
 
 **Clients:** works on desktop and mobile. On mobile, `disableAll` stops the touch joystick and buttons from moving the player but leaves them on screen; hide them with `TouchScreenControls` if they should disappear.

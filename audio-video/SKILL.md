@@ -199,7 +199,7 @@ Dragging an audio or `.mp4` file from **Local Assets** onto the viewport spawns 
 
 **Admin Tools video screen.** The screen is a Video Screen listed in Admin Tools `videoControl.videoPlayers` (**script-components** → smart-items.md → Admin Tools). It plays `defaultURL` until an admin sets a URL, **DCL Cast → Activate room**, or a stream key. Stream-key and DCL Cast requests are refused in local preview ("LocalPreview not supported"), so test streaming only in the deployed scene. **Restart** pauses at `position: -1`, then plays from 0 after ≥ 200 ms, on every client; pause, volume and resume keep an authored `VideoPlayer.position`. It needs the scene built with `@dcl/asset-packs` 2.30.3+ (`@dcl/sdk` 7.35.2 ships 2.31.0); a scene built earlier keeps the old Restart until it is rebuilt and redeployed. Admin Tools re-applies its state only when the screen's `src` differs from what the admin last set, so a scene-code write to `playing` with the same `src` stays until the next admin action [UNVERIFIED at runtime].
 
-⚠️ **Silence in the editor is not a diagnosis.** Babylon plays no scene audio and the Bevy editor opens every scene muted (viewport speaker toggle, *Unmute scene audio*) (**creator-hub-mcp** → Gotchas); verify audio in a real preview before changing `volume` or `playing`.
+⚠️ **Silence in the editor is not a diagnosis.** Babylon plays no scene audio and the Bevy editor opens every scene muted (viewport speaker toggle, *Turn scene sound on*) (**creator-hub-mcp** → Gotchas); verify audio in a real preview before changing `volume` or `playing`.
 
 ## Audio-reactive scenes (visualizers, beat sync)
 
