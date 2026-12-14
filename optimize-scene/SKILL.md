@@ -370,6 +370,10 @@ This pattern keeps the initial triangle and entity counts low and loads detail o
 
 Make `loadInterior()` return one disposer that undoes everything it created (entities via `removeEntityWithChildren`, pointer and trigger callbacks, systems, timer ids from `timers.setTimeout`), and call it from the exit handler. `removeEntity` cancels nothing: a timer started during the load still fires after the unload unless the disposer clears it or the callback checks that its entity still exists.
 
+**Thousands of placed items across a big World: stream by distance.** Rooms with walls suit trigger areas; an open track, forest or city with thousands of GLBs does not. Creating them all in `main()` stalls the scene: in one Creator Fund World, 7,424 GLBs created at boot held the Explorer busy for 14 s (2026-12). Keep the placements as data, bucketed on a grid, and run a system a few times a second that:
+- creates the items within an inner radius of the player and removes those past a larger outer radius (the gap stops items flickering at the edge);
+- changes at most a fixed number per run, nearest first, so a teleport spreads its work over several frames.
+
 ## Common Performance Pitfalls
 
 Pitfalls with no section of their own above (pooling, LOD, textures, throttling, repeated models and preloading each have one):

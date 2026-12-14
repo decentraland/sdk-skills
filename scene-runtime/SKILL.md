@@ -21,6 +21,8 @@ executeTask(async () => {
 
 **A throw in `main()` costs everything after it.** The SDK's startup catches the exception (or the rejected promise of an `async main`) and only logs it, so the scene keeps running with half its setup done and nothing obviously wrong on screen. Run each optional feature's setup in its own `try/catch` that logs the feature's name, and put essentials before decorations.
 
+**A system that throws every frame stops the whole scene in under a second.** The Explorer tolerates 30 JavaScript exceptions per rolling minute; the 31st puts the scene in the `JavaScriptError` state and it stops ticking (unity-explorer `SceneExceptionsHandler`, `JAVASCRIPT_EXCEPTIONS_PER_MINUTE_TOLERANCE = 30`; engine-side exceptions get 3). Give each system its own guard: wrap the body in `try/catch`, log the first failure with the system's name, count the repeats, and fix the cause. Write that wrapper as a helper your systems use (`addGuardedSystem(name, fn)`) instead of reassigning `engine.addSystem`. A catch that logs once and then stays quiet hides a broken feature for the rest of the session: keep the count visible in preview (Creator Fund review, 2026-12: seven of 25 funded scenes wrapped their systems in catches, three by reassigning `engine.addSystem`, some logging only the first error).
+
 **A scene reload starts from nothing.** A hot reload on save, the explorer's reload command or MCP `reload_scene` disposes the scene and starts a fresh JavaScript context that runs `main()` again (Unity explorer `ECSReloadScene`): no module-level or `static` state survives it. State that must outlive a reload lives on a server (**authoritative-server** → Storage, or your own backend).
 
 ## HTTP: fetch & signedFetch
@@ -448,7 +450,7 @@ Spawning, listing and killing portable experiences from a scene (`~system/Portab
 
 ## Testing Framework
 
-Writing scene tests with `@dcl/sdk/testing` (generator tests, the four assertions, where tests run): `{baseDir}/references/testing.md`.
+Writing scene tests with `@dcl/sdk/testing` (generator tests, the four assertions, where tests run), and testing game rules in plain Node without a preview: `{baseDir}/references/testing.md`.
 
 ## Logging
 

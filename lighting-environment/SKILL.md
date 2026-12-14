@@ -264,6 +264,7 @@ Mobile enforces flat scene limits on **authored** lights: **8 soft / 16 hard** l
 On top of that, each mobile **graphics profile** only activates a budget of the **nearest** light sources — **0 on Very Low, up to 8 on High** — and lower profiles may disable shadows entirely. So:
 
 - Authoring 20 lights still costs the full scene budget even though at most 8 ever emit. Author to 8 rather than leaning on the runtime budget.
+- **More lamps than lights: pool them.** When the scene has more light fixtures than the budget (a street of lamps, a light per player base), create a fixed pool of at most 8 `LightSource` entities once and never delete them. Every half second, rank the fixtures (same floor first, then distance to the player, dropping anything past the light's reach), move pool lights onto the winners and switch the leftovers off with `active: false`. Let a light keep its fixture while that fixture stays in the winning set, so lights don't jump between two fixtures at similar distances. The authored count stays at 8 however many fixtures there are (Creator Fund review 2026-12).
 - On Very Low **no** scene light is active: keep the no-light baseline from Light Limits.
 
 Full mobile limit table: **optimize-scene** → *Mobile Scene Limits*.
