@@ -244,7 +244,7 @@ engine.addSystem(() => {
 
 ## MessageBus
 
-Send custom messages between players (fire-and-forget, no persistence). The SDK marks `MessageBus` `@deprecated` and the docs say it may be removed in a future version; it still works. Use `syncEntity` for anything late joiners need (the docs' recommendation for most cases), and keep `MessageBus` for transient effects.
+Send custom messages between players (fire-and-forget, no persistence). The SDK marks `MessageBus` `@deprecated` and the docs say it may be removed in a future version; it still works. Use `syncEntity` for anything late joiners need (the docs' recommendation for most cases), and keep `MessageBus` for transient effects. In an `authoritativeMultiplayer` scene the mobile app sends every MessageBus message to the auth server only, so relay effects through the server: **authoritative-server** → *MessageBus is client-only*.
 
 ```typescript
 import { MessageBus } from '@dcl/sdk/message-bus'

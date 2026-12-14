@@ -65,10 +65,9 @@ While the player is gliding (glider open), forces behave differently:
 
 ## How far an impulse throws the player
 
-Desktop client values (unity-explorer `CharacterControllerSettings.asset` and `CharacterMotion/Velocity/*`, read 2026-12), matching in-preview measurements from a shipped scene (2026-10):
-
 Tune these in the desktop Explorer, not the Bevy preview (the Creator Hub's default): released Bevy builds cap an impulse per axis instead of as a vector, add an upward push to the fall instead of stopping it, and let the glider fade a push within about 0.1 s. A fix that matches Unity was merged on 2026-12-13 (dcl-one #4496) and is not in a release yet.
 
+Desktop client values (unity-explorer `CharacterControllerSettings.asset` and `CharacterMotion/Velocity/*`, read 2026-12), matching in-preview measurements from a shipped scene (2026-10):
 
 - **One impulse unit is 1 m/s.** Δv = impulse / `CharacterMass`, and the mass is 1. A force of 1 adds 1 m/s².
 - **An upward impulse cancels the fall first.** Any impulse with a positive `y` zeroes a falling player's downward speed, then adds its own. So `+20` on a player falling at 20 m/s throws them up at about 20 m/s; it does not merely stop them. A small upward impulse therefore levels any exit, whatever the speed of the fall before it.

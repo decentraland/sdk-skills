@@ -385,7 +385,7 @@ Mount `OkPrompt` and `Announcement` as children of the root UI component so they
 
 ### Scrollable container
 
-Set `overflow: 'scroll'` on a parent with fixed dimensions; content that exceeds it scrolls via drag or mouse wheel. The desktop client always draws both scrollbars on a scroll container, with nothing to scroll too (unity-explorer `UiElementUtils.cs`; react-ecs exposes no prop to hide them), and the scroll view takes the clicks over its area. Set `'scroll'` only while the content is taller than the box, and `'hidden'` otherwise. Values: `'hidden'` (clip), `'visible'` (overflow extends beyond parent), `'scroll'`.
+Set `overflow: 'scroll'` on a parent with fixed dimensions; content that exceeds it scrolls via drag or mouse wheel. The desktop client always draws both scrollbars on a scroll container, even when there is nothing to scroll (unity-explorer `UiElementUtils.cs`; react-ecs exposes no prop to hide them), and the scroll view takes the clicks over its area. Set `'scroll'` only while the content is taller than the box, and `'hidden'` otherwise. Values: `'hidden'` (clip), `'visible'` (overflow extends beyond parent), `'scroll'`.
 
 ```tsx
 <UiEntity uiTransform={{ width: 300, height: 400, overflow: 'scroll', flexDirection: 'column' }}>
