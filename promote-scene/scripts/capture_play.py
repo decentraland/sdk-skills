@@ -51,10 +51,12 @@ Needs the Screen & System Audio Recording permission for the responsible app (Te
 Cursor, the Claude desktop app, Decentraland Creator Hub when the assistant runs inside it): macOS charges the
 grant to that app, not to the shell. Without it screencapture writes nothing; the script checks with a 1 s recording first and stops, naming the
 app and its path. `swift -e 'import CoreGraphics; print(CGRequestScreenCaptureAccess())'` registers the
-running app and has macOS prompt for it; references/video-capture.md has the walkthrough.
+running app and has macOS prompt for it (swift needs the Xcode Command Line Tools: `xcode-select -p`);
+references/video-capture.md has the walkthrough.
 WINDOW AND UI: launch the client yourself with --disable-hud (Decentraland's UI hidden, the scene's kept) and
 --windowed-mode --resolution 1920x1080, placed with Unity's prefs (video-capture.md, rung 2 step 3); the MCP
-server is then on 8123 (MCP_PORT=<port> for another). Only nametags need the creator: N has no flag or tool.
+server is then on 8123; for another port pass --mcp-port <port> to the client and set MCP_PORT=<port> here.
+Only nametags need the creator: N has no flag or tool.
 PRIVACY: everything on that display is recorded. Before recording, turn on Do Not Disturb (Focus) and move
 chats, mail and other private windows off it. The permission stays on for that app (and everything later
 run from it) until the creator turns it off in the same pane.
@@ -342,21 +344,33 @@ def record_fixed(display, seconds, path, audio_device=None):
         sys.exit('%s\n--audio-device takes the CoreAudio device UID (e.g. BlackHole2ch_UID), not its display name.' % err[:200])
     if code != 0 or not os.path.exists(path) or os.path.getsize(path) == 0:
         app = host_app() or 'the app this shell runs under (Terminal, iTerm, VS Code, Cursor...)'
+        prompt = (' (or run: swift -e \'import CoreGraphics; print(CGRequestScreenCaptureAccess())\'\n'
+                  'to register it and get the prompt)' if has_clt() else
+                  ' (+ adds it when it is not listed)')
         sys.exit('screencapture recorded nothing from display %s (exit %s%s).\n'
                  'Usually the Screen & System Audio Recording permission is off for %s.\n'
                  'Open the pane with:  open "%s"\n'
-                 'turn on the entry for that exact app (or run: swift -e \'import CoreGraphics; print(CGRequestScreenCaptureAccess())\'\n'
-                 'to register it and get the prompt) and run this again;\n'
+                 'turn on the entry for that exact app%s and run this again;\n'
                  'if it still records nothing, quit and reopen %s first.\n'
                  'Without --screen, takes record frames and need no permission.'
-                 % (display, code, (': ' + err[:200]) if err else '', app, SETTINGS_PANE, app))
+                 % (display, code, (': ' + err[:200]) if err else '', app, SETTINGS_PANE, prompt, app))
     return path
+
+
+def has_clt():
+    """True when the Xcode Command Line Tools are installed; without them `swift` opens an install dialog."""
+    try:
+        return subprocess.run(['xcode-select', '-p'], capture_output=True).returncode == 0
+    except OSError:
+        return False
 
 
 def host_app():
     """'<name> (<path>)' of the app macOS charges this process's Screen Recording to, or None.
-    Asks for the responsible process (libSystem, no root); falls back to the first .app up the parent chain,
-    starting at the parent since the interpreter can itself be an .app (Python.app)."""
+    Asks for the responsible process (libSystem, no root). That is usually the terminal or editor; when Python
+    is its own responsible process (framework Python over ssh or from launchd) it is Python.app, and TCC then
+    really does charge Python.app, so it is named. Without that call, falls back to the first .app up the
+    parent chain, starting at the parent since the interpreter can itself be an .app (Python.app)."""
     def app_of(pid):
         comm = subprocess.run(['ps', '-o', 'comm=', '-p', str(pid)], capture_output=True, text=True).stdout.strip()
         if '.app/' not in comm:
@@ -366,8 +380,9 @@ def host_app():
     try:
         import ctypes
         rpid = ctypes.CDLL(None).responsibility_get_pid_responsible_for_pid(os.getpid())
-        if rpid > 0 and app_of(rpid):
-            return app_of(rpid)
+        found = app_of(rpid) if rpid > 0 else None
+        if found:
+            return found
     except (OSError, AttributeError):
         pass
     pid = os.getppid()

@@ -17,7 +17,7 @@ Always 16:9 1920×1080, 30 fps, H.264. Captions on screen, so it works muted. A 
 
 ## Footage ladder (say in the report which rung each shot used)
 
-Full rules, the capture script and what was learned recording real scenes: `{baseDir}/references/video-capture.md`. Read it before choosing a source. Footage is recorded with the Explorer's UI hidden (U, and N for nametags: its Hide the platform UI section).
+Full rules, the capture script and what was learned recording real scenes: `{baseDir}/references/video-capture.md`. Read it before choosing a source. Footage is recorded with the Explorer's UI hidden: the agent launches the client with `--disable-hud`, the creator presses U in their own sessions, and N hides nametags in both (its Hide the platform UI section).
 
 1. **Real playthroughs** (`promote/footage/`, playtests, earlier capture sessions, or a session the creator plays now), indexed with `footage_index.py`.
 2. **Takes recorded from the Explorer** with `promote/tools/capture_play.py` (`--screen` for smooth motion).
@@ -30,13 +30,13 @@ A shot whose footage does not exist in any form gets `{ placeholder: "RECORD: �
 
 Square images (renders, quote cards) are cover-cropped to 16:9: set `focus: [50, 100]` on a quote card so its text at the bottom survives, and check the frame sheet.
 
-**Audio**: music whose licence covers this use, from any of three places: the scene's own files (`assets/**/*.ogg|mp3|wav`, copied or symlinked into `promote/music/`); a track the creator supplies with its licence; a track you download after reading its licence page.
+**Audio**: music whose licence covers this use, from any of three places: the scene's own files (`assets/**/*.ogg|mp3|wav`, copied or symlinked into `promote/music/`); a track the creator supplies with its licence; a track you download after reading its licence page and once the creator agrees to that download (name the track, source and licence when you ask: **sdk-scenes** → *Fetching assets from external sources*).
 
 - **Fits**: public domain and CC0; CC BY with its credit; the Pixabay Content License (no credit). Any video needs a licence that allows putting the track to picture; a paid ad also needs commercial use.
-- **Fails**: CC BY-ND and every ND licence (setting music to picture is an adaptation under CC 4.0); NC licences in a paid ad; CC BY-SA in an ad (the video would have to be BY-SA too); songs ripped from streaming services or videos. A "royalty-free" or "free music" label is a price, not a licence: read the terms.
-- **Record** each track that is not the scene's own in `promote/music/CREDITS.md` (title, author, source URL, licence with version and URL, date retrieved) and in the README's Rights note. A required credit goes in the post text or the ad's description, or on the end card where the platform has neither.
+- **Fails**: CC BY-ND and every ND licence (setting music to picture is an adaptation under CC 4.0); CC BY-SA in any video, organic posts included (as an adaptation, the whole video would have to be released under BY-SA, so anyone could reuse the cut); NC licences in a paid ad; songs ripped from streaming services or videos. A "royalty-free" or "free music" label is a price, not a licence: read the terms.
+- **Record** each track that is not the scene's own in `promote/music/CREDITS.md` (title, author, source URL, licence with version and URL, date retrieved) and in the README's Rights note. A required music credit goes in the post text or the ad's description, or on the end card where the platform has neither (the video itself is what reuses the track; credits for the scene's own assets stay in the scene description, `brand-and-ip.md`).
 - Some library tracks are registered with YouTube Content ID, so a Short can draw a claim despite a valid licence: say so when the track comes from a library.
-- Sources with music filters (OpenGameArt music, Kenney's music jingles, Pixabay) and the credit format: `{baseDir}/../audio-video/references/free-audio-sources.md`. Choosing between punchy candidates: measure each track's beat grid and where its drop sits (`cutting-footage.md` > Music and the beat grid).
+- **Where to look**: OpenGameArt's music search with the CC0 filter (`https://opengameart.org/art-search-advanced?field_art_type_tid%5B%5D=12&field_art_licenses_tid%5B%5D=4`; an entry may list several licences, read its `License(s)` line); Kenney's `music-jingles` pack (CC0, browser zip); Pixabay Music (`https://pixabay.com/music/`, Pixabay Content License, no credit; the site refuses plain `curl`, so the creator downloads it in a browser, and some of its tracks are registered with Content ID). The credit format (TASL: title, author, source, licence) and the other audio sources are in the **audio-video** skill's `references/free-audio-sources.md` when it is installed. Choosing between punchy candidates: measure each track's beat grid and where its drop sits (`cutting-footage.md` > Music and the beat grid).
 
 Scene ambience loops (a drone, a hum) work well under 10 s posts. `music: null` is a valid answer. Recordings are used muted; the mix is music only.
 
