@@ -30,7 +30,15 @@ A shot whose footage does not exist in any form gets `{ placeholder: "RECORD: �
 
 Square images (renders, quote cards) are cover-cropped to 16:9: set `focus: [50, 100]` on a quote card so its text at the bottom survives, and check the frame sheet.
 
-**Audio**: only the scene's own files (`assets/**/*.ogg|mp3|wav`, copied or symlinked into `promote/music/`) or a track the creator put in `promote/music/` and named the licence for. Never download music. Scene ambience loops (a drone, a hum) work well under 10 s posts. `music: null` is a valid answer. Recordings are used muted; the mix is music only (paid ads add the game's sound: `paid-ads.md` §6).
+**Audio**: music whose licence covers this use, from any of three places: the scene's own files (`assets/**/*.ogg|mp3|wav`, copied or symlinked into `promote/music/`); a track the creator supplies with its licence; a track you download after reading its licence page.
+
+- **Fits**: public domain and CC0; CC BY with its credit; the Pixabay Content License (no credit). Any video needs a licence that allows putting the track to picture; a paid ad also needs commercial use.
+- **Fails**: CC BY-ND and every ND licence (setting music to picture is an adaptation under CC 4.0); NC licences in a paid ad; CC BY-SA in an ad (the video would have to be BY-SA too); songs ripped from streaming services or videos. A "royalty-free" or "free music" label is a price, not a licence: read the terms.
+- **Record** each track that is not the scene's own in `promote/music/CREDITS.md` (title, author, source URL, licence with version and URL, date retrieved) and in the README's Rights note. A required credit goes in the post text or the ad's description, or on the end card where the platform has neither.
+- Some library tracks are registered with YouTube Content ID, so a Short can draw a claim despite a valid licence: say so when the track comes from a library.
+- Sources with music filters (OpenGameArt music, Kenney's music jingles, Pixabay) and the credit format: `{baseDir}/../audio-video/references/free-audio-sources.md`. Choosing between punchy candidates: measure each track's beat grid and where its drop sits (`cutting-footage.md` > Music and the beat grid).
+
+Scene ambience loops (a drone, a hum) work well under 10 s posts. `music: null` is a valid answer. Recordings are used muted; the mix is music only (paid ads add the game's sound: `paid-ads.md` §6).
 
 ## Setup (first video only)
 
