@@ -30,7 +30,7 @@ A shot whose footage does not exist in any form gets `{ placeholder: "RECORD: โ€
 
 Square images (renders, quote cards) are cover-cropped to 16:9: set `focus: [50, 100]` on a quote card so its text at the bottom survives, and check the frame sheet.
 
-**Audio**: only the scene's own files (`assets/**/*.ogg|mp3|wav`, copied or symlinked into `promote/music/`) or a track the creator put in `promote/music/` and named the licence for. Never download music. Scene ambience loops (a drone, a hum) work well under 10 s posts. `music: null` is a valid answer. Recordings are used muted; the mix is music only.
+**Audio**: only the scene's own files (`assets/**/*.ogg|mp3|wav`, copied or symlinked into `promote/music/`) or a track the creator put in `promote/music/` and named the licence for. Never download music. Scene ambience loops (a drone, a hum) work well under 10 s posts. `music: null` is a valid answer. Recordings are used muted; the mix is music only (paid ads add the game's sound: `paid-ads.md` ยง6).
 
 ## Setup (first video only)
 

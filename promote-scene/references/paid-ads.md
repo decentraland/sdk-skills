@@ -9,7 +9,7 @@ Sources: three Claim Bite ad productions (2026-11-26) and the campaign team's de
 Read first, then ask for whatever is still missing, one or two at a time:
 
 - **The game's GDD or repo.** A GDD from **dcl-gdd** already answers two inputs: first-session content is §2 *First Minutes* (0 s to the natural stopping point) plus §4.2's *End of first session* row, and **the engaged event** is §3's *Engaged moment* row. Without them, ask: which core-loop moment counts (first ore sold, first cat adopted, first round finished), and what a brand-new player reaches in the first session. Also find the game's own audio files.
-- **The footage inventory.** Run `python3 promote/tools/footage_index.py` (copied from `{baseDir}/scripts/`; pass any other folder that holds recordings) and read `promote/footage/_index/INDEX.md`: every recording with its length, shape and per-minute contact sheets with timestamps. Write in its notes column which recordings show first-session play and who played. Real playthroughs come first (footage ladder in `{baseDir}/references/video-posts.md`). Run it while no Explorer preview of the scene is up, or with `--out` outside the scene folder.
+- **The footage inventory.** Run `python3 promote/tools/footage_index.py` (copied from `{baseDir}/scripts/`; pass any other folder that holds recordings) and read `promote/footage/_index/INDEX.md`: every recording with its length, shape and per-minute contact sheets with timestamps. Write in its notes column which recordings show first-session play and who played. Real playthroughs come first (footage ladder in `{baseDir}/references/video-capture.md`); new recordings are made with the Explorer's UI hidden (its Hide the platform UI section). Run it while no Explorer preview of the scene is up, or with `--out` outside the scene folder.
 - **Market and language, platform (Meta, TikTok, Google PMax, X), mobile or desktop placement.**
 - **Do the game's rewards have monetary value?** If yes, stop and ask for a legal and ad-policy review before writing anything.
 
@@ -36,7 +36,7 @@ Each game has its own audience. Derive it per game, with the same evidence disci
 
 - **Promise ledger.** List every shot and every claim with where a new player meets it in the first session. A shot from late-game content carries an honest time label ("after a few days"), or goes back to the game team as design feedback. The ledger applies to the GDD too: claim only features the footage shows (Claim Bite showed the boom-town bonus; the GDD's idle miner and houses were not on screen, so they stayed out).
 - **Real gameplay only.** A "not actual gameplay" disclaimer does not make a fake shot acceptable. A short stylised intro followed by real gameplay is fine.
-- **Other players on screen.** When a mechanic needs more than one player to make sense (a race, a trade, a shared build), automated co-players are acceptable: avatars you drive in the real game (a second client, test accounts, scripted takes). Generated or composited people are fake gameplay. Captions never pass a staged handful off as a live crowd.
+- **Other players on screen.** When a mechanic needs more than one player to make sense (a race, a trade, a shared build), automated co-players are acceptable: avatars you drive in the real game (a second client, test accounts, scripted takes). Generated or composited people are fake gameplay. Captions never pass a staged handful off as a live crowd. Test accounts carry telling names: record with nametags hidden (N in the Explorer).
 - No money or gambling framing when the market's audience reads it as a scam (§2), and anything the ad platform restricts, always.
 
 ## 4. Concepts and hooks
@@ -45,6 +45,7 @@ Each game has its own audience. Derive it per game, with the same evidence disci
 - **Round 1 is a slate of 4–6 concepts** that differ in motivation, format and hook. Five captions on one clip are one concept, not five.
 - **Prefer formats that keep player quality** over formats that only win installs. Fail and blooper reels belong to organic posting, or to a clearly labelled test.
 - Organic `modelled_on` examples (posts and Shorts that did well in a venue) are **attention evidence only**: they show a format holds eyes, not that it brings players who stay.
+- This early payoff replaces the tease-and-pay-off-at-the-end shape of footage posts in `{baseDir}/references/cutting-footage.md`; its dead-space, beat-grid and 9:16 framing rules still apply.
 - The end card matches the first screen a new player sees, and names the right destination for the platform (§6 rule 7).
 
 ## 5. Delivery set (campaign team spec, 2026-11-27)
@@ -79,17 +80,18 @@ for l in pt en; do for r in 9x16 1x1 4x5; do npx remotion render C01-$r-$l ../ad
   npx remotion render C01-$l ../ads/claimbite_C01_16x9_$l.mp4; done
 ```
 
+Then normalise each file's loudness with the command in `{baseDir}/references/video-posts.md` > Render and verify, so the platforms play every creative at the same level.
+
 ## 6. Production rules (from the Claim Bite runs)
 
-1. **Frame 0 is bright gameplay with the hook already on screen.** Never fade in from black: Slack, X and the ad platforms use frame 0 as the thumbnail. An opening card (`from: 0`, `over: true`) is fully visible at frame 0; give the first shot no `dip`. Check every render: `ffprobe -v error -f lavfi -i "movie=<file>,select=eq(n\,0),signalstats" -show_entries frame_tags=lavfi.signalstats.YAVG -of csv=p=0` prints frame 0's mean luma; black is 16, so it must be well above that (a bright gameplay frame reads around 100).
+1. **Frame 0 is bright gameplay with the hook already on screen** (`{baseDir}/references/video-posts.md` > Frame 0 is the thumbnail): the ad platforms use it as the thumbnail. `check_ads.py` measures frame 0 of every file.
 2. **Screen every chosen moment for banned content before cutting**, at 1-second resolution (`fps=1` sheet of just that window), not from a sparse contact sheet. Both Claim Bite drafts landed on gambling material by accident.
-3. **Crop currency and money HUDs** when the market rules them out, or flag them for a person to decide: `zoom: 1.15` with `focus` on the opposite edge pushes a top bar out of frame.
+3. **Keep currency and money HUDs out** when the market rules them out, or flag them for a person to decide. In a new recording, pressing U twice hides the scene's whole UI, that HUD included (`video-capture.md` > Hide the platform UI); when the game needs the rest of its HUD, or the footage exists already, crop: `zoom: 1.15` with `focus` on the opposite edge pushes a top bar out of frame.
 4. **Read the GDD first**; claim only what the footage proves (the promise ledger).
-5. **Music from the game repo's own audio** (`assets/sounds/` or wherever the scene keeps it), game sound mixed underneath at about 25 %. Say so when the scene's live loop is not in the repo.
+5. **Music from the game repo's own audio** (`assets/sounds/` or wherever the scene keeps it), game sound mixed underneath at about 25 %. Say so when the scene's live loop is not in the repo. This is the ad exception to the posts' music-only mix: the template plays recordings muted, so cut each shot's window of the recording's own audio into `promote/music/` (from `promote/`: `ffmpeg -ss <trimStart> -t <shot length> -i footage/<take>.mp4 -vn -c:a aac music/<id>-shot<n>.m4a`) and add it as `sounds: [{ file: "music/<id>-shot<n>.m4a", at: <shot from>, volume: 0.25 }]`. `capture_play.py` takes have no audio unless recorded with `--audio-device` (its header).
 6. **Brand layer** for campaigns run with the Decentraland campaign team (the ad sends players to Decentraland, so its layer is Decentraland's; the game's own name and logo still lead the creative): text and graphics follow the DCL ONE design system (Figma, ask the team for the file); Inter Bold for titles and buttons, Inter Semi Bold for captions; `#FF2D55` for the call-to-action button, `#161518` for dark backgrounds, a 60 % black backdrop behind captions; the Decentraland logo from the brand Drive folder, white on dark end cards. Font sizes scale proportionally for 1080 × 1920. Known gap: an ffmpeg-only pipeline cannot draw the design system's rounded button corners; Remotion can.
 7. **Call to action per platform.** Mobile ads name the app ("Play free in the Decentraland app", in the market's language). Desktop and X placements say "Play free in Decentraland" and never mention the app.
 8. **Desktop audiences get the 16:9 master**, not the vertical cut.
-9. **Mine existing recordings before new capture.** One recorded visit of about 13 minutes was enough for a 30-second ad.
 
 ## 7. Check before delivery
 
