@@ -31,7 +31,7 @@ const KenBurns: React.FC<{ src: string; move?: string; focus?: [number, number] 
 };
 
 const Media: React.FC<{ src: Source }> = ({ src }) => {
-  if ("placeholder" in src) return <Placeholder label={src.placeholder} />;
+  if ("placeholder" in src) return <Placeholder label={src.placeholder} pos="top" />; // top: clear of the cards
   if ("image" in src) return <KenBurns src={src.image} move={src.move} focus={src.focus} />;
   const focus = src.focus ?? [50, 50];
   // zoom scales around the focus point, pushing an edge (a currency HUD, a nameplate) out of frame

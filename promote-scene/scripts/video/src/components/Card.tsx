@@ -2,6 +2,7 @@ import { AbsoluteFill, Easing, useCurrentFrame, useVideoConfig } from "remotion"
 import type { Card as CardT } from "../edits";
 import { ACCENT, TEXT, ramp, safeArea, textScale, useText } from "../lib/config";
 import { DISPLAY_FONT, TEXT_SHADOW } from "../lib/fonts";
+import { KitImg } from "./KitImg";
 
 const SIZE = { md: 72, lg: 118, xl: 190 } as const;
 
@@ -33,6 +34,9 @@ export const Card: React.FC<{ card: CardT }> = ({ card }) => {
         opacity,
       }}
     >
+      {card.image ? (
+        <KitImg file={card.image} style={{ transform: `scale(${scale})`, maxWidth: "78%", maxHeight: "52%", objectFit: "contain", filter: "drop-shadow(0 10px 30px rgba(0,0,0,0.6))" }} />
+      ) : (
       <div
         style={{
           transform: `scale(${scale})`,
@@ -49,6 +53,7 @@ export const Card: React.FC<{ card: CardT }> = ({ card }) => {
       >
         {text}
       </div>
+      )}
     </AbsoluteFill>
   );
 };

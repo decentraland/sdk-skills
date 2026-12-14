@@ -49,8 +49,7 @@ $CAPTURE_OUT/_raw/probe-display<N>.jpg (read it to confirm the display) and prin
 The recording is variable frame rate (a frame only when the screen changes); the encode makes it constant.
 Needs the Screen & System Audio Recording permission for the responsible app (Terminal, iTerm, VS Code,
 Cursor, the Claude desktop app, Decentraland Creator Hub when the assistant runs inside it): macOS charges the
-grant to that app, matched by code signature, so another copy with the same name and bundle id does not count.
-Without it screencapture writes nothing; the script checks with a 1 s recording first and stops, naming the
+grant to that app, not to the shell. Without it screencapture writes nothing; the script checks with a 1 s recording first and stops, naming the
 app and its path. `swift -e 'import CoreGraphics; print(CGRequestScreenCaptureAccess())'` registers the
 running app and has macOS prompt for it; references/video-capture.md has the walkthrough.
 WINDOW AND UI: launch the client yourself with --disable-hud (Decentraland's UI hidden, the scene's kept) and
