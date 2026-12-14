@@ -6,6 +6,7 @@ How to wire beds, stingers and creature cues so a scene sounds alive without fat
 
 - **Decouple game and audio.** Game systems write a small shared state each frame (threat distance, threat awake, scripted scene running, player indoors, seconds since the creature's last cue); one audio system reads it and owns every bed, lull and stinger. The audio module imports nothing from the game.
 - **Throttle writes**: change `volume`/`playing` only when the value moves by more than ~0.01 (LWW dedup makes identical writes pointless).
+- **Start a long bed somewhere random**: `currentTime: Math.random() * clipSeconds`, with a small pitch spread (`0.9 + Math.random() * 0.2`), so a visit does not open on the same bar of the same recording every time.
 
 ## Sparse opening
 

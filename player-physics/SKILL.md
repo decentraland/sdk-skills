@@ -43,18 +43,18 @@ Full code (launch pad, wind tunnel, repulsion field, coordinate conversion): `{b
 
 ## Trigger-zone collider layers — which player fires the trigger
 
-`Physics.*` always affects the **local** player. When you drive forces from a `TriggerArea`, the collider mask decides which avatars fire the callback (verified in test scene [`5,5-collider-layers`](https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/5,5-collider-layers)):
+`Physics.*` always affects the **local** player. When you drive forces from a `TriggerArea`, the collider mask decides which avatars fire the callback. The local player carries both `CL_PLAYER` and `CL_MAIN_PLAYER`; a remote avatar carries only `CL_PLAYER` (unity-explorer `TriggerAreaHandlerSystem`, since #8865 in June 2026; godot-explorer `trigger_area.rs` matches):
 
 | Mask | Fires for |
 |------|-----------|
 | `ColliderLayer.CL_MAIN_PLAYER` | the **local** player only |
-| `ColliderLayer.CL_PLAYER` | **remote** avatars only (NOT the local player) |
-| `CL_PLAYER \| CL_MAIN_PLAYER` | both local and remote |
+| `ColliderLayer.CL_PLAYER` | every avatar: the local player **and** remote avatars |
+| `CL_PLAYER \| CL_MAIN_PLAYER` | every avatar (same as `CL_PLAYER`) |
 | `ColliderLayer.CL_PHYSICS` | never fires for any avatar (targets scene mesh/walls, not characters) |
 
-**Prefer `CL_MAIN_PLAYER` for player-physics trigger zones.** Because the callback then only fires for the local player, you do not need a remote-vs-local guard, and the force is applied to the one avatar it can affect. A launch pad using `CL_PLAYER` alone will NOT fire for the local player (only for remote avatars), so it never launches the person standing on it — a common bug.
+**Prefer `CL_MAIN_PLAYER` for player-physics trigger zones.** Because the callback then only fires for the local player, you do not need a remote-vs-local guard, and the force is applied to the one avatar it can affect. With `CL_PLAYER`, the callback also fires when a remote avatar walks onto the pad, and an unguarded handler launches the local player wherever they stand.
 
-If you do use `CL_PLAYER | CL_MAIN_PLAYER`, guard with `result.trigger?.entity === engine.PlayerEntity` — `result.trigger?.entity` is the entity that entered. Note: `result.triggeredEntity` is the trigger area's OWN entity, not the entrant, so comparing it to `PlayerEntity` never distinguishes who entered.
+If you do use `CL_PLAYER`, guard with `result.trigger?.entity === engine.PlayerEntity` — `result.trigger?.entity` is the entity that entered. Note: `result.triggeredEntity` is the trigger area's OWN entity, not the entrant, so comparing it to `PlayerEntity` never distinguishes who entered.
 
 ## Forces while gliding
 
@@ -64,6 +64,8 @@ While the player is gliding (glider open), forces behave differently:
 - **One-shot impulses** (`applyImpulseToPlayer`, `applyKnockbackToPlayer`) are **NOT** affected by gliding — identical whether the glider is open or closed.
 
 ## How far an impulse throws the player
+
+Tune these in the desktop Explorer, not the Bevy preview (the Creator Hub's default): released Bevy builds cap an impulse per axis instead of as a vector, add an upward push to the fall instead of stopping it, and let the glider fade a push within about 0.1 s. A fix that matches Unity was merged on 2026-12-13 (dcl-one #4496) and is not in a release yet.
 
 Desktop client values (unity-explorer `CharacterControllerSettings.asset` and `CharacterMotion/Velocity/*`, read 2026-12), matching in-preview measurements from a shipped scene (2026-10):
 

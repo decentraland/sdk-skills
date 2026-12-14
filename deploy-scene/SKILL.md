@@ -226,7 +226,7 @@ The Creator Hub also adds `cursor.config` and `cursorignore` (editor files the s
 
 **Ignore folders and globs, not long file lists.** The preview re-walks the project and tests every file against every pattern on each content request. One team's `.dclignore` listing about 1,330 single files took that from about 0.5 s to 6 s, and with asset bundles on, every wearable and emote lookup then timed out with a 502 (observed 2026-09).
 
-A JSON file that code `import`s is bundled into `bin/index.js`, so the file itself can be ignored.
+A JSON file that code `import`s is bundled into `bin/index.js`, so the file itself can be ignored. The import needs `"resolveJsonModule": true` in `tsconfig.json`'s `compilerOptions`: the template doesn't set it, and the build's type check then fails with `TS2732`, which stops build, deploy and the Creator Hub's Publish (`start --watch` only prints it).
 
 **Keep it up to date as the project grows.** Whenever working files exist in the project — Blender or other 3D source files, draft models, concept art, PSDs, spreadsheets, markdown notes, reference photos — add them (or their extensions) to `.dclignore` so the deployed scene stays as light as possible. When creating or editing a scene, add these patterns proactively; don't wait for the deploy to fail. Common additions:
 
@@ -274,6 +274,7 @@ After every publish, the content servers compress all `.gltf`/`.glb` models to a
   - The two registries number bundle versions in separate series (abgen in the `v1000`s, Unity in the `v40`s), so don't compare versions across them.
 - **`/detectabs` chat command:** in-world, tints models green (converted) or red (not yet converted).
 - **Reloading the scene is not enough** to pick up a new version — reload restarts the scene's code but doesn't fetch newly published content. **Any player who already loaded the scene this session keeps seeing the cached version until they fully close and re-enter Decentraland.** That includes you: after conversion completes, quit and relaunch, then re-enter via jump link or `/goto`.
+- **Show which build is running.** Before each build, have a script write the commit hash, the build time and a dirty-tree flag into a generated module (for example `src/build-stamp.ts`), log it at startup and show it small in a corner of the UI. Then a screenshot or a tester's message says which version they ran, and "my fix didn't work" can be told apart from the cache above or a deploy that never landed. At runtime, `getSceneInformation()`'s `urn` also names the deployed entity. Five of 25 Creator Fund scenes added one after testing a stale build (2026-12).
 
 The desktop preview already runs the same conversion locally, so catch conversion issues **before** publishing in its AB panel — see the **optimize-scene** skill ("Local Asset Bundle Preview").
 

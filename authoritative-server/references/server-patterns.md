@@ -298,6 +298,10 @@ room.onMessage('runEnd', (data, context) => {
 
 A client timer may still drive the on-screen clock; compare it with the server's only within the margin in **SKILL.md** → *Time runs on the server*. A leaderboard that is a local mock, or seeded with invented names, is not a leaderboard: leave it out of the build until the server path works.
 
+## Sizing a synced component
+
+Size a list held in one component from its serialized form (`@dcl/ecs` schemas): `String` 4 bytes + its UTF-8 bytes, `Number` / `Float` / `Int` 4, `Int64` 8, `Boolean` 1, `Array` 4 + its items, and a `Map` only its fields. A board row `{ address, name, score }` is 46 + (4 + name) + 4 bytes, so 150 rows with 15-character names come to about 10 KB, near the 12 KB per-update limit (SKILL.md → *Messages*): cap name length on the server and give each board its own component.
+
 ## Chunking large room payloads
 
 A room message over ~13 KB is refused (**SKILL.md** → *Messages*). Split on code points while counting UTF-8 bytes (`string.length` counts UTF-16 units, so non-ASCII text overshoots), and reassemble per sender, key and version so a live update racing a snapshot never mixes two versions. On the server, where the chunks come from clients, the receiver also range-checks the indices, caps the chunk count and drops abandoned buffers.
@@ -417,6 +421,57 @@ When the server grants rewards itself (on a completion, on rejoin retries), keep
 - **Persist `claiming` before the request, and send only if that save resolved `true`.** On load, turn a leftover `claiming` into `failed` and retry it later: the crash may have come before or after the provider saw the request.
 - **Turn on the provider's per-player limit too** (a dispenser's "limit assignments"), so a request that went through but timed out cannot grant twice on retry.
 - Decide guest status from server data (`PlayerIdentityData`); a player the server has not seen yet counts as a guest and keeps the reward `earned` until a later check.
+
+## One request at a time per wallet
+
+Two messages from one player that arrive together both run their handler, and each handler that `await`s Storage reads the same stored value: both grant, or the second write erases the first. Chain each wallet's requests and keep its loaded record in memory, so every request builds on the previous one and none is dropped (an in-flight set refuses the second instead):
+
+```typescript
+const records = new Map<string, PlayerRecord>()     // loaded once per wallet, then reused
+const queues = new Map<string, Promise<void>>()
+
+room.onMessage('questRequest', (data, context) => {
+  if (!context) return
+  const address = context.from.toLowerCase()
+  const next = (queues.get(address) ?? Promise.resolve()).then(() => handleRequest(address, data))
+  queues.set(address, next)
+  void next.then(() => { if (queues.get(address) === next) queues.delete(address) })
+})
+// handleRequest catches its own errors: a rejection would break the chain for that wallet
+```
+
+Remove a wallet's `records` entry when the presence sweep below finds the player gone (after its last save), or the map grows by every wallet ever seen.
+
+## Free what a player holds with a presence sweep
+
+A "leave" message is never guaranteed: a closed tab or a dropped connection sends nothing. Every 1–2 s, build the set of present addresses from `PlayerIdentityData` and release everything held by a wallet not in it (a seat, a carried prop, a turn). Skip the scan while nothing is held.
+
+```typescript
+let sweepTimer = 0
+engine.addSystem((dt) => {
+  sweepTimer += dt
+  if (sweepTimer < 1.5 || holders.size === 0) return
+  sweepTimer = 0
+  const present = new Set<string>()
+  for (const [, id] of engine.getEntitiesWith(PlayerIdentityData)) present.add(id.address.toLowerCase())
+  for (const address of holders.keys()) if (!present.has(address)) release(address)
+})
+```
+
+Clients do the same for per-player visuals they pooled for remote players: release a player's visuals when their address leaves the visible set, whatever messages did or did not arrive.
+
+## A vehicle one player drives
+
+The pilot's client simulates the vehicle so steering feels immediate; the server relays it; everyone else follows.
+
+- **Server:** seat arbitration on the server (first request pilots, later ones ride, all from `context.from`). Accept a `pose` message only from the recorded pilot, check every number with `Number.isFinite`, keep the position inside the route's bounds and the step within the vehicle's top speed since the last accepted pose, then write a server-only synced component (validator: server-only writes). Free the seat with the presence sweep above.
+- **Pilot:** send the pose at a fixed rate (10 Hz) only while it changes; nothing while the vehicle is still.
+- **Everyone else:** move toward the synced pose each frame with a frame-rate-independent factor (`t = Math.min(1, sharpness * dt)`, `Vector3.lerp` / `Quaternion.slerp`), and snap when the gap exceeds a distance (a teleport, the first pose).
+- **Leaving:** a player who steps off locally sets a pending flag until the server's state shows them gone, so the stale synced state does not seat them again.
+
+## Self-healing resend across two backends
+
+Progress recorded on the Multiplayer Server and proven on another backend (SKILL.md → *A second backend beside the Multiplayer Server*). When the client sees the proof (the item is in the inventory the other backend serves) and the step is still missing on this server, it re-sends the step once per visit. The server ignores transitions that do not apply and answers every request with the full state, so a resend is harmless.
 
 ## State Reconciliation
 
@@ -544,10 +599,13 @@ room.onMessage('claimPoint', (data, context) => {
 // and always flush the relevant key at real checkpoints (game over, player leaves).
 // set() resolves false when the write failed (e.g. host-call cap hit) — keep the
 // key dirty so the next flush retries it instead of losing the update.
+// Clear the key BEFORE the await: a score change that lands during the write marks it
+// dirty again, so the next flush saves it. Clearing after the await would lose that change.
 async function flush() {
-  for (const address of dirty) {
+  for (const address of [...dirty]) {
+    dirty.delete(address)
     const ok = await Storage.player.set(address, 'score', String(scores[address]))
-    if (ok) dirty.delete(address)
+    if (!ok) dirty.add(address)
   }
 }
 ```
@@ -569,9 +627,10 @@ const dirty = new Set<string>() // addresses whose save changed since the last f
 
 // Checkpoint flush for this example: writes the whole save under the 'save' key
 async function flushSaves() {
-  for (const address of dirty) {
+  for (const address of [...dirty]) {
+    dirty.delete(address) // before the await, so a change during the write stays dirty
     const ok = await Storage.player.set(address, 'save', saves[address]) // false = not persisted, retry next flush
-    if (ok) dirty.delete(address)
+    if (!ok) dirty.add(address)
   }
 }
 
@@ -600,6 +659,8 @@ room.onMessage('playerJoin', async (_data, context) => {
 ```
 
 `??=` keeps whichever value landed first if two joins race. Same rule for scene-wide state: `Storage.get(key)` → create only on `null`.
+
+**Load a crowd a few at a time.** Each uncached read is a host call, and players who arrive together (an event teleport, a server restart with people inside) send one read per player per key at once. Reads over the in-flight cap (*Server Resource Limits* below) fail, and those players get `saveUnavailable`. Queue joins and keep at most about five loads in flight (Creator Fund review 2026-12: 16 players joining at once made about 64 reads, and the ones over the cap failed). When a player can earn before their save arrives, add the earnings to a pending record and merge it into the save once it loads, so the action still counts.
 
 ### Validate every transfer on the server
 
@@ -713,8 +774,8 @@ Limits a scene creator can realistically hit and should design around:
 | Async turn settle | **60,000 ms** | overrun terminates & disposes the isolate |
 | Inbound messages per peer | **300** per **1,000 ms** window | excess data frames dropped |
 | Inbound packet size | **131,072 bytes** (128 KB) per packet | oversized packet dropped entirely |
-| Concurrent `signedFetch` | **32** in-flight | additional fetches queue/block |
-| Fetch timeout | **15,000 ms** per attempt | fetch fails |
+| Concurrent plain `fetch` | **32** in-flight | the next `fetch` rejects (`fetch: too many concurrent requests`), no queue; `signedFetch` and Storage have no cap of their own beyond the 40 host calls |
+| Fetch timeout | **15,000 ms** per attempt until the headers arrive, 2 attempts (5xx and 429 retried, `PUT` included) | fetch fails; a body that stalls after the headers has no deadline, so race long reads against your own timer |
 | Max fetch redirects | **5** hops | fetch fails on the 6th redirect |
 | Max fetch response body | **10 MB** | fetch fails |
 | Max open WebSockets | **32** concurrent | additional connections rejected |
@@ -729,7 +790,7 @@ The in-flight host-call cap is **isolate-wide**: one counter (`maxInflightHostCa
 
 Design implications:
 - **Storage**: keep working state in memory; persist only at checkpoints (see Storage Patterns above). Never `Storage.set` per event/tick, and always check the boolean it resolves to — `false` means the write did not persist.
-- **Memory**: in-memory state is the right place for working data, but it is not unbounded — 256 MB caps how much you can cache. Prune stale per-player state when players leave.
+- **Memory**: in-memory state is the right place for working data, but it is not unbounded — 256 MB caps how much you can cache. Prune stale per-player state when players leave (*Free what a player holds with a presence sweep*).
 - **CPU**: never run unbounded synchronous loops on the server; a single turn exceeding 10 s kills the isolate for all players. Spread heavy work across ticks with a dt-accumulator system.
 - **Messages**: throttle client→server sends; a peer exceeding 300 msgs/s has excess frames dropped (they are lost, not queued). Never send per-frame.
 

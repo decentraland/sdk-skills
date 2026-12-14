@@ -20,7 +20,7 @@ export const Post: React.FC<{ editId: string; lang?: string }> = ({ editId, lang
           trimBefore={sec(music.trimStart ?? 0)}
           loop={music.loop ?? false}
           // ramp() keeps the range valid when fadeOut is 0 or longer than the video
-          volume={(f) => ramp(f, [0, sec(0.5), durationInFrames - fade, durationInFrames - 1], [0, music.volume ?? 0.8, music.volume ?? 0.8, 0])}
+          volume={(f) => ramp(f, [0, Math.max(1, sec(music.fadeIn ?? 0.5)), durationInFrames - fade, durationInFrames - 1], [0, music.volume ?? 0.8, music.volume ?? 0.8, 0])}
         />
       )}
       {(edit.sounds ?? []).map((snd, i) => (

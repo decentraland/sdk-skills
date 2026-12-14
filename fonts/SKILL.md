@@ -133,6 +133,7 @@ The desktop client loads scene fonts only from asset bundles, never from the raw
 
 ## Glyphs and legibility
 
+- **Write capitals in the string.** A display face that draws lowercase letters as capitals does so only where it renders; wherever the fallback `font` shows (the cases in *RULE: Always set `font` next to `fontSrc`*), the text appears in its real mixed case. Uppercase the value yourself (`'GAME OVER'`, or `.toUpperCase()` in the code that sets a bound string).
 - A custom font only draws the characters it contains. Characters it lacks are drawn with the built-in sans-serif, mid-word, which looks broken. For accented letters, Cyrillic, CJK and so on, pick a font that includes those scripts (and, with a family name, remember only Latin is downloaded).
 - On desktop the font's bundle comes with Latin (ASCII and Latin-1) already rendered. Any other character the font includes (Cyrillic, Greek, CJK…) is rendered the first time it appears, which causes a brief hitch. For text in those scripts, show it early (a loading or intro screen) rather than at a critical moment.
 - No emoji in any text value, whatever the font. The Unity explorer has no emoji glyphs (see **build-ui**).

@@ -31,7 +31,7 @@ MeshCollider.setBox(launchPad)
 const launchZone = engine.addEntity()
 Transform.create(launchZone, { position: Vector3.create(8, 0.75, 8), scale: Vector3.create(1.2, 0.5, 1.2) })
 // CL_MAIN_PLAYER => fires only for the LOCAL player (the one Physics can affect).
-// Using CL_PLAYER here would fire for remote avatars only and never launch you.
+// CL_PLAYER would also fire for remote avatars and launch you when someone else steps on it.
 TriggerArea.setBox(launchZone, ColliderLayer.CL_MAIN_PLAYER)
 
 triggerAreaEventsSystem.onTriggerEnter(launchZone, () => {
@@ -143,4 +143,4 @@ Physics.applyImpulseToPlayer(worldDir, 20)
 
 No engine-team test scene exercises the `Physics.*` API directly. For the `TriggerArea` + `ColliderLayer` behavior these patterns depend on (which avatar fires a trigger, per-layer semantics), see:
 
-- [5,5-collider-layers](https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/5,5-collider-layers) — `TriggerArea`, `Raycast`, `MeshCollider`, and `GltfContainer` across every `ColliderLayer`. Confirms `CL_MAIN_PLAYER` = local player, `CL_PLAYER` = remote avatars, `CL_PHYSICS` = scene mesh (never fires for avatars), `CL_POINTER` = cursor clicks; masks combine with `|`.
+- [5,5-collider-layers](https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/5,5-collider-layers) — `TriggerArea`, `Raycast`, `MeshCollider`, and `GltfContainer` across every `ColliderLayer`. `CL_MAIN_PLAYER` = local player only, `CL_PLAYER` = every avatar (local and remote), `CL_PHYSICS` = scene mesh (never fires for avatars), `CL_POINTER` = cursor clicks; masks combine with `|`.

@@ -127,6 +127,7 @@ maskedLight.shadowMaskTexture = Material.Texture.Common({
 
 - Set `shadowMaskTexture = undefined` to remove the mask again.
 - The mask projects light shape (e.g. a window pattern) — simulating caustics/soft shadows. Used on spot lights.
+- **Ground cursor or target marker:** a spot pointing straight down with a short `range` (about 1.5 m) and a ring image as `shadowMaskTexture`, spun slowly with `Tween.setRotateContinuous` and switched with `active`. It draws on whatever surface lies below (terrain, water, a deck) with no decal mesh and no z-fighting. It vanishes where scene lights are off (desktop Low, mobile Very Low), takes a light slot and, being a spot, competes for the three shadow slots (*Shadows*), so keep a mesh marker for anything the player cannot do without.
 
 ## Toggling Lights
 
@@ -135,6 +136,8 @@ maskedLight.shadowMaskTexture = Material.Texture.Common({
 const lightData = LightSource.getMutable(light)
 lightData.active = !lightData.active
 ```
+
+**Firelight flicker by motion:** move the light, not its brightness. Give each fire light a short random `Move` tween (0.1–0.3 s, a few centimetres around its rest point) from a throttled system that exists only while the fire burns. Its shadows and pools shift like firelight, no `LightSource` field is rewritten, and the brightness never flashes (*RULE: Photosensitivity*). A fire's shadows need spot lights (points cast none): three spots 120° apart with wide cones, and **point** lights for the lamps around it: the three shadow slots go to the spots nearest the camera whether or not their `shadow` is on (*Shadows*), so any other spot near the fire, a ground-cursor spot included, can take one of its shadows.
 
 ## Light Limits
 
@@ -227,6 +230,10 @@ Colors are `ColorGradient`s keyed on the time of day. **Read `{baseDir}/referenc
 
 **No-code route: the Creator Hub *Skybox* smart item** (Smart Items → `utils`, `search_catalog` "Skybox"; not the older "Screen Skybox" video item). It writes `Skybox`, `Sun` and `EnvironmentFog` on the root from sliders, checkboxes and colour pickers, takes an equirectangular sky image, and exposes Enable / Disable / Toggle / Hide Clouds / Show Clouds / Clear Fog / Restore Fog actions for buttons and triggers; with several placed, the one enabled last wins. Needs `@dcl/sdk` 7.32.0+ in the scene. Prefer it when the scene is edited in the Creator Hub and the creator wants to tune the sky themselves, or to switch day and night presets from a button; write the components in code for gradients keyed on time of day or values driven by game state. Params and behaviour: **script-components** → `references/smart-items.md` → *Skybox*.
 
+### Hiding the scene edge on a large open scene
+
+Content outside the parcels is not drawn, and `EnvironmentFog` does not reach mobile, so a flat water or plain scene shows a hard rim. Ring the scene with a cylinder GLB just inside the boundary (about 99 % of the scene width) textured with a haze-coloured, alpha-blended gradient, and keep everything that should look far away inside that ring: an object "flying off into the distance" shrinks and slows as it nears the ring until it vanishes, instead of crossing the edge. Check precomputed routes against the ring once at startup and log any that leave it.
+
 ## Glow + Light
 
 Emissive materials glow but do not illuminate surrounding entities; a `LightSource` illuminates but has no visible body. Emissive material fields (`emissiveColor` is `Color3`, `emissiveIntensity`, `emissiveTexture`): **advanced-rendering** → *Emissive (Glow Effects)*.
@@ -264,6 +271,7 @@ Mobile enforces flat scene limits on **authored** lights: **8 soft / 16 hard** l
 On top of that, each mobile **graphics profile** only activates a budget of the **nearest** light sources — **0 on Very Low, up to 8 on High** — and lower profiles may disable shadows entirely. So:
 
 - Authoring 20 lights still costs the full scene budget even though at most 8 ever emit. Author to 8 rather than leaning on the runtime budget.
+- **More lamps than lights: pool them.** When the scene has more light fixtures than the budget (a street of lamps, a light per player base), create a fixed pool of at most 8 `LightSource` entities once and never delete them. Every half second, rank the fixtures (same floor first, then distance to the player, dropping anything past the light's reach), move pool lights onto the winners and switch the leftovers off with `active: false`. Let a light keep its fixture while that fixture stays in the winning set, so lights don't jump between two fixtures at similar distances. The authored count stays at 8 however many fixtures there are (Creator Fund review 2026-12).
 - On Very Low **no** scene light is active: keep the no-light baseline from Light Limits.
 
 Full mobile limit table: **optimize-scene** → *Mobile Scene Limits*.
