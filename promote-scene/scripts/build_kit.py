@@ -1,4 +1,4 @@
-# promote-scene tool version: 2026-11-27
+# promote-scene tool version: 2026-12-14
 # Builds the marketing kit's data file and plain-text copies from promote/posts.json.
 # Copy to <scene>/promote/tools/build_kit.py; re-run after every edit to posts.json or any image.
 #   python3 promote/tools/build_kit.py
@@ -109,10 +109,12 @@ for flag in ('--rendering', '--done'):   # marker handling, so the video workflo
                 problems.append('--done %s but neither %s nor %s exists' % (pid, vfile, tall))
 MAXW = 1200        # preview width for embedded images; Download always uses the full-size file
 LOGO_MAXW = 900
-# Decentraland Foundation "New Experience: Marketing Requirements" asks that need in-world capture
-# (avatars cannot be rendered). Always written first in the shot list.
+# How to record clean footage, then the Decentraland Foundation "New Experience: Marketing Requirements"
+# asks that need in-world capture (avatars cannot be rendered). Always written first in the shot list.
+# U and N: unity-explorer UpdateShowHideUIInputSystem and the ToggleNametags shortcut.
 # https://app.notion.com/p/decentraland/New-Experience-Marketing-Requirements-38b5f41146a580f1bd93c86f8f1ca96d
 DEFAULT_TIPS = [
+    'Before recording: in the Explorer press U to hide its interface (press it again to hide the game\'s own UI too) and N to hide nametags, then wait 3 s for the notice to fade. Enter or opening the map brings the UI back.',
     'Required: one clean in-world 16:9 screenshot, 1920x1080 or larger, with no text or overlays, just gameplay with people playing.',
     'Recommended: 2-4 more 16:9 gameplay stills, at least 1920x1080, for social posts, the newsletter and press.',
     'Trailer (strongly recommended): under 30 s, 16:9 1920x1080, with people in motion in the first three seconds.',
