@@ -14,7 +14,8 @@ export const EndCard: React.FC<{ end: EndT }> = ({ end }) => {
   const fadeOut = ramp(f, [d - 20, d - 1], [0, 1]);
   const link = (end.link || "").replace(/^https?:\/\//, "");
   const safe = safeArea(width, height);
-  const line = useText(end.line);
+  // desktop (16:9) placements get their own call to action when one is given: they never name the app
+  const line = useText(width > height && end.lineLandscape ? end.lineLandscape : end.line);
   return (
     <AbsoluteFill style={{ backgroundColor: "#000", fontFamily: DISPLAY_FONT, color: TEXT }}>
       {end.backdrop && (
@@ -28,12 +29,13 @@ export const EndCard: React.FC<{ end: EndT }> = ({ end }) => {
           fallback={<div style={{ fontSize: 150 * k, letterSpacing: 8 * k, textAlign: "center", textShadow: TEXT_SHADOW, transform: `scale(${settle})` }}>{KIT.game.toUpperCase()}</div>}
         />
         {line && (
-          <div style={{ marginTop: 50 * k, fontSize: 54 * k, letterSpacing: 6 * k, opacity: reveal, textAlign: "center", textShadow: TEXT_SHADOW }}>
+          // the call to action as a button in brand.accent (#FF2D55 on Decentraland campaigns)
+          <div style={{ marginTop: 50 * k, fontSize: 54 * k, letterSpacing: 3 * k, opacity: reveal, textAlign: "center", whiteSpace: "pre-line", lineHeight: 1.1, background: ACCENT, borderRadius: 60 * k, padding: `${22 * k}px ${54 * k}px ${14 * k}px`, boxShadow: "0 8px 30px rgba(0,0,0,0.5)" }}>
             {line}
           </div>
         )}
         {link && (
-          <div style={{ marginTop: 18 * k, fontSize: 44 * k, letterSpacing: 2 * k, color: ACCENT, opacity: reveal, textShadow: TEXT_SHADOW }}>
+          <div style={{ marginTop: 28 * k, fontSize: 44 * k, letterSpacing: 2 * k, opacity: reveal, textShadow: TEXT_SHADOW }}>
             {link}
           </div>
         )}

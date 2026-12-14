@@ -1,4 +1,4 @@
-// promote-scene tool version: 2026-11-27
+// promote-scene tool version: 2026-12-14
 import { Composition } from "remotion";
 import { EDITS, extraSizes } from "./edits";
 import { Post } from "./Post";

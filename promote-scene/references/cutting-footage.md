@@ -18,7 +18,7 @@ Trim each cut so the movement starts on its first frame. Recordings often open o
 
 ## Finding the moments
 
-- Work from the `footage_index.py` sheets. For a long recording, make a 640×360, 10 fps proxy and search on it; cut the finals from the original.
+- Work from the `footage_index.py` sheets. For a long recording, make a 640×360, 10 fps proxy and search on it; cut the finals from the original. Label any sheet you build yourself with Pillow: some ffmpeg builds lack `drawtext` (Sky Chaser, 2026-12-14).
 - Flashes and explosions show up as brightness spikes: `ffprobe -f lavfi -i "movie=proxy.mp4,fps=2,signalstats" -show_entries frame_tags=lavfi.signalstats.YAVG -of csv=p=0`, then confirm each spike by eye (some are respawn fades or banners).
 - Once the creator explains a cue (a ring under the avatar before a hit, a splash on impact), search the whole recording for it.
 - Gather twice as many candidates as shots and rate each 1–5 for intensity. Motion alone is not interest: a camera whip scores high and makes a weak hook.
@@ -54,21 +54,36 @@ Aim for 10–20 s; a strong 15 s cut beats a padded 29 s one. Frame 0 and the fi
 
 ## Music and the beat grid
 
-Only the music the skill allows (`video-posts.md` > Audio). Measure the tempo rather than trusting a stated BPM (a track called 128 BPM measured about 133): with `librosa` (ask before installing it),
+Music whose licence covers the use (`video-posts.md` > Audio). Measure the tempo rather than trusting a stated BPM (a track called 128 BPM measured about 133), with `librosa` and `scipy` (ask before installing them; `uv run --with librosa --with scipy` installs nothing globally).
+
+**Lock the grid to the kick drum.** `librosa.beat.beat_track` gets the tempo right but its phase can sit 0.1–0.25 s off on a track with dense 16th-note hats (residual 211 ms on Sky Chaser's BalloonDrift.05, 2026-12-14), which puts every cut audibly late. Fit the beat on kick attacks instead:
 
 ```python
 import sys, librosa, numpy as np
+from scipy.signal import butter, sosfilt, find_peaks
 y, sr = librosa.load(sys.argv[1], sr=None, mono=True)
-_, beats = librosa.beat.beat_track(y=y, sr=sr, units="time")
-beat, first = np.polyfit(np.arange(len(beats)), beats, 1)   # linear fit: the steady grid
-print(f"{60 / beat:.2f} BPM, beat {beat:.4f} s, first beat at {first:.3f} s")
+rough = 60 / float(np.atleast_1d(librosa.beat.beat_track(y=y, sr=sr)[0])[0])      # beat_track: tempo only, its phase drifts
+bass = np.abs(sosfilt(butter(4, 120, "low", fs=sr, output="sos"), y))           # kick band
+env = bass[: len(bass) // 64 * 64].reshape(-1, 64).max(1); t = np.arange(len(env)) * 64 / sr
+pk, _ = find_peaks(env, height=0.35 * env.max(), distance=int(0.6 * rough * sr / 64))
+kicks = np.array([t[p - np.argmax(env[p::-1] <= 0.5 * env[p])] for p in pk])  # attack: back to half height
+n = np.round((kicks - kicks[0]) / rough); beat, first = np.polyfit(n, kicks, 1)
+print(f"{60 / beat:.2f} BPM, beat {beat:.4f} s; kicks:", np.round(kicks, 3).tolist())
 ```
 
-Set `music.trimStart` to a downbeat (`first + n·beat`) a bar or two before the drop, so the drop lands on the title card or the first montage shot. Then every shot boundary in the `Edit` is a whole number of beats: `from`/`to` = `round(k · beat · 30) / 30` (frames at 30 fps, within 17 ms of the beat). Count beats before choosing shots so the body ends on a phrase line and the end card starts on a downbeat.
+A track whose tempo drifts (this one: 0.500–0.504 s a beat) is fitted on the kicks inside the window you cut, or cut on the measured kicks themselves.
+
+**Find the drop and set `music.trimStart`.** The drop is the kick where the full band returns after a breakdown, a bar or two where the bass envelope goes flat. `trimStart` = drop − 4.0 s lands it on the title card (4–6 s in the trailer template); a second breakdown later in the window makes the button. Every shot boundary then sits on a kick: `from`/`to` = `round((kick − trimStart) · 30) / 30` (frames at 30 fps, within 17 ms). Count beats before choosing shots so the body ends on a phrase line and the end card starts on a downbeat.
+
+**Picking a punchy track** among several (a game's soundtrack, a library search): average RMS loudness and onset strength per bar (`librosa.feature.rms`, `librosa.onset.onset_strength`) and pick the track with dense hits across bars and a clear breakdown → drop.
+
+**Verify the sync in the render**, not the edit: `ffmpeg -i <render>.mp4 -vn -ac 1 sync.wav` (librosa does not read MP4), run the kick detector on it, and check every cut is within one frame (≤ 33 ms) of a kick (Sky Chaser: −29 … +10 ms). One outlier where the source's kick is soft is the music, not the cut: read the source at that spot before moving anything.
 
 ## Framing for 9:16
 
 A cover crop keeps the middle third (about 32 %) of a 16:9 take, which makes the avatar about 1.8× bigger: prefer takes where the camera is pulled back, and set `focus` on the avatar and the action. Full-bleed only, never a blurred-fill window (the social team's call, Dec 2026). Keep text inside the safe zone in `video-posts.md`. The profile grids of Reels and TikTok crop the cover to about 3:4, so frame 0's subject sits in the centre.
+
+The 16:9 and 9:16 cuts share one `focus`, so a focus chosen to trim edge chrome on 16:9 also moves every vertical crop: `zoom: 1.05` with `focus: [0, 50]` slid the 9:16 cuts to the left third and lost the avatar (Sky Chaser, 2026-12-14). Trim edge chrome with a centred focus and a slightly bigger zoom (`zoom: 1.09, focus: [50, 50]` trims about 4.5 % per side) and read the vertical sheet.
 
 ## Platform UI in old footage
 

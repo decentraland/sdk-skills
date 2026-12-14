@@ -3,7 +3,7 @@
  * so `npx remotion render footage-02 ../videos/footage-02.mp4` renders that post's video.
  * All times are seconds from the start of the video. Paths are relative to public/, which links to the
  * kit's folders: images/ (renders, keyart, social), logo/, footage/ (recordings), clips/ (Blender camera
- * moves), music/ (creator-supplied, licensed), fonts/ (optional, see lib/fonts.ts).
+ * moves), music/ (licensed for this use; downloads listed in music/CREDITS.md), fonts/ (optional, see lib/fonts.ts).
  *
  * Sources, best first:
  *   { video: "footage/wind-take2.mp4", trimStart: 3.2 }   a recording from the Explorer (zoom: 1.15 pushes a HUD bar out of frame)
@@ -47,6 +47,8 @@ export type Card = {
   pos?: "center" | "lower";
   /** fade: slow and creeping; slam: lands on a beat. A card with from: 0 is fully on screen at frame 0 either way (the thumbnail). */
   anim?: "fade" | "slam";
+  /** An image from the kit (e.g. the logo) shown instead of the text, same timing and animation: a logo slam on the drop. */
+  image?: string;
 };
 
 export type EndCard = {
@@ -55,6 +57,8 @@ export type EndCard = {
   logo: string;
   /** One line under the logo: the tagline, "Coming soon", a date. */
   line?: Text;
+  /** The line on landscape (16:9, desktop) frames when it must differ, e.g. a call to action that does not name the mobile app. */
+  lineLandscape?: Text;
   /** The jump link, or "" / omitted when not published. */
   link?: string;
   /** Optional key art shown blurred behind the logo. */
@@ -69,8 +73,8 @@ export type Edit = {
   shots: Shot[];
   cards: Card[];
   end?: EndCard;
-  /** Only the scene's own audio or a file the creator supplied with its licence. Never downloaded music. */
-  music?: { file: string; volume?: number; fadeOut?: number; trimStart?: number; loop?: boolean } | null;
+  /** fadeIn defaults to 0.5 s; 0.03 lets a downbeat at frame 0 land. Music whose licence covers this use: the scene's own audio, a creator-supplied track, or a licensed download (references/video-posts.md > Audio). */
+  music?: { file: string; volume?: number; fadeIn?: number; fadeOut?: number; trimStart?: number; loop?: boolean } | null;
   /** One-shot sounds at a given second (a stinger, a chime, an intercom line), same sourcing rule. */
   sounds?: { file: string; at: number; volume?: number }[];
   /** Also register <id>-9x16 (1080x1920) for reels and stories. Same as sizes: ["9x16"]. */
