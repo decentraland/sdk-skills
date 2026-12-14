@@ -238,6 +238,8 @@ engine.addSystem(() => {
 
 **Note:** The function is spelled `isStateSyncronized` (not "Synchronized") in the SDK.
 
+**The first synced state a late joiner reads is history, not news.** A spin result, a winner or a round counter that arrives with the initial sync describes something that already happened. Snap the scene to it with no animation, sound or "YOU WON", and play an effect only when the value changes after that first read (keep a counter or nonce in the synced component and compare against the value seen at sync). Creator Fund review 2026-12: late joiners were shown a win banner for a spin they never saw.
+
 ---
 
 ## MessageBus

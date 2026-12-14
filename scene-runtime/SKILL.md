@@ -450,7 +450,7 @@ Spawning, listing and killing portable experiences from a scene (`~system/Portab
 
 ## Testing Framework
 
-Writing scene tests with `@dcl/sdk/testing` (generator tests, the four assertions, where tests run): `{baseDir}/references/testing.md`.
+Writing scene tests with `@dcl/sdk/testing` (generator tests, the four assertions, where tests run), and testing game rules in plain Node without a preview: `{baseDir}/references/testing.md`.
 
 ## Logging
 
