@@ -298,6 +298,10 @@ room.onMessage('runEnd', (data, context) => {
 
 A client timer may still drive the on-screen clock; compare it with the server's only within the margin in **SKILL.md** → *Time runs on the server*. A leaderboard that is a local mock, or seeded with invented names, is not a leaderboard: leave it out of the build until the server path works.
 
+## Sizing a synced component
+
+Size a list held in one component from its serialized form (`@dcl/ecs` schemas): `String` 4 bytes + its UTF-8 bytes, `Number` / `Float` / `Int` 4, `Int64` 8, `Boolean` 1, `Array` 4 + its items, and a `Map` only its fields. A board row `{ address, name, score }` is 46 + (4 + name) + 4 bytes, so 150 rows with 15-character names come to about 10 KB, near the 12 KB per-update limit (SKILL.md → *Messages*): cap name length on the server and give each board its own component.
+
 ## Chunking large room payloads
 
 A room message over ~13 KB is refused (**SKILL.md** → *Messages*). Split on code points while counting UTF-8 bytes (`string.length` counts UTF-16 units, so non-ASCII text overshoots), and reassemble per sender, key and version so a live update racing a snapshot never mixes two versions. On the server, where the chunks come from clients, the receiver also range-checks the indices, caps the chunk count and drops abandoned buffers.
@@ -464,6 +468,10 @@ The pilot's client simulates the vehicle so steering feels immediate; the server
 - **Pilot:** send the pose at a fixed rate (10 Hz) only while it changes; nothing while the vehicle is still.
 - **Everyone else:** move toward the synced pose each frame with a frame-rate-independent factor (`t = Math.min(1, sharpness * dt)`, `Vector3.lerp` / `Quaternion.slerp`), and snap when the gap exceeds a distance (a teleport, the first pose).
 - **Leaving:** a player who steps off locally sets a pending flag until the server's state shows them gone, so the stale synced state does not seat them again.
+
+## Self-healing resend across two backends
+
+Progress recorded on the Multiplayer Server and proven on another backend (SKILL.md → *A second backend beside the Multiplayer Server*). When the client sees the proof (the item is in the inventory the other backend serves) and the step is still missing on this server, it re-sends the step once per visit. The server ignores transitions that do not apply and answers every request with the full state, so a resend is harmless.
 
 ## State Reconciliation
 

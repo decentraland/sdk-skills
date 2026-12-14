@@ -24,6 +24,10 @@ Billboard.create(floatingLabel, {
 })
 ```
 
+## Waypoint arrow over the player's head
+
+An empty root with `AvatarAttach` (`AAPT_NAME_TAG`) and a `Transform`, a child holding the arrow model with `Billboard` `{ billboardMode: BM_Y, targetEntity: goal }`. Model the arrow pointing along local `−Z` (SKILL.md → *Billboard*). The billboard goes on the child because `AvatarAttach` sets the root's own pose every frame. The renderer turns it, so no system runs; hide it when the player is within a few metres of the goal.
+
 ## LOD via VisibilityComponent
 
 ```typescript
@@ -72,6 +76,16 @@ GltfNodeModifiers.create(entity, {
 **Mesh carriers.** For shapes primitives cannot give (a ring, a dome, a beam) that the scene tints in code, export the mesh with no material at all and give it its look only through this override: one GLB file serves every colour, with no texture per tint. Set both `GltfContainer` collision masks to `ColliderLayer.CL_NONE` for a purely visual shape, and `castShadows: false` in the override for a glow.
 
 **Texture tweens on an override:** a `TextureMove` tween on the GLB's entity reaches a whole-model override (`path: ''`), whose material sits on that entity; it cannot reach per-path overrides, which the desktop client keeps on internal entities (unity-explorer `SetupGltfNodeModifierSystem.cs`, `GltfNodeModifierSystemBase.cs`). Tiling baked into a mesh's UVs cannot be tweened at all: scale the entity slightly up and back instead to make the pattern drift.
+
+## Dissolve with alphaTest
+
+Give a PBR material `transparencyMode: MaterialTransparencyMode.MTM_ALPHA_TEST` and a `texture` whose alpha is a gradient (noise, or dark-to-light along the shape), then raise `alphaTest` from 0 to 1. The mode must be set: in the default auto mode the texture's alpha is ignored and nothing dissolves. The shape erodes along the gradient instead of fading evenly, and it stays on the opaque path, so it never sorts wrongly against alpha-blended surfaces such as water. Step the value a few times per second (SKILL.md → *Emissive*, the GOTCHA on animating a material).
+
+## Normal maps set from code
+
+- **Write the file name as a string literal inside the `bumpTexture` expression**, or name the file `*_normalMap.png`. After publishing, the asset-bundle converter ships every image as an sRGB colour texture unless something marks it as a normal map: a glTF in the scene using it as `normalTexture`, an image-path literal it finds in the scene code's `bumpTexture` value (`'assets/Images/water_normal.png'`, or `folder + 'water_normal.png'`), or a `_normalMap` name on an image whose pixels look like a normal map (abgen `scriptrefs.rs`). A path held in a constant declared elsewhere, or a name assembled from pieces, is not found, and the bundled normal map then lights wrong; check normal-mapped surfaces in the published scene.
+- **The mobile client does not render normal maps on code materials.** It assigns the texture but never enables normal mapping (godot-explorer `material.rs`, also for `GltfNodeModifiers` overrides). Make the surface read without bumps there: a painted base-colour `texture` that matches the normal map's tiling, swapped in once platform detection settles (**advanced-input** → *Platform detection*).
+- **Desktop primitives have no tangents.** `MeshRenderer` plane and box meshes are built with positions, normals and UVs only (unity-explorer `PlaneFactory.cs`, `BoxFactory.cs`), and normal mapping needs tangents [UNVERIFIED in-world: how a `bumpTexture` on a primitive looks]. For a normal-mapped surface that must read (water, a wall), use a GLB mesh exported with tangents and apply the material with a whole-model `GltfNodeModifiers` override.
 
 ## Texture Tweens
 

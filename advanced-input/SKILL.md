@@ -368,16 +368,13 @@ Gotchas:
 - Buttons cannot be repositioned. Their slots are fixed; a scene only chooses which are visible and which one leads.
 - `createOrReplace` **replaces** the whole config (the helpers merge instead); `icon` is a nested `TextureUnion`, not a plain path. Its TypeScript type requires `hideJoystick`, `hideCrosshair`, `touchInputs` and each entry's `hide`.
 
-**One owner for the touch controls.** When several features hide or show controls (a dialog, a loading cover, a ride), derive the wanted `TouchScreenControls` value in one system each frame from the features' state (a table of named predicates such as `dialogOpen`, `riding`), compare it with the current value and write only when it differs. Then no close path can leave the joystick hidden, and no feature has to know about the others.
-
 Combine with `UiInputBinding` (the `uiInputBinding` prop on `UiEntity`, see **build-ui**) to build custom on-screen action buttons: hide the native buttons here, then bind the same `InputAction`s to your own scene UI. Existing click, E and F listeners then work unchanged.
 
 - **Mobile only.** The mobile client implements it; the desktop clients have no handler for the component (no `UiInputBinding` in unity-explorer or bevy-explorer), so keep the keyboard path for desktop.
 - **`IA_POINTER` held through a binding fires at the crosshair** (the screen centre), like the native pointer button (godot-explorer `scene_manager.rs`). Pointer events on what the crosshair is over fire as from a tap.
-- **Keep the bound actions fixed while the button is pressed.** Changing `actions` releases the held actions at once, and the new ones are held only from the next press (protocol `ui_input_binding.proto`; godot-explorer `dcl_ui_control.rs`). A context button (Pick up, then Throw once the item is in hand) whose label follows the aimed entity therefore latches its action from its own `onMouseDown` to its `onMouseUp`, with a cap of about 1 s in case the release is missed. Read the release from the button, not from the game input: the mobile client reports a world `PET_UP` only to entities that registered one (**add-interactivity** → *Register every event type you read*).
-- A label that follows the aimed entity needs hover results on mobile, which arrive only for registered hover events (same section). Keep the last aimed action for about 0.25 s after the hover leaves, so the label does not flicker when the crosshair slips off an edge.
+- **Keep the bound actions fixed while the button is pressed.** Changing `actions` releases the held actions at once, and the new ones are held only from the next press (protocol `ui_input_binding.proto`; godot-explorer `dcl_ui_control.rs`). A context button whose action follows the aimed entity (Pick up, then Throw): `{baseDir}/references/touch-screen-controls.md` → *Context button*.
 
-For the button priority stack and the "+" overflow rules, custom icons, the raw `createOrReplace` form with per-state icon swaps, adapting the scene HUD with `isMobile()`, and full worked examples, see `{baseDir}/references/touch-screen-controls.md`.
+For the button priority stack and the "+" overflow rules, custom icons, the raw `createOrReplace` form with per-state icon swaps, adapting the scene HUD with `isMobile()`, one owner for the controls when several features hide them (a dialog, a loading cover, a ride), and full worked examples, see `{baseDir}/references/touch-screen-controls.md`.
 
 ## Mobile considerations
 
@@ -405,6 +402,6 @@ Engine-team test scenes exercising these APIs (ground truth):
 ## References
 
 - `{baseDir}/references/input-patterns.md` — branch-specific worked patterns: Tag-based per-entity input cookbook, root-entity input with a timestamp watermark, cutscene freeze/restore flow, WASD-driven custom entity, action-bar number-key mapping.
-- `{baseDir}/references/touch-screen-controls.md` — `TouchScreenControls`: button priority stack and "+" overflow rules, custom button icons, raw form with state-driven icons, mobile HUD adaptation, declutter/full-custom-HUD examples, helper semantics.
+- `{baseDir}/references/touch-screen-controls.md` — `TouchScreenControls`: button priority stack and "+" overflow rules, custom button icons, raw form with state-driven icons, mobile HUD adaptation, one owner for the controls, context button, declutter/full-custom-HUD examples, helper semantics.
 
 For basic pointer events and click handlers, see the `add-interactivity` skill.

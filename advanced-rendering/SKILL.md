@@ -78,7 +78,7 @@ Billboard.getMutable(card).targetEntity = otherEntity
 - `billboardMode` still applies: `BM_Y` with a `targetEntity` yaws to face the target on the Y axis only.
 - **Gotcha:** if the referenced target entity does not exist or is deleted, billboard reorientation is **disabled** (the entity freezes at its last orientation) until the target exists again.
 - **Local `−Z` points at the target**, as it points at the camera without one (unity-explorer `BillboardSystem.cs` builds `LookRotation(billboardPos − targetPos)` for both), so model an arrow pointing along `−Z`. The mobile client supports `targetEntity` too (godot-explorer `billboard.rs`).
-- **Waypoint arrow over the player's head:** an empty root with `AvatarAttach` (`AAPT_NAME_TAG`) and a `Transform`, a child holding the arrow model with `Billboard` `{ billboardMode: BM_Y, targetEntity: goal }`. The billboard goes on the child because `AvatarAttach` sets the root's own pose every frame. The renderer turns it, so no system runs; hide it when the player is within a few metres of the goal.
+- **Waypoint arrow over the player's head** (an attached arrow that points at a goal): `{baseDir}/references/rendering-patterns.md` → *Waypoint arrow over the player's head*.
 - **Multiplayer:** a camera-facing billboard is computed locally per player (each player sees it facing themselves, nothing is synced). A `targetEntity` billboard instead faces the same way for **all** players, because the target's position is scene state. Use `targetEntity` when every player must see the same orientation.
 
 ## TextShape (3D Text)
@@ -173,7 +173,7 @@ Material.setPbrMaterial(entity, {
 ```
 
 - `MTM_ALPHA_TEST` is cheaper than `MTM_ALPHA_BLEND` — use cutout when smooth transparency isn't needed.
-- **Dissolve with `alphaTest`:** give a PBR material `transparencyMode: MaterialTransparencyMode.MTM_ALPHA_TEST` and a `texture` whose alpha is a gradient (noise, or dark-to-light along the shape), then raise `alphaTest` from 0 to 1. The mode must be set: in the default auto mode the texture's alpha is ignored and nothing dissolves. The shape erodes along the gradient instead of fading evenly, and it stays on the opaque path, so it never sorts wrongly against alpha-blended surfaces such as water. Step the value a few times per second (*Emissive* → GOTCHA below).
+- **Dissolve with `alphaTest`** (a shape that erodes along a gradient instead of fading, with no sorting problems against water): `{baseDir}/references/rendering-patterns.md` → *Dissolve with alphaTest*.
 - An explicit `MTM_ALPHA_BLEND` stays blended (transparent queue, no depth write) even at albedo alpha 1; only auto mode turns opaque at alpha 1. Set `MTM_OPAQUE` to make it opaque.
 
 **How the desktop Explorer resolves texture transparency** — verified in its material systems and scene shaders (unity-explorer `dev`, 2026-11-04). Whether each behaviour is intended or a defect is unconfirmed, and other renderers may differ:
@@ -222,11 +222,7 @@ Material.setPbrMaterial(entity, {
 
 These three are the PBR material's texture slots (plus the deprecated `alphaTexture`): there is **no metallic-roughness or occlusion (ORM) slot** (`material.proto`, `PbrMaterial`). Metallic and roughness are scalars, so a GLB material replaced from code (`Material` or a `GltfNodeModifiers` override) loses its ORM map: pick flat `metallic` / `roughness` values for it, or keep the GLB's own material.
 
-**Normal maps (`bumpTexture`) set from code:**
-
-- **Write the file name as a string literal inside the `bumpTexture` expression**, or name the file `*_normalMap.png`. After publishing, the asset-bundle converter ships every image as an sRGB colour texture unless something marks it as a normal map: a glTF in the scene using it as `normalTexture`, an image-path literal it finds in the scene code's `bumpTexture` value (`'assets/Images/water_normal.png'`, or `folder + 'water_normal.png'`), or a `_normalMap` name on an image whose pixels look like a normal map (abgen `scriptrefs.rs`). A path held in a constant declared elsewhere, or a name assembled from pieces, is not found, and the bundled normal map then lights wrong; check normal-mapped surfaces in the published scene.
-- **The mobile client does not render normal maps on code materials.** It assigns the texture but never enables normal mapping (godot-explorer `material.rs`, also for `GltfNodeModifiers` overrides). Make the surface read without bumps there: a painted base-colour `texture` that matches the normal map's tiling, swapped in once platform detection settles (**advanced-input** → *Platform detection*).
-- **Desktop primitives have no tangents.** `MeshRenderer` plane and box meshes are built with positions, normals and UVs only (unity-explorer `PlaneFactory.cs`, `BoxFactory.cs`), and normal mapping needs tangents [UNVERIFIED in-world: how a `bumpTexture` on a primitive looks]. For a normal-mapped surface that must read (water, a wall), use a GLB mesh exported with tangents and apply the material with a whole-model `GltfNodeModifiers` override.
+**Normal maps (`bumpTexture`) set from code** need three checks: the image path written as a literal in the `bumpTexture` expression (or the published scene ships it as a colour texture), a fallback for the mobile client (it does not render them), and a GLB mesh with tangents instead of a primitive: `{baseDir}/references/rendering-patterns.md` → *Normal maps set from code*.
 
 ### castShadows
 
