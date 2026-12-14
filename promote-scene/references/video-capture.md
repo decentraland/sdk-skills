@@ -22,9 +22,9 @@ Trailers and footage posts show the game, not Decentraland's interface. **Record
 | **U** a third time | nothing: all UI returns | after the session |
 | **N** | every avatar's nametag, the player's own included | any take where a nametag would sit over the action; the clean screenshot with other players in it |
 
-- Each U press shows a notice for about 3 s ("Press U to hide the scene UI" / "… to show the UI again"). Start the take after it fades, or trim it.
+- The first two U presses show a notice for about 3 s ("Press U to hide the scene UI" / "… to show the UI again"); the third clears it. Start the take after it fades, or trim it.
 - **Enter** (it opens chat) and the shortcuts for the map, backpack, camera reel, settings, controls, communities and main menu bring all the UI back. Press U again before the next take.
-- No Explorer MCP tool presses U or N: `press_input` reaches the scene's input actions, not the Explorer's shortcuts. Ask the creator to click into the Explorer window and press them (for a `--screen` session, right after step 3 below), then probe again and read the frame. The `--disable-hud` launch flag does what one U press does, from startup.
+- No Explorer MCP tool presses U or N: `press_input` reaches the scene's input actions, not the Explorer's shortcuts. Ask the creator to click into the Explorer window and press them (for a `--screen` session, right after step 3 below), then probe again and read the frame. The `--disable-hud` launch flag hides the Explorer's UI from startup, with no notice, but the U cycle still starts from all-visible: the next U press only hides the Explorer's UI again, and the press after it hides the game's UI.
 - Frame bursts and `still` are world-only already (no UI of either kind). To keep the game's HUD in a still without the platform UI: one U press, then `still --hud`.
 - The creator's own recordings (rung 1) follow the same rule: the shot list's first tip tells them to press U and N before recording. Footage that already shows the UI gets cropped in the edit (`cutting-footage.md` > Platform UI in old footage).
 

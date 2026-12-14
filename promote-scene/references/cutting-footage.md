@@ -68,7 +68,7 @@ Set `music.trimStart` to a downbeat (`first + n·beat`) a bar or two before the 
 
 ## Framing for 9:16
 
-A cover crop keeps the middle 56 % of a 16:9 take, which makes the avatar about 1.8× bigger: prefer takes where the camera is pulled back, and set `focus` on the avatar and the action. Full-bleed only, never a blurred-fill window (the social team's call, Dec 2026). Keep text inside the safe zone in `video-posts.md`. The profile grids of Reels and TikTok crop the cover to about 3:4, so frame 0's subject sits in the centre.
+A cover crop keeps the middle third (about 32 %) of a 16:9 take, which makes the avatar about 1.8× bigger: prefer takes where the camera is pulled back, and set `focus` on the avatar and the action. Full-bleed only, never a blurred-fill window (the social team's call, Dec 2026). Keep text inside the safe zone in `video-posts.md`. The profile grids of Reels and TikTok crop the cover to about 3:4, so frame 0's subject sits in the centre.
 
 ## Platform UI in old footage
 
