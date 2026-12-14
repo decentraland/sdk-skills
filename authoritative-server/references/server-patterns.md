@@ -458,7 +458,12 @@ The scene's admins (the Admin Toolkit's Moderation list) come from comms-gatekee
 - **Server**, on an offer, and only while its cached list is stale:
   1. Check the URL against an exact pattern (`/^https:\/\/comms-gatekeeper\.decentraland\.(org|zone)\/scene-admin$/`). The signature does not cover the host, so a free URL would let a client serve its own list.
   2. Keep only the `x-identity-*` headers.
-  3. Parse `x-identity-metadata` and require its `sceneId` to match this scene: compare it with `(await getSceneInformation({})).urn` from `~system/Runtime`, read on the server, where either one may contain the other. Without this check, a client that is an admin of another scene can hand over a signature for that scene's list.
+  3. Parse `x-identity-metadata` and require it to name this scene the way comms-gatekeeper reads it. comms-gatekeeper picks the place from the signed `parcel` (the scene's base parcel, `"x,y"`) and, in a World, from `realm.serverName`. It ignores `sceneId`, and a modified client can sign any metadata. So require:
+     - `parcel` is one of this scene's parcels: `JSON.parse((await getSceneInformation({})).metadataJson).scene.parcels`, read on the server;
+     - `realm.hostname` contains `worlds-content-server` exactly when the scene is a World;
+     - in a World, `realm.serverName` (lower-cased) equals this World's name (`getRealm()`'s `realmName` on the server).
+
+     Without these checks, a client that is an admin elsewhere (its own LAND, its own World) hands over a signature for that place's list and becomes an admin here.
   4. `fetch` the URL with those headers (one request at a time, with a timeout). The answer is `[{ admin, name, canBeRemoved }]`: cache the lower-cased `admin` addresses with a time stamp.
 - **Keep it fresh.** Cache the list for a few minutes (Genesis Plaza: 5). This TTL is also how long an admin added in the Moderation panel takes to count on the server. While the list is stale, broadcast a "send headers" message every 30 s or so: the headers carry a timestamp, so the server cannot keep and reuse them.
 - **Make the check synchronous.** `validateBeforeChange` cannot `await`, so `isSceneAdmin(address)` reads the cache, and a write that arrives before the first list lands is refused.
