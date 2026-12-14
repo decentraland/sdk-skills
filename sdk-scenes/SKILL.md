@@ -141,7 +141,7 @@ Only when the MCP is not available (no Creator Hub in play, or the user declines
 
 ## Code layout
 
-Keep `index.ts` to `main()` wiring and split the rest by feature or system, one system per file as a default (`src/systems/round.ts`, `src/systems/hazards.ts`, `src/net/shared.ts`), with a soft cap of about 500–800 lines per file. Write formatted code (the template's `prettier` settings), never minified one-liners: a file of thousands of lines is as hard for the next AI edit as for a person, and edits in it collide. UI files follow **build-ui** → *Setup (editable)*: the template's `src/ui.tsx` stub goes once `src/ui/` exists.
+Keep `index.ts` to `main()` wiring and split the rest by feature or system, one system per file as a default (`src/systems/round.ts`, `src/systems/hazards.ts`, `src/net/shared.ts`), with a soft cap of about 500–800 lines per file. Write formatted code (the template's `prettier` settings), never minified one-liners: a file of thousands of lines is as hard for the next AI edit as for a person, and edits in it collide. UI files follow **build-ui** → *Setup (editable)*: the template's `src/ui.tsx` stub goes once `src/ui/` exists. The UI is where the cap breaks first: in seven of 25 Creator Fund scenes (review, 2026-12) one `ui.tsx` grew to 2,000–6,900 lines, mixing rendering, input, music and fetches. Give each screen or HUD layer its own file under `src/ui/` from the first panel, and keep input handling and network calls in the feature modules the layer reads from.
 
 ---
 
