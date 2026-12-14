@@ -147,6 +147,17 @@ TouchScreenControls.hideCrosshair()
 
 Hiding the joystick removes the only native way to walk on mobile — replace it, or leave the scene unwalkable on purpose (a fixed-camera minigame). Gate this behind `isMobile()` only if the scene's desktop path differs; on desktop the component is a no-op either way.
 
+## One owner for the touch controls
+
+When several features hide or show controls (a dialog, a loading cover, a ride), derive the wanted `TouchScreenControls` value in one system each frame from the features' state (a table of named predicates such as `dialogOpen`, `riding`), compare it with the current value and write only when it differs. Then no close path can leave the joystick hidden, and no feature has to know about the others.
+
+## Context button
+
+A button bound through `uiInputBinding` whose action follows the aimed entity (Pick up, then Throw once the item is in hand). Changing `actions` while the button is held releases the held action (SKILL.md → *Restoring controls and gotchas*), so:
+
+- **Latch the action from the button's own `onMouseDown` to its `onMouseUp`**, with a cap of about 1 s in case the release is missed. Read the release from the button, not from the game input: the mobile client reports a world `PET_UP` only to entities that registered one (**add-interactivity** → *Register every event type you read*).
+- **The label needs hover results on mobile**, which arrive only for registered hover events (same section). Keep the last aimed action for about 0.25 s after the hover leaves, so the label does not flicker when the crosshair slips off an edge.
+
 ## Helper semantics
 
 All helpers read the current `RootEntity` value, mutate a copy, and `createOrReplace` it — safe to call from anywhere, any number of times.

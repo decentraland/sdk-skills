@@ -85,8 +85,21 @@ A conversation or close-up framed by scene cameras. Build the rig once and reuse
 - **Handheld feel:** drift the target slowly by a few centimetres. Scale the drift with the camera-to-subject distance and expose it as a setting: a close camera magnifies the same drift into something that makes players queasy.
 - **The player's own body blocks the shot.** Hide it with a small `AMT_HIDE_AVATARS` area at the locked player's spot: **player-avatar** → `references/modifier-areas.md` → *Recipes*. The mobile app keeps the local avatar visible under a scene camera (**sdk-scenes** → `references/mobile-parity.md`), so the framing must also work with it in view.
 - **Cut between shots inside one cinematic session:** switch `MainCamera.virtualCameraEntity` from camera to camera. Releasing to the player camera and re-binding in the same tick wedged the view (observed).
-- **One release function, called from every way the scene can end** (last line, skip, walking away, teardown, the auto-release deadline in SKILL.md): it clears the camera binding, releases the movement-lock reason (**advanced-input** → *One owner for the player lock*) and removes the hide area, each unconditionally. A release that returns early because the camera was already cleared leaves the lock or the hide area behind.
+- **One release function, called from every way the scene can end** (last line, skip, walking away, teardown, the auto-release deadline in SKILL.md): it clears the camera binding if it still points at this rig's camera (another feature may hold the view by now: SKILL.md → *Handing control back*), and releases the movement-lock reason (**advanced-input** → *One owner for the player lock*) and removes the hide area unconditionally. A release that returns early because the camera was already cleared leaves the lock or the hide area behind.
+- **Snap a camera-carrying NPC to its conversation heading.** When the close-up camera is parented to the NPC, set the NPC's rotation the moment the talk starts rather than tweening it round: a turning parent swings the camera around it while the shot blends in.
 - **A camera parented to a moving object rides with it** (an elevator cabin, a vehicle, a screen on a moving rig). For "click to watch this screen", parent the `VirtualCamera` to the screen at a fixed local offset, so one definition serves every screen, and release the cursor (`PointerLock`, **advanced-input**) so the player can click an exit button.
+
+## Smooth handback
+
+Extra steps for *Handing control back* in SKILL.md (the release order and the "only if still yours" check stay there).
+
+- **Pre-aim when the shot ends looking elsewhere.** When the shot ends looking somewhere the player camera does not, turn the player camera there first, out of sight: `movePlayerTo({ newRelativePosition: <player's current position>, cameraTarget: <point the shot looks at> })`, then release from its `.then` **and** from a `timers.setTimeout` of about 0.5 s, whichever comes first, so a move that never answers still hands the camera back. Guard the release with a counter bumped on every new shot or cancel, so a late answer from an old one does nothing. The blend back then runs between two views facing the same way.
+- **Wait for the landed pose after a teleport.** The player's `Transform` (and so the camera pose) reads the old spot for a tick or two: the instant `movePlayerTo` resolves before the move is applied (SKILL.md → *Never release across a teleport*). Wait until `Transform.get(engine.PlayerEntity)` reports the destination before reading the pose to tween to.
+- **A shot that starts with a teleport** (onto a vehicle, into a hidden room): cut to the virtual camera (`Transition.Time(0)`) and teleport while it holds the view, since a blend from the avatar camera sweeps through everything between the two spots. Coming out, cut back to a scene camera framed on the landing spot, then dolly it to roughly where the third-person camera will sit behind the avatar, and release only then.
+
+## First person for a moment
+
+Aiming a throw down the screen's centre, peering through a scope: there is no API to set the camera mode, so create a small `CameraModeArea` (about 4 × 4 × 4 m) at the player, move it to the player's position every frame while the moment lasts, and remove it to hand the mode back. Areas follow their entity's `Transform` (`9,99-modifier-areas` moves one at runtime).
 
 ## Mouselook Camera (FPS-Style Camera Controls)
 
