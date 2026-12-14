@@ -220,7 +220,7 @@ Alternatively, a plain `UiEntity` with a `Label` child (or `uiText` in coded UI)
 
 ## uiInputBinding (bind InputActions to UI elements)
 
-The `uiInputBinding` prop on `UiEntity` binds `InputAction` values to a UI element so they fire continuously while it is pressed (touch or pointer). This is the primary mechanism for on-screen action buttons on mobile where there is no keyboard.
+The `uiInputBinding` prop on `UiEntity` binds `InputAction` values to a UI element so they fire continuously while it is touched. This is the primary mechanism for on-screen action buttons on mobile where there is no keyboard. **Only the mobile app reads it:** the desktop Explorer has no system for `UiInputBinding` (unity-explorer ships only the generated class, checked 2026-12-14), so a mouse click on the element raises nothing. When the button must also work on desktop, give it an `onMouseDown` that calls the same handler your input system runs for that action, and attach that handler only when `isMobile()` is false, so one press never counts twice.
 
 ```tsx
 import { InputAction } from '@dcl/sdk/ecs'

@@ -146,7 +146,7 @@ Deploy steps, multi-scene Worlds and the storage budget: **deploy-worlds**.
 
 **Maximum size: 100×100 parcels**, in preview and deploy alike: how to clamp a larger request or an existing oversized scene is in **sdk-scenes** → *Size cap*.
 
-**Base parcel:** Always set `scene.base` to the southwest (lowest x,y) corner parcel.
+**Base parcel:** Always set `scene.base` to the southwest (lowest x,y) corner parcel. Mobile apps built before godot-explorer #3160 (November 2026) drop every parcel more than 50 parcels from the base, so a scene wider than 51 parcels loses its far side on those (**sdk-scenes** → `references/mobile-parity.md`).
 
 **Boundaries:** each parcel is 16m x 16m; a 2x2 scene spans 32m x 32m. The height limit is **330 meters** for every scene, regardless of parcel count. ⚠️ Anything placed above ~200 m may suffer multiplayer sync issues — keep gameplay-relevant content below that.
 

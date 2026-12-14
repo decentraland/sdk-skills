@@ -342,7 +342,9 @@ Wrap modes: `TWM_REPEAT` (tile), `TWM_CLAMP` (stretch edges), `TWM_MIRROR` (mirr
 | −x and +x | rotated 90° (the texture's u axis runs vertically) |
 | top (+y) and bottom (−y) | rotated 90° (u runs along z, v along x; for a viewer facing +z) |
 
-So any texture with an orientation — lettering, brick courses, wood grain, a floor pattern — comes out turned on two of the four walls and on floors and ceilings. Yawing the box 90° only moves the problem to the other pair of walls. Fixes, best first: pass explicit `uvs` — 48 floats, 6 faces × 4 corners × (u, v), see *Set UVs* on the docs' Materials page for the helper; or build the surface from `setPlane` entities, one per face; or ship a GLB.
+So any texture with an orientation — lettering, brick courses, wood grain, a floor pattern — comes out turned on two of the four walls and on floors and ceilings. Yawing the box 90° only moves the problem to the other pair of walls. Fixes, best first: pass explicit `uvs` — 48 floats, 6 faces × 4 corners × (u, v), checked in preview since the docs helper's corner order is wrong for planes (below); or build the surface from `setPlane` entities, one per face; or ship a GLB.
+
+Custom plane `uvs` are 16 floats, two faces of 4 corners × (u, v), each face in the order **bottom-left, top-left, top-right, bottom-right** as seen from that face's own side; the default is `[0,0, 0,1, 1,1, 1,0,  0,0, 0,1, 1,1, 1,0]` (unity-explorer `PlaneFactory.cs`). The docs' Materials page lists the corners as lower-left, lower-right, upper-right, upper-left, which rotates and squashes the texture (Creator Fund review 2026-12: two teams found the same order).
 
 A **plane** is two-sided: u runs along local +x and v along local +y, so the texture reads upright and unmirrored from the −z side and mirrored left-to-right from the +z side (in-world, 2026-11-05, on a wall-mounted plane). Laid flat with `Quaternion.fromEulerDegrees(90, 0, 0)`, the unmirrored side faces up and the texture's top points to world +z [DERIVED, not checked in-world].
 
