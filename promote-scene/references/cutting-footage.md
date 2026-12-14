@@ -54,7 +54,7 @@ Aim for 10–20 s; a strong 15 s cut beats a padded 29 s one. Frame 0 and the fi
 
 ## Music and the beat grid
 
-Only the music the skill allows (`video-posts.md` > Audio). Measure the tempo rather than trusting a stated BPM (a track called 128 BPM measured about 133): with `librosa` (ask before installing it),
+Music whose licence covers the use (`video-posts.md` > Audio). Measure the tempo rather than trusting a stated BPM (a track called 128 BPM measured about 133): with `librosa` (ask before installing it),
 
 ```python
 import sys, librosa, numpy as np

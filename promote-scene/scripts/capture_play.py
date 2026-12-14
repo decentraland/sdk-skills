@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# promote-scene tool version: 2026-11-27
+# promote-scene tool version: 2026-12-14
 """Records real gameplay and in-game stills for the kit by driving the Decentraland Explorer through its MCP server
 (the one `npm run start -- --mcp` turns on). Two frame sources, same takes:
   --screen   macOS screen recording of one display (smooth, the display's own frame rate). Preferred.
@@ -47,9 +47,11 @@ native pixel size, so put the Explorer full-screen on a 1920x1080 display and pa
 display records larger and is scaled and centre-cropped to 1920x1080. `probe --screen --display N` saves one frame of display N to
 $CAPTURE_OUT/_raw/probe-display<N>.jpg (read it to confirm the display) and prints the recorded frame rate.
 The recording is variable frame rate (a frame only when the screen changes); the encode makes it constant.
-Needs the Screen & System Audio Recording permission for the app the shell runs in (Terminal, iTerm,
-VS Code, Cursor...): the creator turns it on in System Settings > Privacy & Security, then quits and reopens
-that app. Without it screencapture writes nothing; the script checks with a 1 s recording first and stops.
+Needs the Screen & System Audio Recording permission for the .app the shell runs under (Terminal, iTerm,
+VS Code, Cursor, the Claude desktop app, Decentraland Creator Hub when the assistant runs inside it): macOS
+charges the grant to that app, not to the shell. Without it screencapture writes nothing; the script checks
+with a 1 s recording first and stops, naming the app. The creator turns it on in System Settings > Privacy &
+Security (the + button adds an app that is not listed); if the check still fails, they quit and reopen that app.
 PRIVACY: everything on that display is recorded. Before recording, turn on Do Not Disturb (Focus) and move
 chats, mail and other private windows off it. The permission stays on for that app (and everything later
 run from it) until the creator turns it off in the same pane.
@@ -57,7 +59,7 @@ Audio is off by default (the footage is used muted). --audio-device takes a Core
 BlackHole2ch_UID for the BlackHole loopback driver, which only hears the game when the system output is a
 Multi-Output Device that includes it); screencapture's -g would record the microphone, not the game.
 
-FRAMES MODE (the fallback when the permission is not granted): the screenshot tool serialises captures,
+FRAMES MODE (no --screen; needs no permission): the screenshot tool serialises captures,
 12-14 frames/s at 1920 wide, world-only (no HUD), measured on Apple Silicon (fewer on slower machines;
 `probe` prints the real rate). The assembler keeps each frame for the time it really took, so motion stays
 in real time but steps. `assemble ... --smooth` adds motion interpolation (slow pans look good, fast cuts
@@ -336,13 +338,33 @@ def record_fixed(display, seconds, path, audio_device=None):
     if 'audio device' in err:
         sys.exit('%s\n--audio-device takes the CoreAudio device UID (e.g. BlackHole2ch_UID), not its display name.' % err[:200])
     if code != 0 or not os.path.exists(path) or os.path.getsize(path) == 0:
+        app = host_app() or 'the app this shell runs under (Terminal, iTerm, VS Code, Cursor...)'
         sys.exit('screencapture recorded nothing from display %s (exit %s%s).\n'
-                 'Usually the Screen & System Audio Recording permission is off for the app this shell runs in.\n'
+                 'Usually the Screen & System Audio Recording permission is off for %s.\n'
                  'Open the pane with:  open "%s"\n'
-                 'turn that app on (Terminal, iTerm, VS Code, Cursor...), quit and reopen it, then run this again.\n'
+                 'turn it on (the + button adds it when it is not listed) and run this again;\n'
+                 'if it still records nothing, quit and reopen %s first.\n'
                  'Without --screen, takes record frames and need no permission.'
-                 % (display, code, (': ' + err[:200]) if err else '', SETTINGS_PANE))
+                 % (display, code, (': ' + err[:200]) if err else '', app, SETTINGS_PANE, app))
     return path
+
+
+def host_app():
+    """Name of the .app this process runs under (macOS charges Screen Recording to it), or None.
+    Starts at the parent: the interpreter running this script can itself be an .app (Python.app)."""
+    pid = os.getppid()
+    for _ in range(40):
+        out = subprocess.run(['ps', '-o', 'ppid=,comm=', '-p', str(pid)], capture_output=True, text=True).stdout.strip()
+        parts = out.split(None, 1)
+        if len(parts) < 2:
+            return None
+        ppid, comm = parts
+        if '.app/' in comm:
+            return comm.split('.app/')[0].rsplit('/', 1)[-1]
+        if int(ppid) <= 1:
+            return None
+        pid = int(ppid)
+    return None
 
 
 def screen_check(display, audio_device=None):
