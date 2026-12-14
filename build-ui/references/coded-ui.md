@@ -412,7 +412,7 @@ Several toasts at once, queued per screen position. Rules (no `.map()` over a gr
 
 ### Scrollable container
 
-Set `overflow: 'scroll'` on a parent with fixed dimensions; content that exceeds it scrolls via drag or mouse wheel. Values: `'hidden'` (clip), `'visible'` (overflow extends beyond parent), `'scroll'`.
+Set `overflow: 'scroll'` on a parent with fixed dimensions; content that exceeds it scrolls via drag or mouse wheel. The desktop client always draws both scrollbars on a scroll container, even when there is nothing to scroll (unity-explorer `UiElementUtils.cs`; react-ecs exposes no prop to hide them), and the scroll view takes the clicks over its area. Set `'scroll'` only while the content is taller than the box, and `'hidden'` otherwise. Values: `'hidden'` (clip), `'visible'` (overflow extends beyond parent), `'scroll'`.
 
 ```tsx
 <UiEntity uiTransform={{ width: 300, height: 400, overflow: 'scroll', flexDirection: 'column' }}>
@@ -590,7 +590,7 @@ function Panel() {
 
 ### Responsive sizing from UiCanvasInformation
 
-For a share of the screen, use a percent literal (`width: '80%'`). `UiCanvasInformation.width` / `height` are raw canvas pixels, and every px value in `uiTransform` is multiplied by the UI scale factor, so feeding canvas pixels (or your own `canvas / 1920` factor) into a size applies the fit twice: far too big on a high-density screen, too small in a small window. When code needs the screen size in the units it lays out in (to place one element against another), divide by the same contain-fit factor react-ecs uses:
+For a share of the screen, use a percent literal (`width: '80%'`). A percent is never multiplied by the UI scale factor, while numbers and `px` are (`@dcl/react-ecs` `uiTransform/utils.ts`): a `%` box holding fixed-px children overflows whenever the screen is narrower or wider than the virtual canvas. Size a box that holds px content in px. `UiCanvasInformation.width` / `height` are raw canvas pixels, and every px value in `uiTransform` is multiplied by the UI scale factor, so feeding canvas pixels (or your own `canvas / 1920` factor) into a size applies the fit twice: far too big on a high-density screen, too small in a small window. When code needs the screen size in the units it lays out in (to place one element against another), divide by the same contain-fit factor react-ecs uses:
 
 ```typescript
 // index.ts: canvas size in virtual px, refreshed each frame

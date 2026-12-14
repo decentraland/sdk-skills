@@ -123,7 +123,7 @@ pointerEventsSystem.onProximityUp(
 
 ### onProximityEnter / onProximityLeave
 
-Fires when the player walks into or out of an entity's proximity range. Use this to play sounds, trigger animations, or show hints when the player approaches.
+Fires when the player walks into or out of an entity's proximity range. SDK 7.22.2+ (unity-explorer since v0.131.0, 2026-03); an older client never emits them, so a callback the scene depends on needs a distance-check fallback. Use this to play sounds, trigger animations, or show hints when the player approaches.
 
 ```typescript
 pointerEventsSystem.onProximityEnter(

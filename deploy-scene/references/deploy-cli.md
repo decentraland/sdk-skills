@@ -22,10 +22,10 @@ Read this when a deploy uploads a large scene (50 MB or more), fails with a `DEP
 | `--target <url>` / `-t` | Catalyst to deploy to (default `peer.decentraland.org`) |
 | `--multi-scene` | Worlds: deploy alongside the World's other scenes. Without it, see *Worlds: undeploy first* below |
 | `--yes` | Answers the CLI's confirmation prompts, including the one before deleting a World's other scenes |
-| `--skip-build` | Upload the current `bin/` without rebuilding (normally `deploy` rebuilds with `--production`) |
+| `--skip-build` | Upload the current `bin/` without rebuilding (normally `deploy` rebuilds with `--production`). After `sdk-commands start` (any preview), `bin/index.js` is a development build: unminified, with an inline source map, several MB. Run `sdk-commands build --production` before a `--skip-build` deploy, or one scene's phones spent the whole loading screen on that bundle (Creator Fund review 2026-12) |
 | `--skip-validations` | Skip the client-side permission checks |
 | `--no-browser` / `-b` | Don't open the linker page; open the printed URL yourself |
-| `--port <n>` / `-p` | Port of the local linker server |
+| `--port <n>` / `-p` | Port of the local linker server. Without it the linker takes the first free port from 8000, so a preview already on 8000 moves it, and a wallet session the browser kept for the old port is gone; a fixed `--port` never moves. The deployment is timestamped before the linker opens, and a World rejects it once 5 minutes have passed (Genesis City allows 20), so sign promptly |
 | `--https` | Serve the linker over HTTPS |
 | `--deploy-token <token>` | Token that authorizes cancelling through the API (≥ 16 characters, else `DEPLOY_INVALID_ARGUMENTS`). Default: random per run. The linker URL carries it in its fragment (`#token=…`), which never reaches a server |
 | `--programmatic` | For Node callers: `main()` returns `{ finish(), stop(), deployToken }` right after the linker starts instead of blocking |

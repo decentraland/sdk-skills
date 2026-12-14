@@ -783,6 +783,21 @@ Tags.add(entity, 'Crystal')
 Tags.remove(entity, 'Crystal')
 ```
 
+### Change Hub entities at the source
+
+Code that looks up a composite entity adds behaviour to it; what the entity *is* (present or not, its collider masks, its pointer events, its position, a smart item's Actions) stays in the composite, where the creator sees it. When code needs an entity different from how the composite has it, change the composite (through the MCP, or the edit-mode procedure above) and leave the code to the behaviour. Signs a scene has drifted the other way, each with its fix:
+
+| In the code | At the source |
+|---|---|
+| Hiding a placed entity by scaling it to `0.01`, or setting `VisibilityComponent` once at startup and never again | Delete the entity, or uncheck its visibility in the composite |
+| Deleting a leftover entity from a system that runs every frame | Delete it from the composite |
+| Overwriting `GltfContainer` collision masks or stripping `PointerEvents` / colliders "so clicks work" | Set the masks and pointer events on the entity in the composite |
+| Finding an entity by its `GltfContainer.src` substring, or by "any entity within 2 m of this point" | Name it or tag it, then use `EntityNames` / `getEntitiesByTag` above |
+| A wait (`waitTimer < 3`) or a system retrying the lookup every frame "until the composite loads" | Look it up once in `main()`: composite entities exist before `main()` runs (`main.crdt`, top of this file) |
+| Code calling `Animator` / `AudioSource.createOrReplace` on a smart item whose Actions also drive it | Let one side own it: run the smart item's Action from code (an `ActionCallback` parameter, **script-components** → *ActionCallback parameters*), or remove its Actions and drive it all from code |
+
+(Creator Fund review, 2026-12: eight of 25 funded scenes overrode their own Creator Hub entities from code in at least one of these ways.)
+
 ## Spawning a Composite at Runtime
 
 A composite file (a self-contained `.composite`, or a Custom Item stored as `composite.json`) can be instantiated at runtime as many times as you like. Two steps: **load once** (async), then **instance** (sync, repeatable).

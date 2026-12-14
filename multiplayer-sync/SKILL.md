@@ -238,11 +238,13 @@ engine.addSystem(() => {
 
 **Note:** The function is spelled `isStateSyncronized` (not "Synchronized") in the SDK.
 
+**The first synced state a late joiner reads is history, not news.** A spin result, a winner or a round counter that arrives with the initial sync describes something that already happened. Snap the scene to it with no animation, sound or "YOU WON", and play an effect only when the value changes after that first read (keep a counter or nonce in the synced component and compare against the value seen at sync). Creator Fund review 2026-12: late joiners were shown a win banner for a spin they never saw.
+
 ---
 
 ## MessageBus
 
-Send custom messages between players (fire-and-forget, no persistence). The SDK marks `MessageBus` `@deprecated` and the docs say it may be removed in a future version; it still works. Use `syncEntity` for anything late joiners need (the docs' recommendation for most cases), and keep `MessageBus` for transient effects.
+Send custom messages between players (fire-and-forget, no persistence). The SDK marks `MessageBus` `@deprecated` and the docs say it may be removed in a future version; it still works. Use `syncEntity` for anything late joiners need (the docs' recommendation for most cases), and keep `MessageBus` for transient effects. In an `authoritativeMultiplayer` scene the mobile app sends every MessageBus message to the auth server only, so relay effects through the server: **authoritative-server** → *MessageBus is client-only*.
 
 ```typescript
 import { MessageBus } from '@dcl/sdk/message-bus'

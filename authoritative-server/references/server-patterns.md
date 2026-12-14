@@ -591,10 +591,13 @@ room.onMessage('claimPoint', (data, context) => {
 // and always flush the relevant key at real checkpoints (game over, player leaves).
 // set() resolves false when the write failed (e.g. host-call cap hit) — keep the
 // key dirty so the next flush retries it instead of losing the update.
+// Clear the key BEFORE the await: a score change that lands during the write marks it
+// dirty again, so the next flush saves it. Clearing after the await would lose that change.
 async function flush() {
-  for (const address of dirty) {
+  for (const address of [...dirty]) {
+    dirty.delete(address)
     const ok = await Storage.player.set(address, 'score', String(scores[address]))
-    if (ok) dirty.delete(address)
+    if (!ok) dirty.add(address)
   }
 }
 ```
@@ -616,9 +619,10 @@ const dirty = new Set<string>() // addresses whose save changed since the last f
 
 // Checkpoint flush for this example: writes the whole save under the 'save' key
 async function flushSaves() {
-  for (const address of dirty) {
+  for (const address of [...dirty]) {
+    dirty.delete(address) // before the await, so a change during the write stays dirty
     const ok = await Storage.player.set(address, 'save', saves[address]) // false = not persisted, retry next flush
-    if (ok) dirty.delete(address)
+    if (!ok) dirty.add(address)
   }
 }
 
@@ -647,6 +651,8 @@ room.onMessage('playerJoin', async (_data, context) => {
 ```
 
 `??=` keeps whichever value landed first if two joins race. Same rule for scene-wide state: `Storage.get(key)` → create only on `null`.
+
+**Load a crowd a few at a time.** Each uncached read is a host call, and players who arrive together (an event teleport, a server restart with people inside) send one read per player per key at once. Reads over the in-flight cap (*Server Resource Limits* below) fail, and those players get `saveUnavailable`. Queue joins and keep at most about five loads in flight (Creator Fund review 2026-12: 16 players joining at once made about 64 reads, and the ones over the cap failed). When a player can earn before their save arrives, add the earnings to a pending record and merge it into the save once it loads, so the action still counts.
 
 ### Validate every transfer on the server
 
@@ -760,8 +766,8 @@ Limits a scene creator can realistically hit and should design around:
 | Async turn settle | **60,000 ms** | overrun terminates & disposes the isolate |
 | Inbound messages per peer | **300** per **1,000 ms** window | excess data frames dropped |
 | Inbound packet size | **131,072 bytes** (128 KB) per packet | oversized packet dropped entirely |
-| Concurrent `signedFetch` | **32** in-flight | additional fetches queue/block |
-| Fetch timeout | **15,000 ms** per attempt | fetch fails |
+| Concurrent plain `fetch` | **32** in-flight | the next `fetch` rejects (`fetch: too many concurrent requests`), no queue; `signedFetch` and Storage have no cap of their own beyond the 40 host calls |
+| Fetch timeout | **15,000 ms** per attempt until the headers arrive, 2 attempts (5xx and 429 retried, `PUT` included) | fetch fails; a body that stalls after the headers has no deadline, so race long reads against your own timer |
 | Max fetch redirects | **5** hops | fetch fails on the 6th redirect |
 | Max fetch response body | **10 MB** | fetch fails |
 | Max open WebSockets | **32** concurrent | additional connections rejected |

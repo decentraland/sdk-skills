@@ -220,7 +220,7 @@ Alternatively, a plain `UiEntity` with a `Label` child (or `uiText` in coded UI)
 
 ## uiInputBinding (bind InputActions to UI elements)
 
-The `uiInputBinding` prop on `UiEntity` binds `InputAction` values to a UI element so they fire continuously while it is pressed (touch or pointer). This is the primary mechanism for on-screen action buttons on mobile where there is no keyboard.
+The `uiInputBinding` prop on `UiEntity` binds `InputAction` values to a UI element so they fire continuously while it is touched. This is the primary mechanism for on-screen action buttons on mobile where there is no keyboard. **Only the mobile app reads it:** the desktop Explorer has no system for `UiInputBinding` (unity-explorer ships only the generated class, checked 2026-12-14), so a mouse click on the element raises nothing. When the button must also work on desktop, give it an `onMouseDown` that calls the same handler your input system runs for that action, and attach that handler only when `isMobile()` is false, so one press never counts twice.
 
 ```tsx
 import { InputAction } from '@dcl/sdk/ecs'
@@ -234,7 +234,7 @@ import { InputAction } from '@dcl/sdk/ecs'
 
 While the element is held down, `InputAction.IA_JUMP` fires as if the player were pressing the spacebar. Multiple actions can be bound to one element. The underlying ECS component is `PBUiInputBinding { actions: InputAction[] }`.
 
-Only the mobile client acts on it. The desktop clients have no handler for the component, so a button that relies on it alone does nothing for a desktop player: keep the key path, or add `onMouseDown`. Rebinding while pressed and the other rules: **advanced-input** → *On-screen touch controls*.
+Rebinding while pressed and the other rules: **advanced-input** → *On-screen touch controls*.
 
 Combine with `TouchScreenControls` (**advanced-input**) for full mobile control customization: hide the native on-screen buttons, then bind the same actions to your own UI. In a scene that uses the UI Designer's MobileHUD panel, the `TouchScreenControls` config belongs to the panel (`SKILL.md` → **MobileHUD**).
 
