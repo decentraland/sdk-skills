@@ -161,6 +161,34 @@ export function installWriteGuard(): void {
 - **Check values, not only who may write.** `isValidScreenState` (yours) bounds every field: an index within the scene's own list, timestamps near the server's `Date.now()`.
 - **Room messages never reach validators.** Check every field in each `onMessage` handler.
 
+### Creator Hub items and the Admin Toolkit
+
+A Creator Hub scene's composite (`assets/scene/main.composite`) lists, per entity, the components clients share (`core-schema::Sync-Components`), and smart-item actions write them from players' clients. The guard above refuses all of these writes, so every synced item stops syncing. Genesis Plaza's guard allows such a write when the entity is server-made (`createdBy === AUTH_SERVER_PEER_ID`, composite entities included) and the entity's current `SyncComponents` lists the component. It keeps `SyncComponents`, `NetworkEntity`, `NetworkParent`, `CreatedBy`, `VideoPlayer`, `AudioStream`, `AudioSource` and `VisibilityComponent` server-only. A client therefore cannot widen a sync list or invent an entity, but any visitor can still write a listed component's value, as in a scene without a server.
+
+The Admin Toolkit (`@dcl/asset-packs`, `admin-toolkit-ui`) also needs three writes of its own. Refusing the second made a cast from its video panel flip back to the screen's default clip after about 300 ms, for the admin and for every viewer (Genesis Plaza, 2026-12):
+
+| Write | Sent by | Allow when |
+|---|---|---|
+| `asset-packs::VideoControlState` on the toolkit entity, which every client syncs under the fixed id `8000` | every client | the network id is `{ networkId: 0, entityId: 8000 }` |
+| `SyncComponents` on each video screen, rewritten without `VideoPlayer` so the toolkit carries video over its own message bus | every client at start, admin or not | it replaces the list (`newValue` not null) and every id is in the list the composite gives that screen |
+| `VideoPlayer` on a video screen, arriving before that list change has landed | the casting admin's client | the sender is a scene admin (*Scene admin list on the server*) |
+
+A screen's network id is the `entityId` of the `core-schema::Network-Entity` on each `asset-packs::VideoScreen` entity in `main.composite`. The Creator Hub assigns these per scene (from `8001` up; `8000` belongs to the toolkit), so copy them from the scene's own composite. Every other component on a screen stays refused.
+
+```typescript
+// Added to CLIENT_WRITABLE. Screen network id → the Sync-Components ids main.composite gives it.
+const TOOLKIT_SCREENS: Record<number, number[]> = { 8004: [VideoPlayer.componentId, VisibilityComponent.componentId] }
+const netId = (e: Entity) => { const n = NetworkEntity.getOrNull(e); return n && n.networkId === 0 ? n.entityId : -1 }
+
+'asset-packs::VideoControlState': (v) => netId(v.entity) === 8000,
+'core-schema::Sync-Components': (v) => {
+  const allowed = TOOLKIT_SCREENS[netId(v.entity)]
+  if (!allowed || v.newValue == null) return false // deleting the list would unsync the screen for good
+  return (v.newValue as { componentIds: number[] }).componentIds.every((id) => allowed.includes(id))
+},
+'core::VideoPlayer': (v) => TOOLKIT_SCREENS[netId(v.entity)] !== undefined && isSceneAdmin(v.senderAddress),
+```
+
 ## Request/reply over room messages
 
 Room messages have no request id and no error channel, and a `send()` before the room is ready waits in a queue (**SKILL.md** → *Messages*). Build each round trip so a waiting UI always ends:
@@ -421,6 +449,25 @@ When the server grants rewards itself (on a completion, on rejoin retries), keep
 - **Persist `claiming` before the request, and send only if that save resolved `true`.** On load, turn a leftover `claiming` into `failed` and retry it later: the crash may have come before or after the provider saw the request.
 - **Turn on the provider's per-player limit too** (a dispenser's "limit assignments"), so a request that went through but timed out cannot grant twice on retry.
 - Decide guest status from server data (`PlayerIdentityData`); a player the server has not seen yet counts as a guest and keeps the reward `earned` until a later check.
+
+## Scene admin list on the server
+
+The scene's admins (the Admin Toolkit's Moderation list) come from comms-gatekeeper's `GET /scene-admin`, which answers only a player-signed request. The server's own `signedFetch` signs as an unprivileged scene identity (`hammurabi-headless`), so it cannot read the list itself. It uses the *Client signs, server adds the secret* handshake, with one difference: the list comes from comms-gatekeeper, so **any** client's signature works, admin or not. A modified client cannot add itself to the list. What the server must check instead is that the signature is for **this scene's** list.
+
+- **Client** (every client, at load and whenever the server asks): build the URL the toolkit uses, `https://comms-gatekeeper.decentraland.<org|zone>/scene-admin` (`org` when `getRealm()`'s `networkId === 1`). Sign it with `getHeaders({ url, init: { method: 'GET', headers: {} } })` and send `{ url, authHeaders: JSON.stringify(headers) }` in a room message. Skip this in preview, which has no comms-gatekeeper.
+- **Server**, on an offer, and only while its cached list is stale:
+  1. Check the URL against an exact pattern (`/^https:\/\/comms-gatekeeper\.decentraland\.(org|zone)\/scene-admin$/`). The signature does not cover the host, so a free URL would let a client serve its own list.
+  2. Keep only the `x-identity-*` headers.
+  3. Parse `x-identity-metadata` and require it to name this scene the way comms-gatekeeper reads it. comms-gatekeeper picks the place from the signed `parcel` (the scene's base parcel, `"x,y"`) and, in a World, from `realm.serverName`. It ignores `sceneId`, and a modified client can sign any metadata. So require:
+     - `parcel` is one of this scene's parcels: `JSON.parse((await getSceneInformation({})).metadataJson).scene.parcels`, read on the server;
+     - `realm.hostname` contains `worlds-content-server` exactly when the scene is a World;
+     - in a World, `realm.serverName` (lower-cased) equals this World's name (`getRealm()`'s `realmName` on the server).
+
+     Without these checks, a client that is an admin elsewhere (its own LAND, its own World) hands over a signature for that place's list and becomes an admin here.
+  4. `fetch` the URL with those headers (one request at a time, with a timeout). The answer is `[{ admin, name, canBeRemoved }]`: cache the lower-cased `admin` addresses with a time stamp.
+- **Keep it fresh.** Cache the list for a few minutes (Genesis Plaza: 5). This TTL is also how long an admin added in the Moderation panel takes to count on the server. While the list is stale, broadcast a "send headers" message every 30 s or so: the headers carry a timestamp, so the server cannot keep and reuse them.
+- **Make the check synchronous.** `validateBeforeChange` cannot `await`, so `isSceneAdmin(address)` reads the cache, and a write that arrives before the first list lands is refused.
+- **Preview: everyone is an admin.** The toolkit's own `isAdminWallet()` returns `true` there, and `wrapSignedFetch` refuses to sign. Read `isPreview` from `getRealm()` on the server, which reports a localhost realm as preview, and match that so a local run stays testable.
 
 ## One request at a time per wallet
 
