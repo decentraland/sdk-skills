@@ -24,6 +24,14 @@ Any modification to `scene.parcels` in scene.json changes the scene's coordinate
 
 The rule is to **ask**, not to avoid the change. When the design needs more space than the parcels give, put the question to the user. Don't add parcels silently, and don't shrink the design to fit so you can skip the question: owners expect to be asked.
 
+**Size cap: 100×100 parcels.** Every scene's parcels fit inside a 100×100 box: `max x − min x + 1 ≤ 100`, and the same for y. Larger scenes degrade performance beyond the scene itself, so the cap holds for a local preview as well as a deploy. It applies to Genesis City and Worlds alike, and to every path that writes the layout (`scene.json`, `set_scene_settings`). Unlike the question above, the cap is not up to the user.
+
+**Clamp each axis on its own**: 120×10 → 100×10, 300×300 → 100×100. Keep `scene.base` and the parcels that extend from it toward the northeast (x and y from base to base + 99); in Genesis City, keep only parcels on LAND the creator can deploy to.
+
+- **A request over the cap:** write the clamped layout and warn the creator in the same reply, naming the size you wrote:
+  > "Decentraland scenes can be at most 100×100 parcels (1.6 × 1.6 km), so I've made yours 100×10 instead of 120×10. If you need more space, split it into several scenes."
+- **An existing `scene.json` over the cap:** tell the creator and propose the clamped layout (it moves the bounds, so confirm as above). Start a preview or deploy only once the layout fits.
+
 ### 2. Fetching assets from external sources
 
 Downloading any file not already in the project — 3D models (.glb), images, audio, video. The user may have their own assets in mind, may not want new files added, or may be targeting a specific visual style. Confirm before downloading:
@@ -74,15 +82,21 @@ Before working around an SDK, Explorer or Creator Hub defect, or a capability th
 
 ### 7. Working without a runtime view
 
+"Test it", "run it" or "let me see it" on a scene means the Desktop Explorer, driven through **unity-explorer-mcp**. A harness browser pane, `preview_start` or `.claude/launch.json` cannot drive it, and `sdk-commands start --web` (Bevy Web) is only a second-client compatibility check.
+
 If the `explorer` MCP server is not connected (ConnectionRefused, or no `explorer_*` / `mcp__explorer__*` tools), say so once and offer to set it up per **unity-explorer-mcp** — a refused connection only means the Explorer is not running. Until then, label every visual claim as unverified ("should now fit the bezel — not seen") and never report a visual fix as done on the strength of the code alone.
 
 When the Explorer MCP is **connected**, verify every change in-world before you report it done. Don't wait for the user to ask. "Unverified in-world" is not a finished state when you could have verified it. If the MCP was set up before but the Explorer isn't running, offer to launch it, going through **unity-explorer-mcp**'s gates. Don't launch it unasked.
 
 ### 8. A feature that needs a newer SDK
 
-Version floors in these skills (`fontSrc` 7.31.0+, `screenInset` 7.26.0+, …) name the stable `@dcl/sdk` release. A Multiplayer Server scene runs a prerelease from the `@dcl/sdk@auth-server` tag whose version string trails `latest` (a `7.32.1-<build>` today), so a numeric compare says "too old" for a build that already has the field. Before writing a floored feature, read the installed version from `node_modules/@dcl/sdk/package.json`; on an `auth-server` build decide from the installed typings instead (`grep -rl <field> node_modules/@dcl/react-ecs/dist node_modules/@dcl/ecs/dist`: no file listed means it does not exist). If the scene is too old, upgrade: a stable scene to `latest`, a Multiplayer Server scene to the newest `auth-server` build and never to `latest`, which has no server APIs (**authoritative-server** → Setup). The upgrade is the step to confirm with the user (it changes every dependency, and on a server scene the tag); the version check itself needs no confirmation. If the user does not want to upgrade, use the fallback the topic skill names. Never patch the SDK's generated types or serializers in `node_modules`; it breaks on the next install.
+Version floors in these skills (`fontSrc` 7.31.0+, `screenInset` 7.26.0+, …) name the stable `@dcl/sdk` release. A Multiplayer Server scene runs a prerelease from the `@dcl/sdk@auth-server` tag whose version string trails `latest` (a `7.32.1-<build>` today), so a numeric compare says "too old" for a build that already has the field. Before writing a floored feature, read the installed version from `node_modules/@dcl/sdk/package.json`; on an `auth-server` build decide from the installed typings instead (`grep -rl <field> node_modules/@dcl/react-ecs/dist node_modules/@dcl/ecs/dist`: no file listed means it does not exist). If the scene is too old, upgrade: a stable scene to `latest`, pinned exactly (`npm install --save-exact @dcl/sdk@latest @dcl/js-runtime@latest`, then commit `package-lock.json`: *Pin the SDK* below), a Multiplayer Server scene to the newest `auth-server` build and never to `latest`, which has no server APIs (**authoritative-server** → Setup). The upgrade is the step to confirm with the user (it changes every dependency, and on a server scene the tag); the version check itself needs no confirmation. If the user does not want to upgrade, use the fallback the topic skill names. Never patch the SDK's generated types or serializers in `node_modules`; it breaks on the next install.
 
-**Package manager.** The Creator Hub installs and runs scenes with its own bundled npm and expects a flat `node_modules` with `@dcl/sdk-commands` at the top level; otherwise it cannot open the scene (`Could not find package.json for module "@dcl/sdk-commands"`). npm is the default for scenes. If the user wants pnpm, set `nodeLinker: hoisted` as a top-level key in `pnpm-workspace.yaml` before installing. Switching between npm and pnpm starts from a deleted `node_modules`: a mixed tree shows up as `TS2345` from two `@dcl/ecs` copies and `TS2307 Cannot find module '../ecs'`. Keep `@dcl/js-runtime` at exactly the `@dcl/sdk` version (`@dcl/sdk` pins it exactly; a pin to a version not on the registry makes every `pnpm add` fail with `ERR_PNPM_NO_MATCHING_VERSION`).
+**Pin the SDK.** In a new scene do this right after scaffolding; in an existing one whose `package.json` still says `latest`, propose it. Both templates (the CLI's and the Creator Hub's) declare `"@dcl/sdk": "latest"` and `"@dcl/js-runtime": "latest"`, and their `.gitignore` lists `package-lock.json`. Replace each `latest` with the exact installed version (`node_modules/@dcl/sdk/package.json`, `node_modules/@dcl/js-runtime/package.json`), rewrite the template's `upgrade-sdk` script to move both packages together (`npm install --save-dev --save-exact @dcl/sdk@latest @dcl/js-runtime@latest`; the template's version upgrades `@dcl/sdk` alone, which with exact pins leaves `@dcl/js-runtime` behind, and the two are released with the same version), delete the `package-lock.json` line from `.gitignore` and commit the lockfile, so every later install and every deploy builds what you tested. The Creator Hub's own SDK update installs with `--save-exact`, so it rewrites the pin to the new exact version rather than fighting it; accept an update as a deliberate step and re-test. Prerelease and Multiplayer Server builds: *Prerelease pins* below and **authoritative-server** → Setup.
+
+**Package manager.** The Creator Hub installs and runs scenes with its own bundled npm and expects a flat `node_modules` with `@dcl/sdk-commands` at the top level; otherwise it cannot open the scene (`Could not find package.json for module "@dcl/sdk-commands"`). npm is the default for scenes. If the user wants pnpm, set `nodeLinker: hoisted` as a top-level key in `pnpm-workspace.yaml` before installing. Switching between npm and pnpm starts from a deleted `node_modules`: a mixed tree shows up as `TS2345` from two `@dcl/ecs` copies and `TS2307 Cannot find module '../ecs'`. Signs that pnpm ran in an npm scene: `pnpm-lock.yaml` or `pnpm-workspace.yaml` (with `allowBuilds: … set this to true or false` placeholders) next to `package-lock.json`, or `.ignored_*` folders under `node_modules/@dcl`. Delete `node_modules`, reinstall with the Creator Hub's npm, and ask before deleting or committing the pnpm files. Keep `@dcl/js-runtime` at exactly the `@dcl/sdk` version (`@dcl/sdk` pins it exactly; a pin to a version not on the registry makes every `pnpm add` fail with `ERR_PNPM_NO_MATCHING_VERSION`).
+
+**Prerelease pins.** On a prerelease (`@next`, `auth-server` or a `…commit-xxxx` build), pin `@dcl/sdk` and `@dcl/js-runtime` to the same exact version, or for `auth-server` to the tag (**authoritative-server** → Setup), never to a caret range: a caret range keeps whatever newer build is already installed. If the scene uses `@dcl/asset-packs` (Admin Tools or any Smart Item script), add `"overrides": { "@dcl/asset-packs": { "@dcl/ecs": "<exact sdk version>" } }` with the literal version (a `$@dcl/sdk` reference failed): otherwise its `^7.x` peer range skips the prerelease, npm nests a second `@dcl/ecs`, and the build fails with `TS2322 … IEngine is not assignable`. The literal doesn't follow the `auth-server` tag: when you move the scene to a newer build, update it to the new version. Admin Tools on an `auth-server` build may also need the `"."` pin in the same key (**script-components** → `references/smart-items.md` → Admin Tools): `{ "@dcl/asset-packs": { ".": "<version>", "@dcl/ecs": "<exact sdk version>" } }`. Check with `npm ls @dcl/ecs`: every entry should be `deduped`.
 
 ### General principle
 
@@ -102,6 +116,20 @@ All static entities (models, primitive walls and floors, lights, spawn points) M
 
 Composite entities load faster, are editable in the Creator Hub, and keep the code focused on logic.
 
+**A `MeshRenderer` only draws.** A primitive players must not walk through (a wall, pillar, step or raised floor) also needs a `core::MeshCollider` of the same shape (in code `MeshCollider.setBox(entity)`, the same rule). With no `collisionMask` it is solid and clickable; `2` is solid only, and `1` is clickable but walked through: **composites** → `composite-reference.md` → core::MeshCollider.
+
+Cases the table leaves open, all composite:
+
+- **A whole level baked into one GLB, or a few large pieces:** a composite entity like any model. It costs nothing, the creator can move it in the Hub, and its collider masks show there.
+- **A layout from a table, a loop or a generator script:** written into the composite once; a fixed layout is never rebuilt by a loop at runtime. Keep the generator in `tools/` (listed in `.dclignore`).
+- **A static prop that code changes later** (hides, shows, animates, toggles): in the composite. The function that changes it gets the entity from a lookup by name in `main()`, through the `EntityNames` enum the Hub regenerates in `assets/scene/entity-names.ts` (**composites** → `composite-reference.md` → Referencing Composite Entities from Code), not by creating it.
+- **A greybox sketched in code:** fine while iterating on a mechanic; move it into the composite by a route below before the scene grows around it.
+
+### How static content gets into the composite
+
+1. **The Creator Hub MCP, even for hundreds of entities** (`create_entity` + `set_component`, `place_smart_item`). Slower per entity, but it is the supported path and the creator sees each piece land in the editor (**creator-hub-mcp** → Workflow).
+2. **Only when the MCP is out** (no Creator Hub in play, or connecting failed or was declined: **creator-hub-mcp** → decision ladder): a layout list merged into `main.composite` by **composites** → *Generating a layout*, with the scene closed in the Creator Hub.
+
 ## CRITICAL RULE — Editing an existing composite
 
 **If the Creator Hub MCP is available, use it — never hand-edit the file**, and that includes `scene.json` (`set_scene_settings`, except `thumbnail`: write it with `set_component` on entity `0`, see **creator-hub-mcp**). Tools, connection and the decision ladder: **creator-hub-mcp**. A file edit made while the scene is open in the Creator Hub is lost silently: the inspector rewrites `main.composite` wholesale from memory on its next autosave and never re-reads the file (mechanism: **composites** → `composite-reference.md` → Editing an existing composite (edit mode)).
@@ -110,6 +138,10 @@ Only when the MCP is not available (no Creator Hub in play, or the user declines
 
 - **The scene must NOT be open in the Creator Hub while you edit the file.** Ask the user to close the scene first, then reopen it when you are done; until then, item 5 applies.
 - Scan the file for `inspector::Nodes`. If present, the user has opened the scene in the Creator Hub at least once and the file is in **edit mode**: every new entity you add MUST be registered in `inspector::Nodes`, or it will render in-world but be **invisible and un-selectable in the Creator Hub entity tree**. Procedure: **composites** → `composite-reference.md` → Editing an existing composite (edit mode).
+
+## Code layout
+
+Keep `index.ts` to `main()` wiring and split the rest by feature or system, one system per file as a default (`src/systems/round.ts`, `src/systems/hazards.ts`, `src/net/shared.ts`), with a soft cap of about 500–800 lines per file. Write formatted code (the template's `prettier` settings), never minified one-liners: a file of thousands of lines is as hard for the next AI edit as for a person, and edits in it collide. UI files follow **build-ui** → *Setup (editable)*: the template's `src/ui.tsx` stub goes once `src/ui/` exists.
 
 ---
 
@@ -172,6 +204,8 @@ Every skill named below ships in the same `decentraland/sdk-skills` package. If 
 
 **Skill: `htn-npcs`** — HTN task decomposition and `.domain` behaviour design, host integration, debugging and tests for the Decentraland HTN module.
 
+**Skill: `npc-navigation`** — Ground NPC pathfinding, navmesh baking and updates, traversal, movement recovery, and navigation testing in the target Explorer or server.
+
 ### Player Physics
 
 **Skill: `player-physics`** — Impulse forces, knockback, repulsion fields.
@@ -194,7 +228,7 @@ Every skill named below ships in the same `decentraland/sdk-skills` package. If 
 
 ### Audio & Video
 
-**Skill: `audio-video`** — `AudioSource`, `AudioStream`, `VideoPlayer`, media permissions.
+**Skill: `audio-video`** — `AudioSource`, `AudioStream`, `VideoPlayer`, live streams and DCL Cast (`@dcl/sdk/cast`), media permissions.
 
 ### Audio Analysis (Reactive Visualizers)
 
@@ -222,7 +256,7 @@ Every skill named below ships in the same `decentraland/sdk-skills` package. If 
 
 ### Testing in the Explorer (MCP)
 
-**Skill: `unity-explorer-mcp`** — Launch and drive an Explorer over MCP to see, walk, click, screenshot and debug the scene in-world. Also when the `explorer` MCP server reports ConnectionRefused or was never set up: the Explorer just isn't running yet.
+**Skill: `unity-explorer-mcp`** — Launch and drive an Explorer over MCP to see, walk, click, screenshot and debug the scene in-world. Also when the `explorer` MCP server reports ConnectionRefused or was never set up: the Explorer just isn't running yet. Load it (and **creator-hub-mcp** when the Hub runs the preview) before `launch_preview`/`stop_preview` and before an edit that touches several `src/` files while a preview runs: saves seconds apart can load a torn bundle (*one write per change*).
 
 ### Async, HTTP, WebSocket, Timers
 
@@ -243,10 +277,11 @@ Every skill named below ships in the same `decentraland/sdk-skills` package. If 
 
 - **Skill: `deploy-scene`** — Genesis City (LAND) deployment with `npx @dcl/sdk-commands deploy`: pre-deploy checklist, thumbnail spec, `.dclignore`, post-publish conversion, troubleshooting.
 - **Skill: `deploy-worlds`** — Personal Worlds, `worldConfiguration`, ENS/DCL NAME requirements.
+- **Before any publish (CLI or Creator Hub), or when asked to get a scene ready:** the cleanup pass, `{baseDir}/../deploy-scene/references/cleanup-pass.md`.
 
 ### Promotion & Marketing Kit
 
-**Skill: `promote-scene`** — Audience-first marketing kit for a finished or upcoming scene: names who the game is for and which communities they are in (sources and assumptions shown on the page), then post copy for X, Instagram, named subreddits and YouTube Shorts, logo/wordmark/icon, Blender hero renders of the scene's own GLBs, key art, quote cards, a footage shot list, a first-20-players plan with a stop rule, and an offline HTML kit page to copy/download everything; on request, a Remotion-cut video for one footage post or Short (from the creator's recordings, gameplay it records itself in the Explorer, Blender clips or stills). Not for deploying or for the scene thumbnail alone.
+**Skill: `promote-scene`** — Audience-first marketing kit for a finished or upcoming scene: names who the game is for and which communities they are in (sources and assumptions shown on the page), then post copy for X, Instagram, named subreddits and YouTube Shorts, each venue in its own language; logo/wordmark/icon, in-game stills taken in the Explorer, key art, quote cards, a footage shot list, a first-20-players plan with a stop rule, and an offline HTML kit page to copy/download everything. Brings an existing kit up to date after a deploy, rename or redesign. On request: an event's listing and its four posts, or a Remotion-cut video for one footage post or Short (from the creator's recordings, gameplay it records in the Explorer, Blender clips or stills). Not for deploying or for the scene thumbnail alone.
 
 ### Wearables & Smart Wearables
 
@@ -284,7 +319,7 @@ Current names: Creator Hub, Scene Editor, SDK7, SDK Skills.
 ## Shared References
 
 - **Components:** `{baseDir}/references/components-reference.md` — key fields, types and defaults of common SDK7 components. A component's complete field list lives in its topic skill or the SDK typings.
-- **Mobile parity:** `{baseDir}/references/mobile-parity.md` — what the mobile app does not support or does differently (TweenSequence, Draco, AvatarNametag, custom fonts, UI tint and safe area, VirtualCamera FOV, colliders, movement). Read it before designing anything a mobile player depends on.
+- **Mobile parity:** `{baseDir}/references/mobile-parity.md` — what the mobile app does not support or does differently (Animator blending, Draco, AvatarNametag, custom fonts, UI tint and safe area, VirtualCamera FOV, colliders, movement). Read it before designing anything a mobile player depends on.
 - **Example scenes:** `{baseDir}/references/example-scenes.md` — the docs' machine-readable catalog of 45 worked examples (20 published community games plus Decentraland references), with commit-pinned code highlights and licence status. Read it before designing a mechanic from scratch or when the user asks for an example or template.
 - **Entity validation** (component combinations that require or exclude each other, for composite and TypeScript entities): **create-scene**.
 - **Asset catalogs:** see Agent Behavioral Guidelines, item 2.

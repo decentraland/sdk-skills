@@ -163,16 +163,20 @@ visual and animation options. The toolkit supplies building blocks; the game sti
 customer or enemy logic. Player emotes, AvatarShape expressions and GLB Animator
 clips are different playback paths. The **npcs** skill records limitations on custom looping
 and upper-body masks for AvatarShape; inspect them before choosing an animation-dependent design.
-Implementation: `AvatarShape`, or a GLB with the NPC Toolkit. Source: npcs (`{baseDir}/../npcs/SKILL.md`).
+Implementation: `AvatarShape`, or a GLB with the NPC Toolkit. A greeter or guide that only talks needs no
+code: the Creator Hub's NPC Smart Item gives click-to-talk with branching answers written in a `dialogs.json`.
+Source: npcs (`{baseDir}/../npcs/SKILL.md`).
 For planned behavior (patrol, notice, chase, search, give up), follow the [HTN finding](dcl-capability-links.md#htn-bots-and-reusable-logic);
-its NPCs run per client, so a shared enemy still needs a synced owner, and obstacle-aware pathfinding is not established.
+its sample NPCs run per client, so a shared enemy still needs a synced owner.
 Implementation: **npcs** → *Behaviour: the HTN planner module*.
 
-The NPC patterns (`{baseDir}/../npcs/references/npc-library.md`)
-include authored waypoint movement and direct following. Those are useful for a customer route
-or an enemy in an open space; they do not establish obstacle-aware pathfinding. A changing
-kitchen layout needs a navigation implementation or deliberately simpler movement rules.
-Inspect that missing piece when it matters rather than researching the whole NPC stack again.
+The NPC patterns (`{baseDir}/../npcs/references/npc-library.md`) include authored waypoint
+movement and direct following for a customer route or an enemy in an open space. For NPCs
+that route around obstacles, reach another floor or adapt to a changing kitchen layout,
+use **npc-navigation** and its [Ground Navigation Lab recipes](https://docs.decentraland.org/creator/tutorials-and-examples/gameplay-interaction/ground-navigation-lab).
+For a shared NPC, choose who owns movement. The [server-owned NPC recipe](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/authoritative-navigation.md)
+shows one implementation of server routing and synchronization.
+Check the chosen recipe against the intended layout, body clearance and target client.
 Some older patterns use legacy networking; use the maintained shared-state route for new work.
 
 ## Use sound and video
@@ -195,7 +199,7 @@ only `AudioSource` is analysed and a stream or video visualizer stays at zero (s
 warns that silence and an unread source both produce zeros. Source and implementation:
 audio-analysis (`{baseDir}/../audio-analysis/SKILL.md`).
 If play must also work without audio, provide a readable alternative. Official [docs change b4d4c88](https://github.com/decentraland/docs/commit/b4d4c88191f3d65fc2214f586c86dfb9447ce55e)
-records AudioAnalysis and AudioEvent support in mobile v1.14.0; an unqualified “desktop only”
+records AudioAnalysis and AudioEvent support on mobile; an unqualified “desktop only”
 claim is outdated. For a speaking indicator rather than audio analysis, see the separate
 [voice activity finding](dcl-capability-links.md#voice-and-communication).
 
@@ -258,7 +262,7 @@ mechanic needs implementation or a specific gap affects its design; the examples
 
 The [mobile gap list](https://docs.decentraland.org/creator/build-for-mobile/mobile-client/missing-features)
 was reviewed for v1.15.0, October 2026. It records remaining movement/collision/moving-platform
-differences, missing AvatarNametag and TweenSequence, and lack of official Smart Items support.
+differences, missing AvatarNametag, and lack of official Smart Items support.
 YouTube/Google Drive video URLs are unsupported there. These conditions guide the affected
 interaction; they are not genre-wide prohibitions. Omission from that page alone does not prove
 feature support. Check newer releases when a listed gap matters.
@@ -269,8 +273,6 @@ Coverage still needing a focused lookup when relevant:
   scene APIs from renderer internals.
 - Target-client behavior and budgets for the selected particle or physics effect; the inspected
   API/examples do not establish performance, multiplayer authority or reuse permission.
-- Obstacle-aware NPC navigation in the intended layout; authored paths and direct following are
-  established routes, dynamic pathfinding remains a focused lookup.
 - Detailed animation authoring and Bevy/VR parity: `avatar-animations` and target-client sources.
 
 ### Further social and asset directions

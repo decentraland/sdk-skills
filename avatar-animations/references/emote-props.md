@@ -10,7 +10,7 @@ One `*_emote.glb` containing:
 | --- | --- | --- |
 | `Armature` (avatar rig, unchanged) | `_Avatar` e.g. `Jetpack_Avatar` | exactly as authored per `SKILL.md` |
 | `Armature_Prop` | `_Prop` e.g. `Jetpack_Prop` | ≤ 62 bones, deform bones only |
-| Prop mesh(es) | — | skinned to `Armature_Prop`, ≤ 3k tris total, ≤ 2 materials, ≤ 2 textures |
+| Prop mesh(es) | — | skinned to `Armature_Prop`, ≤ 3k tris total, ≤ 2 materials, ≤ 2 textures, **embedded** in the GLB (external texture files never load for a scene emote: `SKILL.md` → *File requirements*) |
 
 - Both clips **exactly the same length**, ≤ 300 frames, 30 fps.
 - Only bone animation. Object (transform) animation isn't allowed and Blender particle systems don't export.

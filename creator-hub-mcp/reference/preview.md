@@ -27,6 +27,8 @@ On `launch_preview` / `preview_status` this is the creator stopping the turn, no
 
 The sdk-commands child is still alive, so the handle still says yes, while every `explorer_*` call fails with `fetch failed` (observed 2026-10-12). A string of `fetch failed` results means "the app is gone", not "the scene is broken". Confirm with `pgrep -fl '[M]acOS/Explorer'`, then `stop_preview` followed by one `launch_preview`.
 
+If `pgrep` shows the Explorer **alive** while `explorer_*` calls fail with `fetch failed`, the window is not bound to this preview's MCP port (an earlier launch's window, one opened without MCP, or the client restarted). It is not the sign-in screen: a bound window answers `explorer_call get_scene_state` while signing in (`loadingStage: AuthenticationScreenShowing`), and `preview_status`'s "may be on the login screen" is printed whenever readiness times out. Compare the Explorer's start time (`ps -o lstart= -p <pid>`) with your launch, then tell the creator and ask before closing anything.
+
 ## Checking and closing the Explorer
 
 macOS:
@@ -55,7 +57,3 @@ Wait-Process -Name Decentraland -Timeout 30 -ErrorAction SilentlyContinue   # co
 ```
 
 Relaunching once after a confirmed exit connected first try on both attempts in testing.
-
-## A re-baked GLB keeps rendering its old contents
-
-The dev server serves current bytes; the staleness is in the Explorer's own asset cache (analysis: [`internals.md`](internals.md) → Re-baked GLB staleness). GLBs added or renamed after `launch_preview` can be missing in-world until `explorer_reload_scene` or a full preview restart, and a GLB **overwritten in place under the same name** can keep showing the old mesh. `src/` hot reload is unaffected. Symptom: the mesh you just exported is absent or visibly stale while `explorer_get_scene_logs` shows no load error. Also check `.dclignore`: an ignored path is never served at all.

@@ -19,13 +19,21 @@ executeTask(async () => {
 });
 ```
 
+**A throw in `main()` costs everything after it.** The SDK's startup catches the exception (or the rejected promise of an `async main`) and only logs it, so the scene keeps running with half its setup done and nothing obviously wrong on screen. Run each optional feature's setup in its own `try/catch` that logs the feature's name, and put essentials before decorations.
+
+**A scene reload starts from nothing.** A hot reload on save, the explorer's reload command or MCP `reload_scene` disposes the scene and starts a fresh JavaScript context that runs `main()` again (Unity explorer `ECSReloadScene`): no module-level or `static` state survives it. State that must outlive a reload lives on a server (**authoritative-server** → Storage, or your own backend).
+
 ## HTTP: fetch & signedFetch
+
+**Everything in the scene bundle is public**, constants and "server" files included: an API key or campaign key in scene code can be read by anyone and used on their own schedule. Keep secrets on a server (**authoritative-server** → *Environment Variables*, or your own backend reached with `signedFetch`).
 
 **Plain fetch** works for public APIs:
 
 ```typescript
 const res = await fetch("https://api.example.com/data");
 ```
+
+The scene's `fetch` is the runtime's own, not the browser's (`@dcl/js-runtime` typings; the Unity explorer's `FetchApi.js`): the request `body` is a string, and the `Response` has only `json()` and `text()`, readable once, with no `arrayBuffer()`, `blob()` or stream. A scene cannot read binary data (image bytes, texture pixels): compute image-derived values on a server or at build time and fetch them as JSON.
 
 **signedFetch** proves the player's identity to your backend. Use `getHeaders()` to obtain only the signed headers (useful when a library manages its own fetch):
 
@@ -48,6 +56,7 @@ const { headers } = await getHeaders({ url: "https://your-server.com/api" });
 
 Verifying the signature proves *who* signed, not *for which scene*. Any scene or smart wearable the player visits can call `getHeaders({ url: 'https://your-server/...' })` (above) with your URL, with no prompt, and send those headers to your server within the time window. So the backend must also check the **signed metadata** (ADR-289). When your own scene builds headers with `getHeaders` for a POST, pass the same `init` (method and body) you will send: without them the headers are signed as a `get` with no body and fail a method check.
 
+- **Identity from the headers only.** The player is the address at the start of the verified auth chain (`x-identity-auth-chain-0`, whose `payload` is the signer address), never an `address`, `name` or `score` field in the body. A score or time the client sends is the client's claim: record the start and finish on the server and time it there (**multiplayer-sync** → *REST API and Signed Fetch*).
 - **Scene id, then realm.** The signer is always `decentraland-kernel-scene`, for every scene and wearable on both clients: checking it only rules out non-scene signers. The **scene id** is what binds a request to your scene: accept the scene id of your current deployment. On a World, also pin the realm (`realm.serverName` is the World name). A Genesis City scene is reached through several realms, so a fixed realm allow-list there can lock players out. The scene id changes on every publish: look it up from the content server (cache it, re-check on a mismatch) and accept recent ids for a short grace period so players who haven't reloaded still get in. Don't keep a hand-written list; one forgotten update after a publish locks everyone out. On a World, parcel coordinates prove nothing. The request host is not part of the signed text.
 - **A smart wearable worn inside your realm** signs with that realm too. Decide whether it may act as your scene; if not, tell them apart by the signed scene id.
 - **Body.** The signed text covers the body only through `metadata.hashPayload`, the SHA-256 hex of the UTF-8 body. When `hashPayload` is present **and non-empty**, compare it with `sha256(body)` and refuse a mismatch; otherwise valid headers can be sent with a different body. (The desktop client writes an empty string, not null, when there is no body.) `@dcl/crypto-middleware` does not check it for you. When it is absent, as on every phone request, nothing binds the body: for calls that change state, carry a nonce or single-use ticket in the body, or make the call idempotent.
@@ -91,6 +100,8 @@ executeTask(async () => {
 ```
 
 Check `realm.realmInfo?.isPreview` to detect preview mode and gate debug features.
+
+`realm.realmInfo.baseUrl` is the realm the client entered through, which can be a gateway or realm-provider URL rather than a catalyst (observed 2026-11: a reward API refused it on a World and for some Genesis City players). Don't pass it where a catalyst or content-server URL is expected; for profiles use `peer.decentraland.org` (**player-avatar** → profile fetch).
 
 ## World Time
 
@@ -192,6 +203,9 @@ engine.addSystem(lateSystem, 10);         // runs after regular systems
 
 - Physics libraries (e.g. cannon.js) stepped inside a system's `update(dt)` obey the same rule — there is no separate physics loop. Give the physics-stepping system a high priority if other systems must read post-step state the same frame.
 - Systems with the **same** priority currently run in insertion order, but the engine does not guarantee a stable tie-break (noted as a TODO in the source). Do not rely on ordering between equal-priority systems.
+- Removing systems by name, and one shared system that adds itself on first use and removes itself when idle: **optimize-scene** → *Remove Systems When Not Needed*. Delays are `timers` (*Timers*), not a system per delay.
+- **Look up a fixed entity once, not every frame.** `[...engine.getEntitiesWith(X)][0]` walks every entity holding `X` and builds an array, and `getEntityOrNullByName` / `getEntitiesByTag` scan every named or tagged entity (`@dcl/ecs` `engine/index.ts`). For an entity that never changes (the arena, the scoreboard, a composite prop), resolve it in `main()` or on first use and keep it in a variable; query per frame only for sets that change.
+- **The UI render callback is not a system to put logic in.** `setUiRenderer`'s function runs every frame but has no `dt`: advance game state, timers and randomness in your systems and let the UI only read (**build-ui** → `references/coded-ui.md` → State management).
 
 ## Restricted Actions
 
@@ -256,7 +270,7 @@ import { ExplorerUi } from "@dcl/sdk/ecs";
 openExplorerUi({ ui: ExplorerUi.EU_MAP });
 ```
 
-The call resolves to `{ openResult }`, an `OpenExplorerUiResult` (also from `~system/RestrictedActions`): `OPENED`, `WAS_ALREADY_OPEN` (another panel is already on screen: the panels share one slot, and the player may have opened that one by hand, so this is a normal outcome, not a bug), `REJECTED_NOT_CURRENT_SCENE` (the player is not in this scene), `REJECTED_FEATURE_DISABLED` (the client has that panel turned off, or the `ui` value is not a panel it knows), `REJECTED_NO_USER_GESTURE` (not called from a player interaction), plus the default `UNSPECIFIED`. Treat only `OPENED` as success: on anything else, show the information another way or tell the player what to open.
+The call resolves to `{ openResult }`, an `OpenExplorerUiResult` (also from `~system/RestrictedActions`; a logged result prints as the number in brackets): `OPENED` (1), `WAS_ALREADY_OPEN` (2: another panel is already on screen: the panels share one slot, and the player may have opened that one by hand, so this is a normal outcome, not a bug), `REJECTED_NOT_CURRENT_SCENE` (3: the player is not in this scene), `REJECTED_FEATURE_DISABLED` (4: the client has that panel turned off, or the `ui` value is not a panel it knows), `REJECTED_NO_USER_GESTURE` (5: not called from a player interaction), plus the default `UNSPECIFIED` (0). Treat only `OPENED` as success: on anything else, show the information another way or tell the player what to open.
 
 **What counts as a gesture**: a click on a 3D entity (`pointerEventsSystem.onPointerDown` / `onPointerUp`), a click on scene UI (`onMouseDown` / `onMouseUp`), a pointer click with nothing under the cursor (`inputSystem.isTriggered(InputAction.IA_POINTER, PointerEventType.PET_DOWN)`), or an activation button (`E`, `F`, `1`-`4`: `IA_PRIMARY`, `IA_SECONDARY`, `IA_ACTION_3`-`IA_ACTION_6`) read with `inputSystem.isTriggered` on `PET_DOWN` / `PET_UP`. Hover, movement keys, `main()`, timers and trigger areas are not gestures. The window is the gesture's tick plus one, so call `openExplorerUi` **first** inside the handler: an `await` on a fetch, a timer or another restricted action before it pushes the call outside the window.
 
@@ -275,7 +289,7 @@ pointerEventsSystem.onPointerDown(
 );
 ```
 
-`ExplorerUi` enum values (imported from `@dcl/sdk/ecs`): `EU_SETTINGS` (0), `EU_MAP` (1), `EU_BACKPACK` (2), `EU_CAMERA_REEL` (3), `EU_COMMUNITIES` (4), `EU_PLACES` (5), `EU_EVENTS` (6). The enum is shared between `openExplorerUi` and `ExplorerUiEventsResult` -- no casts needed when comparing. `EU_ITEM_PURCHASE` also exists in the SDK types but the explorer has no purchase flow and answers `REJECTED_FEATURE_DISABLED`; do not use it.
+`ExplorerUi` enum values (imported from `@dcl/sdk/ecs`): `EU_SETTINGS` (0), `EU_MAP` (1), `EU_BACKPACK` (2), `EU_CAMERA_REEL` (3), `EU_COMMUNITIES` (4), `EU_PLACES` (5), `EU_EVENTS` (6). The enum is shared between `openExplorerUi` and `ExplorerUiEventsResult` -- no casts needed when comparing. The types also carry `EU_ITEM_PURCHASE` (7), and from SDK **7.35.2** `EU_SHOP` (8) and `EU_SHOP_NAMES` (9): the desktop explorer has these flows behind remote feature switches (item purchase still answered `REJECTED_FEATURE_DISABLED` to every call in 2026-11), and a client without the flow answers the same. Expect that answer and keep a fallback that always works (a web shop through `openExternalUrl`).
 
 Reusable pattern with `EU_SETTINGS`: detect a low frame rate and offer a button that opens the settings panel, **optimize-scene** → *Low-FPS settings prompt*.
 
@@ -360,6 +374,8 @@ timers.clearInterval(timerId: number): void
 
 For a custom engine instance, use `createTimers(engineInstance)` from `@dcl/sdk/ecs` to get a `Timers` object scoped to that engine.
 
+**Timers that end with a level or round.** Keep each round's timer ids in a set and clear them all on teardown: timers are not tied to entities. (`pointerEventsSystem` and `triggerAreaEventsSystem` drop an entity's handlers once it is removed, so only handlers on entities that outlive the round need removing.) A hand-rolled `dt` queue for this must iterate the live `Map`, as the SDK's does, or check the timer still exists before calling it: looping over a copy (`[...timers]`) calls a timer that an earlier callback in the same frame cleared, possibly after the round was torn down. Parent everything a round spawns, short-lived effects too, under one root entity and remove it with `removeEntityWithChildren`, so an effect whose removal timer was cleared does not leak.
+
 **Callbacks vs per-frame state.** A one-shot or periodic **callback** (do X in 2 s, every 1 s) is `timers.setTimeout` / `setInterval`; `timers` is itself an engine system that accumulates `dt`, so it is already frame-synchronized. **Per-frame game state** you update or read every tick (a cooldown bar, regeneration, a countdown shown in UI) is a `dt` accumulator inside your own system:
 
 ```typescript
@@ -368,6 +384,23 @@ engine.addSystem((dt: number) => {
   if (cooldown > 0) cooldown = Math.max(0, cooldown - dt);
 });
 ```
+
+**Timers and awaits outlive what they drive.** `engine.removeEntity` cancels no timer, and a pending `await` resumes after the feature is gone. Keep every timer id a feature creates and clear it in the feature's teardown, or have the callback re-check the state it was scheduled for. For an async loop (`await` a delay, spawn, repeat), capture a session number at the start, compare it after every `await` and return on a mismatch; `stop()` just increments the number:
+
+```typescript
+let session = 0;
+export async function startRain() {
+  const mine = ++session;
+  for (let i = 0; i < 20; i++) {
+    spawnDrop();
+    await delay(300);              // your timers.setTimeout-based promise
+    if (mine !== session) return;  // stopped or restarted meanwhile
+  }
+}
+export function stopRain() { session++; }
+```
+
+The `dt` passed to systems (and so to `timers`) is capped at 0.1 s. A long frame (asset load, hitch) advances a `dt` sum by only 0.1 s, so the sum falls behind wall time. Anything that must stay in step with audio or real time computes elapsed time from `Date.now()`, anchored at its start event.
 
 ## Component.onChange() Listener
 
@@ -380,6 +413,10 @@ Transform.onChange(engine.PlayerEntity, (newValue) => {
   }
 });
 ```
+
+### Writes leave once per tick
+
+A component goes out (to the renderer and, if synced, to other players) as the value it holds at the end of the tick. A write through `getMutable` is not sent at all when its bytes equal what was last sent; `createOrReplace` and the helpers built on it (`MeshRenderer.setBox`, `Material.setPbrMaterial`, …) always send (**optimize-scene** → *Write Components Only When the Value Changes*). So two writes in one tick collapse into the last one: writing `stopped` then `playing` on something already playing sends nothing and restarts nothing. Split them across ticks (write the first, then the second from a system or a short timer on a later tick), or use a helper built for it (`AudioSource.playSound`, **audio-video**).
 
 ## Entity Removal
 
@@ -400,6 +437,8 @@ import { removeEntityWithChildren } from "@dcl/sdk/ecs";
 
 removeEntityWithChildren(engine, parentEntity);
 ```
+
+**Caveat — the tree is built from `Transform` only.** It collects the entities that carry a `Transform` and walks their `parent` fields; a root without `Transform` (one that holds only `AvatarAttach`, say) is not in that set, so the call removes **nothing**, the root and every child included. Give every grouping root an empty `Transform` (`Transform.create(root, {})`).
 
 **Caveat — partial completion:** `removeEntityWithChildren` can complete only partially without reporting it. If a renderer-reserved node (e.g. an avatar entity) appears anywhere in the Transform tree, that node's removal is refused by `removeEntity` while its descendants are still removed, leaving the surviving node's `Transform.parent` pointing at a removed entity. This is reachable only if a scene parents a reserved entity under a scene entity. The function returns `void` — there is no per-node result.
 

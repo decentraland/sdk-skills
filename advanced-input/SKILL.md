@@ -43,7 +43,8 @@ PITFALL: `getMutable(engine.CameraEntity)` throws if `PointerLock` was never cre
 
 - **Right-click releases the lock exactly like Esc**, and there is no right-click `InputAction` to tell the two apart (unity-explorer `DCLInput.inputactions`: the Camera map's `Unlock` action binds `<Mouse>/rightButton` and `<Keyboard>/escape`). An "unlocked means paused" design therefore opens the pause menu on every right-click; give pause its own key or UI button and treat an unlock as a prompt to click back in.
 - **A left click on a free cursor still fires `IA_POINTER`**, including a click aimed at scene UI (observed 2026-11: clicking a UI music button spent ammo). On desktop, gate gameplay clicks on `PointerLock.get(engine.CameraEntity).isPointerLocked`; skip the gate on mobile (`isMobile()`), which has no cursor to lock.
-- Writing `isPointerLocked = true` from a system at round start (no click needed) locks the cursor (verified in-world).
+- Writing `isPointerLocked = true` once from a system at round start (no click needed) locks the cursor (verified in-world).
+- **Lock when the gameplay that needs it starts, release when it ends.** A first-person game played with a locked cursor locks as the game starts; an aiming mode inside a larger scene locks when the mode opens. Write `false` when it ends, restarts or the local player leaves (`onLeaveScene`). Never re-assert it from a system: a player who unlocked with Esc to use chat or the UI gets the cursor taken back. Lock again on their next deliberate action in the game (a click).
 
 ### Pointer Lock Change Detection
 
@@ -81,7 +82,7 @@ engine.addSystem(readPointer)
 - `worldRayDirection` _(optional Vector3)_ — direction from the camera through the cursor. Freezes at center ray while locked.
 - `pointerType` — `0` for none, `1` for mouse.
 
-PITFALL: every field is optional. Use `getOrCreateMutable(engine.RootEntity)` so the component exists before first read, and null-check each field (`pointerInfo.screenCoordinates?.x ?? 0`). `worldRayDirection` feeds directly into a camera raycast direction (the "spawn at cursor" pattern in `0,5-primary-cursor-info`).
+PITFALL: every field is optional. Use `getOrCreateMutable(engine.RootEntity)` so the component exists before first read, and null-check each field (`pointerInfo.screenCoordinates?.x ?? 0`). An unset field copied into another component (`Raycast` `globalDirection = pointerInfo.worldRayDirection`) throws while that component serializes and stops the scene. `worldRayDirection` feeds directly into a camera raycast direction (the "spawn at cursor" pattern in `0,5-primary-cursor-info`).
 
 ## Input Polling with inputSystem
 
@@ -166,13 +167,13 @@ Below `@dcl/sdk` 7.28.0, a key pressed over one entity in the same frame the poi
 
 ## InputModifier (Movement Restriction)
 
-Restrict or freeze the player's movement:
+Restrict or freeze the player's movement. The component on `engine.PlayerEntity` is the whole lock:
 
 ```typescript
 import { engine, InputModifier } from '@dcl/sdk/ecs'
 
 // Freeze player completely
-InputModifier.create(engine.PlayerEntity, {
+InputModifier.createOrReplace(engine.PlayerEntity, {
   mode: InputModifier.Mode.Standard({ disableAll: true })
 })
 
@@ -193,17 +194,25 @@ InputModifier.createOrReplace(engine.PlayerEntity, {
 InputModifier.deleteFrom(engine.PlayerEntity)
 ```
 
+### One owner for the player lock
+
+There is one `InputModifier` per player, so every write replaces every other feature's lock and `deleteFrom` lifts all of them: a cutscene that ends during a seated interaction frees the seated player, and the last writer wins with no error. In any scene where more than one feature restricts movement, route every lock through one small module keyed by reason: it merges the flags of all active reasons and deletes the component only when the last reason is released. Nothing else writes `InputModifier`. Helper: `{baseDir}/references/input-patterns.md` → *Player lock owner*. (`InputModifier.create` also throws when a lock is already present, which is one more reason to keep writes in one place.)
+
+**Every lock has a release path for every way the activity ends:** finished, restarted, an exception in the code that took it (release in `finally`), and the local player leaving (`onLeaveScene`, which fires for the local player on `@dcl/sdk` 7.34.0+: **multiplayer-sync** → *Player Enter/Leave Events*). It is detected from the player's position, which the Explorer may never send after a teleport out to a nearby scene (js-sdk-toolchain #1670, known limit), so the event can be missed: never make it the only release (for a timed freeze, the deadline below is the fallback). The client lifts the modifier while the player is outside the scene and applies it again when they walk back in (unity-explorer `InputModifierHandlerSystem`), so a forgotten lock re-freezes a returning visitor. Give a timed freeze (a cutscene, a stun) a deadline too, longer than its intended length: a frozen player cannot walk out, and a teleport is their only way out. A freeze that lasts the whole game is a valid design (a game with its own controls); make it deliberate and keep the release paths above. Cameras follow the same rule: **camera-control** → *Handing control back*.
+
 **Standard flags** (all optional booleans): `disableAll`, `disableWalk`, `disableJog`, `disableRun`, `disableJump`, `disableEmote`, `disableDoubleJump`, `disableGliding`. A `false`/omitted flag is ignored (consumes no bandwidth). `InputModifier.Mode.Standard({...})` and the raw `{ $case: 'standard', standard: {...} }` form are equivalent.
 
 `disableJog` is separate from `disableWalk` / `disableRun`: jog is the default movement speed, so disabling only walk and run still lets the player jog.
 
+**Creator Hub, no code:** the **Player** entity's **+** menu → **Input Modifier**: *Freeze the player* writes `disableAll`; the **Block** checkboxes (Walk, Jog, Run, Jump, Double jump, Glide, Emotes) write the other flags. It is stored in the composite, so it holds for every visit from scene start; a **Restrict Actions** smart item in the scene rewrites it at start (the panel warns), and so does any code that writes `InputModifier`. Use it for a scene-wide restriction; timed or conditional locks stay in code (owner module above).
+
 **Behavior when frozen:** gravity and external forces still apply, camera rotation stays available, global input events are still detectable, and the restrictions lift automatically when the player leaves the scene bounds. To lock input for an action, pair it with `triggerSceneEmote` or `movePlayerTo` (**player-avatar**) and remove the modifier when the action ends.
 
-**Clients:** works on desktop and on mobile app 0.50+ (`disableDoubleJump` and `disableGliding` need mobile 0.65+; older mobile apps ignore the modifier). On mobile, `disableAll` stops the touch joystick and buttons from moving the player but leaves them on screen; hide them with `TouchScreenControls` if they should disappear.
+**Clients:** works on desktop and mobile. On mobile, `disableAll` stops the touch joystick and buttons from moving the player but leaves them on screen; hide them with `TouchScreenControls` if they should disappear.
 
 ### Cutscene Pattern
 
-For the worked cutscene flow (freeze the player with `disableAll` during a cinematic, then restore movement with `InputModifier.deleteFrom`), see `{baseDir}/references/input-patterns.md` → "Cutscene Pattern (freeze player during a cinematic)".
+For the worked cutscene flow (freeze the player with `disableAll` during a cinematic through the lock owner, then release it on every exit path), see `{baseDir}/references/input-patterns.md` → "Cutscene Pattern (freeze player during a cinematic)".
 
 ## WASD Movement Pattern
 
@@ -234,6 +243,9 @@ engine.addSystem(platformCheckSystem)
 ```
 
 Import from `@dcl/sdk/platform`.
+
+- **`isMobile()` is `false` until the explorer answers** (`getExplorerInformation`, resolved asynchronously after the SDK loads). An `if (isMobile())` at module scope or at the top of `main()` takes the desktop branch on a phone, and anything decided there (which props to spawn, UI sizes, renderer options) stays desktop for the session. Make every per-platform decision inside the check above, once, and share its result.
+- **Give the wait a timeout that keeps the desktop path** (a few seconds): an unrecognized platform string is logged and leaves `getPlatform()` `null` for good. If setup can run twice while waiting (an area entered, left and re-entered), set a "started" flag before the wait so it builds once.
 
 ## Player language (`getPlayerLanguage`)
 
@@ -361,9 +373,11 @@ For the button priority stack and the "+" overflow rules, custom icons, the raw 
 
 - **Touch only:** no hover states, keyboard shortcuts, right-click or mouse movement (`screenDelta` stays 0). Every action a player needs must be reachable from a tap, an on-screen button, or a scene UI button.
 - **Hover hints show the bound touch button's icon.** A pointer event's hint on a phone shows the glyph of the touch button bound to its `InputAction`, and the mobile client swaps in a scene's custom `icon` for that action by design, so the hint matches the button (godot-explorer `ui/tooltip_label.rs`): a crosshair set on `IA_POINTER` for shooting showed on the gun's `IA_POINTER` "Pick Up" hint too (observed 2026-11). By default `IA_POINTER` and `IA_JUMP` hints show a glyph while `IA_PRIMARY`, `IA_SECONDARY` and `IA_ACTION_3`–`6` show their keycap letter (E, F, 1–4). Put other interactions on an action whose hint fits, or give that action its own icon: `{baseDir}/references/touch-screen-controls.md` → *Custom button icons*.
-- **On-screen controls are scene-configurable** (SDK 7.26.0+) through `TouchScreenControls` above; their positions are fixed.
+- **Small world props: pick up by walking up on mobile.** With one thumb steering and the other on the camera, landing a tap on a small prop is hard. On mobile, treat entering a radius around it (about 2.5 m, flat distance) as the pickup; keep the click on desktop, where an automatic pickup would grab whatever players walk past. Decide the branch after platform detection settles (*Platform detection*).
+- **On-screen controls are scene-configurable** (SDK 7.26.0+) through `TouchScreenControls` above; their positions are fixed. The joystick floats: it starts wherever the thumb lands in the lower-left part of the screen, not only on its resting spot.
+- **Camera gestures are not `InputAction`s.** Dragging rotates the camera; pinching switches first/third person (also **Settings** > **Gameplay**). `inputSystem` sees neither, and a scene that forces the camera mode (`CameraModeArea`) blocks both switches (**camera-control** → *CameraModeArea*).
 - **`InputModifier` on mobile:** app version floors and the `disableAll` caveat are under *InputModifier* → **Clients**.
-- Mobile UI sizing, safe area and borders: **build-ui**. Every other mobile gap (`TweenSequence`, Draco GLBs, `AvatarNametag`, colliders, movement) and what each app version supports: `{baseDir}/../sdk-scenes/references/mobile-parity.md`. Flat mobile scene limits: **optimize-scene** → *Mobile Scene Limits*.
+- Mobile UI sizing, safe area and borders: **build-ui**. Every other mobile gap (`Animator` blending, Draco GLBs, `AvatarNametag`, colliders, movement) and what each app version supports: `{baseDir}/../sdk-scenes/references/mobile-parity.md`. Flat mobile scene limits: **optimize-scene** → *Mobile Scene Limits*.
 
 ## Example scenes
 

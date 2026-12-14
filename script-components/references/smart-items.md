@@ -12,7 +12,7 @@ Read this before inspecting, extending or copying a catalog Smart Item. Most cat
 
 ## Items that are not Script-based
 
-- **No Script at all:** plain props (primitives, the invisible blockers below, signposts), the ambient music/sound items, the modifier areas, `particle_system`, the screen/media family, `image`, `nft`, `text`, and `camera` (Actions + Config).
+- **No Script at all:** plain props (primitives, the invisible blockers below, signposts), the ambient music/sound items, the modifier areas, `particle_system` (its `core::ParticleSystem` plus an editor-only placeholder, below), the screen/media family, `image`, `nft`, `text`, and `camera` (Actions + Config).
 - **Still have an `inspector::Config` panel:** the lights (with their Script), the screen/media family, `camera`, `image`, `nft`, `text`, `photo_mural`, `wearable_scanner`. Do not state that Config was removed everywhere; it was removed only from the migrated items.
 - `video_player` is **`[DEPRECATED]`** (in the `deprecated` category); use one of the video screen items instead.
 - **Already-placed items keep their component copy.** Placing an item copies its composite into the scene, and nothing migrates it later: a Health Bar or Admin Tools placed before the item became a script still runs on its `asset-packs::` components (`Counter`, `Triggers`, `asset-packs::AdminTools`, …). Read the entity before assuming which form it has.
@@ -41,7 +41,7 @@ Eight items ship as scripts: Health Bar (`health_bar/HealthBar.ts`), First Aid (
 
 ## Admin Tools
 
-`admin_toolkit/AdminTools.ts` + `admin_toolkit/AdminPanel.tsx` (+ `assets/` icons). Composite: `asset-packs::Placeholder` (`admin_toolkit.glb`, editor-only cube) + `asset-packs::Script`; no `asset-packs::AdminTools` component and no Config panel. **Needs `@dcl/sdk` 7.33.0+**: the script imports `setAdminConfig` / `clearAdminConfig` and the panel API from the `@dcl/asset-packs` that ships with that SDK's inspector, so a newly placed Admin Tools fails to build on an older pin (upgrade per **sdk-scenes** → item 8).
+`admin_toolkit/AdminTools.ts` + `admin_toolkit/AdminPanel.tsx` (+ `assets/` icons). Composite: `asset-packs::Placeholder` (`admin_toolkit.glb`, editor-only cube) + `asset-packs::Script`; no `asset-packs::AdminTools` component and no Config panel. **Needs `@dcl/sdk` 7.33.0+**: the script imports `setAdminConfig` / `clearAdminConfig` and the panel API from the `@dcl/asset-packs` that ships with that SDK's inspector, so a newly placed Admin Tools fails to build on an older pin (upgrade per **sdk-scenes** → item 8). **On `@dcl/sdk` 7.34.0 and the `auth-server` builds cut from it (`7.34.1-…`)** `@dcl/sdk-commands` depends on `@dcl/asset-packs` 2.17.2, which npm hoists to the scene's `node_modules`; the build prefers that copy, which has no `dist/admin-toolkit-ui/panel-api`, so Admin Tools fails with `Could not resolve "@dcl/asset-packs/dist/admin-toolkit-ui/panel-api"`. Fix: upgrade the scene to `@dcl/sdk` 7.35.0 or later (`latest`); its sdk-commands depends on 2.30.2 (7.35.2: 2.31.0), which has the panel API. On an `auth-server` build that still pulls 2.17.2 (`npm view @dcl/sdk-commands@auth-server dependencies`; the `auth-server` tag was 7.34.1 with 2.17.2 on 2026-12-03), pin the copy `@dcl/inspector` uses: `npm ls @dcl/asset-packs` lists it under `@dcl/inspector` (2.31.0 on 2026-12-03). Add `"overrides": { "@dcl/asset-packs": { ".": "<that version>" } }` to `package.json`, delete `node_modules` and reinstall. A prerelease scene also needs the `@dcl/ecs` override (**sdk-scenes** → item 8); npm keeps one `@dcl/asset-packs` key, so write both in it: `"overrides": { "@dcl/asset-packs": { ".": "<that version>", "@dcl/ecs": "<exact sdk version>" } }`.
 
 - **Configuration is the Script params** in the right panel (nested objects and lists, [`script-params.md`](script-params.md)): `adminPermissions: 'PUBLIC'|'PRIVATE'='PUBLIC'`; `authorizedAdminUsers {me, sceneOwners, allowList, adminAllowList: string[] (@format wallet)}`; `moderationControl {isEnabled, kickCoordinates {x,y,z}, allowNonOwnersManageAdminAllowList}`; `textAnnouncementControl {isEnabled, playSoundOnEachAnnouncement, showAuthorOnEachAnnouncement}`; `videoControl {isEnabled, disableVideoPlayersSound, showAuthorOnVideoPlayers, linkAllVideoPlayers, videoPlayers: Array<{entity (@components asset-packs::VideoScreen), customName}>}`; `smartItemsControl {isEnabled, linkAllSmartItems, smartItems: Array<{entity (@components asset-packs::Actions), customName, defaultAction (@actionsOf entity)}>}`. There is no rewards section.
 - **`AdminPanel.tsx` is the editable in-world panel** (plain `@dcl/react-ecs`): add links, tabs or branding there. Tab contents and the backend (moderation, video, smart items, announcements) still come from `@dcl/asset-packs/dist/admin-toolkit-ui/panel-api`.
@@ -54,9 +54,13 @@ Placed today, each is a collider-only model plus an editor placeholder, with no 
 - `core::GltfContainer` → `{assetPath}/<model>_collider.glb` (one `<node>_collider` mesh, positions and indices only) with `visibleMeshesCollisionMask: 0`, `invisibleMeshesCollisionMask: 2` (`CL_PHYSICS`: blocks the player, not clickable).
 - `asset-packs::Placeholder` → the visible `{assetPath}/<model>.glb`, drawn only by the editor while the scene is stopped.
 - `<model>` per item: Invisible Wall `invisible_box`, Invisible Dome `invisible_semisphere`, Invisible Sphere `invisible_sphere`, Invisible Cylinder `invisible_cylinder`, Invisible Ramp `invisible_ramp`.
-- In-world and on **Play** / **Pause** nothing renders and the shape still blocks the player.
+- In-world and while the editor scene runs or is paused (viewport **Run** / **Pause**) nothing renders and the shape still blocks the player.
 
 Items placed before this change keep the old form (visible model, `VisibilityComponent { visible: false }`) and still work in game; nothing migrates them. To make one clickable, add `CL_POINTER` to `invisibleMeshesCollisionMask` (`3`), not to the visible mask.
+
+## Particle System
+
+Composite: `core::ParticleSystem` (rate 40, lifetime 2, maxParticles 200, orange fire colours) + `asset-packs::Placeholder` → `{assetPath}/particle_system.glb`, a marker the editor draws while the scene is stopped so the emitter can be seen and selected. The running scene shows only the particles. A Particle System placed before the placeholder existed has none. Component fields: **particle-system**.
 
 ## Skybox
 
@@ -68,6 +72,15 @@ Items placed before this change keep the old form (visible model, `VisibilityCom
 - **Several Skybox items**: the one enabled last is in place; disabling it restores the previous enabled one, disabling any other leaves the sky alone, so a day and a night item toggled by one button swap in either order.
 - Pitch black: `sunIntensity`, `ambientBrightness` and `starBrightness` at 0. A sky texture also replaces the sky seen over neighbouring parcels from inside the scene.
 - It is the reference for the script-param editor features in [`script-params.md`](script-params.md): `Color3` params, `@format image`, `@enabledIf`, fine-step sliders.
+
+## NPC
+
+`npc/Npc.tsx` (`Npc`, Smart Items → `social`, id `0b6f3c61-7a7e-4f4e-9d1e-2f3a8c5e9b14`). A click-to-talk character with no NPC Toolkit dependency. Composite: `core::AvatarShape` (name tag `NPC`, `BaseFemale` body in base wearables; restyle it in the **Avatar Shape (NPC)** panel, **npcs**), the Script, and `Actions` **Talk** (`talk`) / **End conversation** (`endConversation`).
+
+- **Params:** `dialogsFile` (`'dialogs.json'`; a bare name is read from the item's folder through `this.src`, a path starting `assets/` from the scene root), `firstLine` (`'start'`), `speakerName` (`''` = the AvatarShape name tag), `hoverText` (`'Talk'`), `talkDistance` (slider 1–20 step 0.5, `6` m; also the click `maxDistance`), `turnToPlayer` (`true`).
+- **`dialogs.json`:** an object of named lines. Each line: `text`, then `next` (line shown on **Next**), `options: [{ label, goTo? }]` (an option without `goTo` ends the talk), or `end: true`; a line with neither `next` nor `options` ends it too (**Close**). Optional `animation`: a built-in emote id such as `wave`, or an `_emote.glb` (bare name = item folder), played through `expressionTriggerId` / `expressionTriggerTimestamp`. An unreadable file logs `[Npc] Could not read …` and shows that error in the dialog; an unknown line name logs `[Npc] No line named …` and closes it.
+- **Events (Reactions):** `click`, and `approach` (once each time the player comes within `talkDistance`). Walking more than `talkDistance + 2` m away closes the conversation.
+- Avatars have no collider, so `start()` adds a child hit box (0.8 × 1.9 × 0.8 m, `CL_POINTER`). The dialog is a ReactEcs panel (`addUiRenderer(this.entity, …)`, virtual 1920×1080). Distances and facing use world position and rotation, so it works inside a group.
 
 ## Item behaviors worth knowing
 
@@ -84,7 +97,7 @@ All under `packs/smart_items/assets/` in the creator-hub asset packs.
 The next three are described from the items' change descriptions, not verified in-world:
 
 - **`floor_pressure_button/FloorButton.ts`**, a shared multiplayer button: a trigger area the size of its disc. In the default `all players` mode the button stays down while *anyone* stands on it, and its On Press / On Release actions run **once**, on the client of the player who caused the change (first on / last off), with a `press()`/`release()` *hold* synced through `asset-packs::States`. `my player` makes it a private per-player button.
-- **`water_plane/Water.ts`** builds the water from five translucent `MeshRenderer` layers at runtime (the GLB is an editor-only `Placeholder`), refits its trigger area only when rescaled, and spawns splashes in scene coordinates.
+- **`water_plane/Water.ts`**: five translucent `MeshRenderer` layers ship in the item's composite (alpha-blended, `MTM_ALPHA_BLEND`; the GLB is an editor-only `Placeholder`). At runtime the script re-fits each layer's ripple `bumpTexture.tiling` from its world scale whenever a scale changes, so waves keep one size (about 13.5 m per repeat) however large the water is. It also refits the trigger area and spawns splashes in scene coordinates. In the stopped editor a scaled item, especially with unequal X and Z, shows the composite's fixed tiling and looks stretched: judge the water in the preview, and leave the tiling to the script.
 - **`lab_stair_platform/PistonPlatform.ts`**: `startState` as a string-literal union (the editor turns it into an enum dropdown) and only `States` in Sync-Components, since `update()` replays `Animator`/`AudioSource` from the synced state on every client.
 
 ## Preview error after adding the first item

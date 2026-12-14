@@ -6,6 +6,9 @@
 //   report.mjs consent --grant|--deny       records the user's answer for this scene
 //   report.mjs submit [--file report.json]  reads the report JSON (stdin by default), queues it and returns;
 //                                           a background process sends it
+//   report.mjs submit --once [...]          the same for one report the user asked to send, without consent
+//                                           for the scene: it records no consent and is refused only when
+//                                           the consent is denied
 //   report.mjs flush                        sends queued reports now and waits for the result
 //   report.mjs status                       prints consent, endpoint and ledger counts
 //
@@ -126,7 +129,7 @@ function parseArgs(argv) {
     const arg = rest[i]
     if (!arg.startsWith('--')) throw new UsageError(`Unexpected argument: ${arg}`)
     const key = arg.slice(2)
-    if (key === 'grant' || key === 'deny' || key === 'background') {
+    if (key === 'grant' || key === 'deny' || key === 'background' || key === 'once') {
       options[key] = true
     } else if (key === 'fingerprint' || key === 'file' || key === 'dir') {
       const value = rest[++i]
@@ -807,12 +810,22 @@ function isDue(entry) {
   return !Number.isFinite(at) || at <= Date.now() || at - Date.now() > RETRY_DELAYS_MS[RETRY_DELAYS_MS.length - 1]
 }
 
+/**
+ * Whether a queued report may be sent: with the scene's consent, or, for a report the user asked to
+ * send (submit --once), unless reporting is disabled on this machine. A later --deny does not hold
+ * back a report the user asked for.
+ */
+function mayBeSent(ledger, entry) {
+  return getConsent(ledger) === 'granted' || (entry.once === true && !isDisabledByEnv())
+}
+
+/** Queued reports that may be sent. */
 function queued(ledger) {
-  return ledger.reports.filter(entry => entry.status === 'pending' && entry.payload)
+  return ledger.reports.filter(entry => entry.status === 'pending' && entry.payload && mayBeSent(ledger, entry))
 }
 
 function hasQueuedWork(ledger) {
-  return Boolean(getEndpoint()) && getConsent(ledger) === 'granted' && !isInBackoff(ledger) && queued(ledger).some(isDue)
+  return Boolean(getEndpoint()) && !isInBackoff(ledger) && queued(ledger).some(isDue)
 }
 
 /**
@@ -854,7 +867,7 @@ async function flush(root, options = {}) {
     let consecutiveFailures = 0
     for (let sends = 0; sends < MAX_SENDS_PER_RUN; sends++) {
       const ledger = readLedger(root)
-      if (!ledger || !getEndpoint() || getConsent(ledger) !== 'granted') break
+      if (!ledger || !getEndpoint()) break
       if (options.background && isInBackoff(ledger)) break
       // A run started by hand also retries reports still waiting out their retry delay.
       const entry = queued(ledger)
@@ -891,7 +904,7 @@ async function flush(root, options = {}) {
   if (options.background && !stoppedForBackoff && ledger && hasQueuedWork(ledger)) {
     if (queued(ledger).some(entry => !tried.has(entry.clientReportId) && isDue(entry))) startBackgroundFlush(root)
   }
-  const left = ledger ? queued(ledger).length : 0
+  const left = ledger ? ledger.reports.filter(entry => entry.status === 'pending' && entry.payload).length : 0
   return `flushed\n${counts.sent} sent, ${counts.rejected} rejected, ${counts.failed} given up, ${left} still queued.`
 }
 
@@ -979,9 +992,9 @@ async function check(root, options) {
   if (!options.fingerprint) throw new UsageError('check needs --fingerprint <slug>')
   if (!SLUG.test(options.fingerprint)) throw new UsageError('--fingerprint must be a lowercase kebab-case slug')
   const ledger = readLedger(root)
+  if (ledger && hasQueuedWork(ledger)) startBackgroundFlush(root)
   const consent = getConsent(ledger)
   if (consent !== 'granted') return consentLine(consent)
-  if (hasQueuedWork(ledger)) startBackgroundFlush(root)
   const known = ledger.reports.find(entry => entry.fingerprint === options.fingerprint && settles(entry))
   return known ? `reported\nAlready reported from this scene (${known.status}). Apply the workaround.` : 'not-reported'
 }
@@ -1001,7 +1014,9 @@ function consent(root, options) {
 async function submit(root, options) {
   const ledger = readLedger(root)
   const consentState = getConsent(ledger)
-  if (consentState !== 'granted') return consentLine(consentState)
+  // --once sends this one report on the user's request; it never overrides a denied consent.
+  const once = options.once === true && consentState === 'unknown'
+  if (consentState !== 'granted' && !once) return consentLine(consentState)
 
   const raw = options.file ? readReportFile(options.file) : await readStdin()
   let input
@@ -1018,7 +1033,7 @@ async function submit(root, options) {
   let known
   updateLedger(root, current => {
     // A copy, so a retry (see updateLedger) does not find this attempt's entry already in it.
-    const latest = current || { ...ledger, reports: [...ledger.reports] }
+    const latest = current || (ledger ? { ...ledger, reports: [...ledger.reports] } : { reports: [] })
     known = latest.reports.find(entry => entry.fingerprint === input.fingerprint && settles(entry))
     if (known) return null
     // Queued first and sent by a background process, so the agent never waits on the network.
@@ -1028,6 +1043,7 @@ async function submit(root, options) {
       title: payload.title,
       status: 'pending',
       createdAt: new Date().toISOString(),
+      ...(once ? { once: true } : {}),
       payload
     })
     return latest
@@ -1067,7 +1083,7 @@ async function main() {
     case 'status':
       return status(root)
     default:
-      throw new UsageError('Usage: report.mjs check --fingerprint <slug> | consent --grant|--deny | submit [--file f] | flush | status')
+      throw new UsageError('Usage: report.mjs check --fingerprint <slug> | consent --grant|--deny | submit [--once] [--file f] | flush | status')
   }
 }
 

@@ -338,16 +338,18 @@ The trigger area event callback receives a `DeepReadonlyObject<PBTriggerAreaResu
 
 **Top-level — the trigger area itself (the entity whose volume was activated):**
 - `triggeredEntity` — The trigger area's own entity. Comparing this to `engine.PlayerEntity` is always true and the guard never fires — do NOT use this for the local-player check.
-- `triggeredEntityPosition` — World position of the trigger area entity
-- `triggeredEntityRotation` — World rotation of the trigger area entity
+- `triggeredEntityPosition` — Position of the trigger area entity, scene-relative (its `Transform` values; relative to the parent when it has one)
+- `triggeredEntityRotation` — Rotation of the trigger area entity, likewise from its `Transform`
 - `eventType` — `TAET_ENTER` (0), `TAET_STAY` (1), or `TAET_EXIT` (2)
 - `timestamp` — Tick timestamp
 
 **Nested `trigger: { ... }` — the entity that entered/exited the volume:**
 - `trigger.entity` — The entity that entered the area (compare against `engine.PlayerEntity` to filter to local player)
-- `trigger.layers` — The collider layers the area listens for
-- `trigger.position` — World position of the entity that entered
-- `trigger.rotation` — World rotation of the entity that entered
-- `trigger.scale` — World scale of the entity that entered
+- `trigger.layers` — The collision layers of the entity that entered, not the area's mask. A scene entity reports its own collider layers; the local player reports `(CL_PLAYER | CL_MAIN_PLAYER) & areaMask`; a remote avatar reports `CL_PLAYER & areaMask`
+- `trigger.position` — Position of the entity that entered, scene-relative: an avatar's world position converted to scene coordinates; a scene entity's `Transform` position (relative to its parent when it has one)
+- `trigger.rotation` — Rotation of the entity that entered (an avatar's rotation; a scene entity's `Transform` rotation)
+- `trigger.scale` — Scale of the entity that entered (likewise)
+
+For an avatar, and for a scene entity with no parent, positions are in scene coordinates, the frame of `getPlayer().position`, so compare them directly. A parented scene entity (the trigger area or the entity that entered) reports its local `Transform` values, relative to its parent: compose the parents' transforms to get its scene position before comparing it with the player's. Source: unity-explorer `TriggerAreaHandlerSystem.PropagateResultComponent` (`localPosition` for scene entities).
 
 > **Common mistake:** Filtering with `result.triggeredEntity !== engine.PlayerEntity` is always true (the trigger area entity is never the player entity) and the guard never fires. Use `result.trigger?.entity !== engine.PlayerEntity` to detect the local player.

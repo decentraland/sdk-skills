@@ -32,6 +32,7 @@ Use the matching module design/NPC guides when a failure crosses domain and host
 | Branch never fires | Fact writer/arity, then entry guard (12, 3) |
 | Finished work repeats | Re-entry, executor fact writes (8) |
 | Same target/action repeatedly fails | Who records the failure, its scope/expiry and target eligibility; distinguish a transient obstruction from learned impossibility before suppressing retries; door-helper example |
+| The plan selects the right move but the body stalls, takes the wrong floor, or reports arrival early | Load `npc-navigation` and check the route result, floor and accepted pose in the movement executor before changing the domain. |
 | Cancelled shared task leaves a reservation | Owning host/executor cleanup; pending release steps may be discarded |
 | Recovery skipped after replan | State-dependent priority (6) |
 | Tier swallows the next | Guard and intended branch backtracking mode (3) |

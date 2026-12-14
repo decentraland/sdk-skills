@@ -73,6 +73,8 @@ The protocol also lists `ALLOW_TO_MOVE_PLAYER_INSIDE_SCENE`, `ALLOW_TO_TRIGGER_A
 
 Valid values: `"enabled"`, `"disabled"`. For `portableExperiences` also: `"hideUi"`.
 
+`"portableExperiences": "disabled"` also stops visitors' smart wearables while they are in the scene (**smart-wearables** → *Host scenes win*), which suits parkour and race scenes. The client enforces it, so a server that hands out rewards still checks positions.
+
 ## Spawn Points
 
 Configure where and how players enter the scene:
@@ -141,6 +143,8 @@ Deploy steps, multi-scene Worlds and the storage budget: **deploy-worlds**.
 | **L-Shape**    | `["0,0", "1,0", "0,1"]`           | Corner buildings, split experiences             |
 | **2x2 Square** | `["0,0", "1,0", "0,1", "1,1"]`    | Open plazas, arenas, medium games               |
 | **3x3 Square** | 9 parcels from `"0,0"` to `"2,2"` | Large games, multi-room buildings               |
+
+**Maximum size: 100×100 parcels**, in preview and deploy alike: how to clamp a larger request or an existing oversized scene is in **sdk-scenes** → *Size cap*.
 
 **Base parcel:** Always set `scene.base` to the southwest (lowest x,y) corner parcel.
 

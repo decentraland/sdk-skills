@@ -1,6 +1,6 @@
 # `sdk-commands deploy`: large uploads, flags, deployment API
 
-Read this when a deploy uploads a large scene (50 MB or more), fails with a `DEPLOY_*` error code, or when you script, follow or cancel a deploy instead of watching the terminal. Applies to Genesis City and Worlds alike. Values below are from `@dcl/sdk-commands` **7.31.0** (`src/commands/deploy/`); older `sdk-commands` always upload in one request.
+Read this when a deploy uploads a large scene (50 MB or more), fails with a `DEPLOY_*` error code, runs from CI, or when you script, follow or cancel a deploy instead of watching the terminal. Applies to Genesis City and Worlds alike. Values below are from `@dcl/sdk-commands` **7.31.0** (`src/commands/deploy/`); older `sdk-commands` always upload in one request.
 
 ## How the upload is split
 
@@ -29,6 +29,13 @@ Read this when a deploy uploads a large scene (50 MB or more), fails with a `DEP
 | `--https` | Serve the linker over HTTPS |
 | `--deploy-token <token>` | Token that authorizes cancelling through the API (≥ 16 characters, else `DEPLOY_INVALID_ARGUMENTS`). Default: random per run. The linker URL carries it in its fragment (`#token=…`), which never reaches a server |
 | `--programmatic` | For Node callers: `main()` returns `{ finish(), stop(), deployToken }` right after the linker starts instead of blocking |
+
+## Deploying from CI (no browser)
+
+- **`DCL_PRIVATE_KEY`**: set it to the private key of a wallet with deploy rights (64 hex characters, or 66 with `0x`; anything else fails with `ACCOUNT_INVALID_PRIVATE_KEY`). The CLI then signs the entity itself and starts no linker page or browser (`getAddressAndSignature` in `commands/deploy/utils.ts`). Keep the key in the CI provider's secret store, scoped to the deploy job, and use a wallet that holds only deploy permission, never one that holds LAND or funds. `--skip-validations` does nothing on this path: it only turns off the linker page's own permission check.
+- **Worlds**: the "DELETE all existing scenes" prompt (*Worlds: undeploy first*) still waits for input with a key set, and with no input it exits 0 having uploaded nothing. Pass `--multi-scene` to keep the World's other scenes, or `--yes` to delete them.
+- **Job shape**: install with `npm ci`, so the deploy runs the locked versions. Make the deploy job manual (for example GitHub Actions `workflow_dispatch` with the scene folder and target as inputs), and keep "prepare" and "deploy" as separate package scripts, so preparing for a test never publishes. In a repo with several scene folders, a pull-request job can build only the folders the diff touches; if the deploy transforms assets first (deduplication, merging), run the same transforms in that job so a broken transform fails the pull request, not the deploy.
+- **A CI checkout ships only what git holds**: a file a tool wrote and nobody committed exists on the developer's disk and nowhere else (**add-3d-models** → *After any move, rename or re-export*, item 6).
 
 ## Deployment API (on the linker server)
 
@@ -67,3 +74,5 @@ State: `{ phase, upload, result, error, cancelRequested }`.
 ## Worlds: undeploy first
 
 Deploying to a World **without** `--multi-scene`, when the World has scenes on other parcels, lists them, warns `Deploying without --multi-scene will DELETE all existing scenes in world first.` and asks `Continue? (y/N)`. `--yes` answers that prompt, so a scripted deploy with `--yes` and no `--multi-scene` wipes every other scene in the World. The removal happens after signing, in the `undeploying` phase, before the upload; a cancel or failure after it leaves the World without those scenes.
+
+**Exit 0 does not prove a deploy.** Typing `n` cancels with `DEPLOY_CANCELLED` and exit 1, but when the prompt's input closes (a background run, CI, an agent shell with no stdin) the answer never arrives and the CLI exits **0 with nothing uploaded** and no error line (`promptUser` in `commands/deploy/utils.ts` resolves only on an answer; same code in `@dcl/sdk` 7.34.0 to 7.35.2 and `main` 2026-12-03, behaviour reproduced on Node 24; observed with 7.29.1). In any non-interactive run pass `--multi-scene` explicitly, or `--yes` only after the user approves deleting the World's other scenes, and confirm the deploy from `Content uploaded successfully` in the output or from the jump URL.

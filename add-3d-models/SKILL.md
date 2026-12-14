@@ -9,10 +9,11 @@ description: "Add 3D models (.glb/.gltf) to a Decentraland scene with GltfContai
 
 1. **Choose the source** with the user: a free catalog model or a custom Blender model (RULE: New models — offer the catalog AND custom authoring in Blender).
 2. **Get the file** into the project: grep the catalogs and download (Free 3D Models — two catalogs), or export from Blender into `assets/Models/`.
-3. **Audit its bounding box** in DCL axes and compute the safe placement zone (RULE: Check bounding boxes before placing models).
-4. **Set the collider masks** from whether the GLB has `_collider` meshes (RULE: Always check for built-in colliders).
-5. **Decide what its clips do**: add an `Animator` if the GLB has clips you want to control (RULE: Always check for animations).
-6. **Place it**: through the Creator Hub MCP when the scene is open there, otherwise in `main.composite` for scene-load models or in code for runtime spawns (RULE: Use composite for initial models).
+3. **Weigh it**: file size (`ls -lh`) and its largest embedded texture (`npx @gltf-transform/cli inspect <file>.glb`, Textures table). A Genesis City scene gets 15 MB per parcel; a World draws on its owner's wallet budget, shared by all their Worlds (**deploy-worlds** → *Storage Budget*). Either way, a single model of several MB, or any embedded map over 1024 px (the converter downscales it anyway, and the raw file still counts), is fixed before it is placed: **optimize-scene** → *Texture Optimization* and *Scene Limits (Per Parcel Count)*.
+4. **Audit its bounding box** in DCL axes and compute the safe placement zone (RULE: Check bounding boxes before placing models).
+5. **Set the collider masks** from whether the GLB has `_collider` meshes (RULE: Always check for built-in colliders).
+6. **Decide what its clips do**: add an `Animator` if the GLB has clips you want to control (RULE: Always check for animations).
+7. **Place it**: through the Creator Hub MCP when the scene is open there, otherwise in `main.composite` for scene-load models or in code for runtime spawns (RULE: Use composite for initial models).
 
 **Done when** you have reported the model's native dimensions, the chosen scale and position, and its resulting world-space bounding box against the scene bounds (RULE: Swapping a model `src`, step 5).
 
@@ -89,7 +90,7 @@ Keep labels near models clear of solid geometry: **advanced-rendering** → *Tex
 
 Put the **final** model in the composite. If code replaces or deletes a composite model at start, the client has already requested the original: the composite loads before scene code runs, so a placeholder swapped on the first tick still costs its download.
 
-Models present at scene load go in `assets/scene/main.composite`, through the Creator Hub MCP when the scene is open there; only models spawned at runtime go in TypeScript (**sdk-scenes** → *CRITICAL RULE — Composite-first scene authoring*). To add behavior to a composite model, fetch it by name or tag (`{baseDir}/../composites/composite-reference.md` → Referencing Composite Entities from Code).
+Models present at scene load go in `assets/scene/main.composite`, a whole level baked into one or a few GLBs included, through the Creator Hub MCP when the scene is open there; only models spawned at runtime go in TypeScript (**sdk-scenes** → *CRITICAL RULE — Composite-first scene authoring*). To add behavior to a composite model, fetch it by name or tag (`{baseDir}/../composites/composite-reference.md` → Referencing Composite Entities from Code).
 
 Through the MCP (**creator-hub-mcp**): `search_catalog` + `place_smart_item` for a catalog item (the catalog covers static items as well as Smart Items and downloads the files for you), or `create_entity` + `set_component` `Transform` + `set_component` `core::GltfContainer` for a GLB you placed under `assets/Models/`. The bounding-box, collider-mask, and Animator rules in this skill apply either way.
 
@@ -107,7 +108,7 @@ Treat every model swap as fresh placement:
 
 This applies equally to code (`GltfContainer.createOrReplace(entity, { src: '...' })` while leaving Transform untouched) and to composite edits where only the `core::GltfContainer.data["<id>"].json.src` was modified.
 
-**Runtime swap mechanics**: to change a model in place, mutate the field directly — `GltfContainer.getMutable(entity).src = newSrc` — the engine reloads the GLB on the same entity. Other `GltfContainer` fields (e.g. `visibleMeshesCollisionMask`) can also be mutated live the same way. Reusing the Transform is only safe when the two models share the same native size and pivot; otherwise re-audit per the steps above.
+**Runtime swap mechanics**: to change a model in place, mutate the field directly — `GltfContainer.getMutable(entity).src = newSrc` — the engine reloads the GLB on the same entity, and nothing shows there until the new model has loaded. For a look that must change instantly and often (a creature that transforms, an on/off prop), keep both models as child entities and toggle `VisibilityComponent` instead (a hidden model keeps its colliders: **advanced-rendering** → *VisibilityComponent*). Other `GltfContainer` fields (e.g. `visibleMeshesCollisionMask`) can also be mutated live the same way. Reusing the Transform is only safe when the two models share the same native size and pivot; otherwise re-audit per the steps above.
 
 **After a `src` swap, write the collision masks only once the new model has loaded.** When `src` changes, the Explorer starts loading the new model without copying `visibleMeshesCollisionMask` / `invisibleMeshesCollisionMask` from the component, then builds the new model's colliders with the old model's masks. A mask written in the same tick as the swap (`getMutable(e).src = …` followed by a mask write, or one `createOrReplace` with both) is dropped. Example: an old door with `_collider` meshes kept `visibleMeshesCollisionMask = 0`; the new model needs `CL_POINTER` on its visible meshes, so after the swap it has no pointer collider and stops responding to clicks (observed once, 2026-11, on a sliding door; this mechanism is read from the Explorer source and matches the symptom, but was not reproduced in isolation). Writing the mask a tick or two later is not a reliable fix: the Explorer's loading systems can skip frames, so a `src` change and a mask change made in separate ticks can still arrive together, and the mask is lost (read from the Explorer source, not reproduced). Two safe patterns:
 
@@ -126,6 +127,11 @@ To make a model follow the player (held gun, torch, backpack), see **player-avat
 
 Before finalizing any entity with `GltfContainer`, check if the GLB contains animations. **If it has clips**, add an `Animator` naming the clip to play; without one the renderer autoplays a clip of its own choosing (**animations-tweens** → Which clip plays). **If no animations**, omit `Animator`.
 
+**After every Blender export of an animated model, parse the GLB's `animations`** (read the JSON chunk as in the scripts in `{baseDir}/references/model-patterns.md`):
+
+- **Count the clips.** Motion on several objects exports as one clip per object by default, and without an `Animator` only one of them autoplays: one part spins, the rest stand still, though all move in Blender (observed 2026-11). Merge them into one clip (`{baseDir}/references/blender-patterns.md` → *One clip from a model animated as many objects*) or play every clip from an `Animator`.
+- **Check every channel's `target.path`.** Node `translation` / `rotation` / `scale` and morph `weights` play. A material animation (a Mapping node's UV offset, a colour) exports as a `pointer` channel (`KHR_animation_pointer`), which the desktop Explorer's glTF importer skips with a warning (decentraland/unity-gltf `GltfImport.cs`, `AnimationChannel.Path.Pointer`): the clip exists, nothing moves, no scene error (observed 2026-11 on a portal swirl). Re-key the motion on an object's transform, or scroll the texture from code (**animations-tweens** → `Tween.setTextureMove`).
+
 ## RULE: Always check for built-in colliders
 
 Check whether the GLB contains `_collider` meshes (mesh or node name includes `_collider`). Use the collider detection script in `{baseDir}/references/model-patterns.md`.
@@ -135,6 +141,8 @@ Check whether the GLB contains `_collider` meshes (mesh or node name includes `_
 **Model HAS `_collider` meshes**: `visibleMeshesCollisionMask: 0, invisibleMeshesCollisionMask: 3` (the protocol defaults)
 
 **Model has NO `_collider` meshes**: `visibleMeshesCollisionMask: 3, invisibleMeshesCollisionMask: 0`
+
+**Visible-mesh colliders cost the model's whole visible geometry.** Any visible layer other than none duplicates every visible triangle into the collider. Keep a non-zero `visibleMeshesCollisionMask` to models under **10,000 visible triangles**; above that the Creator Hub's GLTF panel warns (`VISIBLE_COLLIDER_TRIANGLE_LIMIT`, counting only nodes and meshes whose name does not contain `collider`). For a heavier model set the visible mask to `0` and collide on a simple `_collider` mesh (`{baseDir}/references/blender-authoring.md` → *RULE: No materials on collider meshes*) or an invisible primitive entity.
 
 Choose the mask based on role:
 
@@ -169,7 +177,18 @@ Always check the scene's existing folders before deciding where to put a new mod
 
 In a scene open in the Creator Hub, the user can also drag a `.glb` from the Local Assets tab onto the viewport to place it as a plain model (media files: **creator-hub-mcp**).
 
-**Rename or move a model the scene already uses from Local Assets, not from the shell.** A Local Assets rename, move or drag onto a folder rewrites the component fields that reference it (`src`, `audioClipUrl`, Script `path`, the paths inside Actions payloads, script file params), carries a `.gltf`'s sidecar files and a `.glb`'s external textures along, and undoes in one Ctrl+Z; `mv` on disk rewrites nothing and leaves broken `src` paths. `assets/scene` and *Built-in animations* are read-only there, and case-only renames are refused (deploys match paths case-sensitively). Its preview pane shows a selected model's triangle, mesh, material and texture counts and animation clips, a quick check before placing it.
+**Rename or move a model the scene already uses from Local Assets, not from the shell.** A Local Assets rename, move or drag onto a folder rewrites the component fields that reference it (`src`, `audioClipUrl`, Script `path`, the paths inside Actions payloads, script file params), carries a `.gltf`'s sidecar files and a `.glb`'s external textures along, and undoes in one Ctrl+Z; `mv` on disk rewrites nothing and leaves broken `src` paths. `assets/scene` and *Built-in animations* are read-only there, and a name that differs from another file's in the same folder only by letter case is refused (Decentraland treats such names as one file: **deploy-scene** → *Letter case*). Its preview pane shows a selected model's triangle, mesh, material and texture counts and animation clips, a quick check before placing it.
+
+**After any move, rename or re-export, check every reference mechanically.** A wrong asset path is an invisible model or a black texture, not a build error, so check each place a path lives:
+
+1. Literal paths in code and in `main.composite`.
+2. Paths built at runtime (`folder + name + '_' + variant + '.glb'`) — no search can see them. Keep one literal table per variant with an explicit fallback (`MODELS[variant] ?? MODELS.base`), so a checker can read every path and a variant that ships fewer files falls back instead of pointing at a file nobody exported. The same blind spot hits Creator Hub's **Clean up assets** (brush icon in Local Assets): it keeps a file only when the scene's components or GLBs reference it, or its whole file name appears in the code (`src/` and scripts under `assets/`). A name assembled at runtime or fetched from a server shows as unused, and **Remove Selected** deletes it from the project. Write every file name the code loads literally, as in the table above.
+3. Image URIs inside each GLB (bare names beside it, *Model Best Practices*).
+4. Names in data files (JSON placement lists) that code turns into paths or `switch` cases; strip variant suffixes before matching.
+5. `Animator` clip names used in code against the clips each GLB actually contains.
+6. When a CI job deploys from a checkout: every referenced file is committed. Tools that write files leave them untracked, and the deploy ships only what git holds.
+
+Before deleting a file as unused, search code as well as GLBs: a material built in code reads files no GLB references.
 
 ## RULE: New models — offer the catalog AND custom authoring in Blender
 
@@ -210,6 +229,8 @@ Whenever a task creates or edits a model in Blender and the MCP could possibly b
 
 Always say which path you're on; never let the user believe the MCP did work the CLI did, or vice versa. The modeling rules (low-poly, PBR, palette textures, bare colliders, scene limits) are identical on both paths.
 
+**A Blender render proves the mesh, not what the Explorer does with it**: clip autoplay, transparency sorting, back-face culling and cached assets are decided in-world. When editing a GLB the scene uses, check each export in-world (**unity-explorer-mcp**) before calling it done, or report it as verified in Blender only (2026-11: about eight exports reported as confirmed from Blender renders were contradicted in-world by the owner).
+
 ## Free 3D Models — two catalogs
 
 Always check the scene's local asset folder first. Before fetching any model, confirm with the user. Search **both** catalogs with one grep — `grep -i "keyword" {baseDir}/references/asset-pack-catalog.md {baseDir}/references/model-catalog.md` — and try synonyms if nothing matches. Browse categories with `grep "^##"` on either file. Every row has a `preview:` image URL; fetch it to check the look before importing. The Creator Hub packs' names, tags and captions are generated and can be wrong — the `decorations` item **Human** (tags `man, person, figure…`, caption "Human figure in mid-action") is the word *HUMAN* in 3D letters — so for a pack item not in `asset-pack-catalog.md`, open its `thumbnail.png` in the pack before placing it (**creator-hub-mcp** → `search_catalog`).
@@ -235,6 +256,8 @@ Always check the scene's local asset folder first. Before fetching any model, co
 | Click through walls         | CL_POINTER not on visible mesh | Same rule: put `CL_POINTER` on the mesh players click         |
 | Click through walls         | Wall/floor/door collider is `CL_PHYSICS` only; the pointer ray ignores that layer | Give enclosing geometry mask `3` (`CL_PHYSICS \| CL_POINTER`) so it blocks the ray (see **add-interactivity** → *Colliders*) |
 | Light fixtures don't illuminate | GLB light geometry is visual only | Add a `LightSource` component to the entity (see **lighting-environment**) |
+| GLB has a clip but nothing moves, or only one part moves | A `pointer` (material) channel, or one clip per object | RULE: Always check for animations |
+| Players get stuck on or inside a roof or wall | A `_collider` piece is inside-out (it blocks only from its front, `{baseDir}/references/blender-authoring.md` → *Collision sheets are one-sided*), often from a negative node scale | Compute each closed piece's signed volume in world space, with the node's full transform (a negative scale already flips the winding: count it once), flip the negative pieces or apply the scale and recalculate normals, re-export, and walk it in-world |
 
 ## RULE: 3D model light fixtures do not emit real light
 
@@ -242,13 +265,16 @@ Lamp meshes, bulb shapes, chandelier arms, and other light-fixture geometry in a
 
 ## Model Best Practices
 
-- Keep models under 50MB per file for good loading times
+- 50 MB per file is the hard deploy limit, not a target: weigh each model against the scene's size budget (*Adding a model*, step 3)
 - Use `.glb` format (binary GLTF) — smaller than `.gltf`
 - Optimize triangle count: aim for under 1,500 triangles per model for small props
 - Use texture atlases when possible to reduce draw calls
 - Materials in models should use PBR for best results
 - For repeated content (lamp posts, chairs, trees), point many entities at **one shared `.glb`** rather than exporting a near-identical file per copy — the engine downloads, converts, and stores a shared source's meshes and textures once, session-wide. This does not reduce draw calls or material count — both track rendered objects; see **optimize-scene** → Repeated Models for when merging meshes is the right call instead.
 - **Share textures across GLBs as external files.** A texture embedded in a GLB is loaded once per GLB, even when other GLBs embed the same image. Export shared maps as external image files, one file with one name and identical bytes beside the GLBs (the asset-pack layout, *Free 3D Models*), so the client loads each once. Observed 2026-11: 123 embedded copies of 79 distinct images; externalising cut the texture count from 133 to 80 and scene size from ~281 MB to ~226 MB, geometry unchanged.
+  - **Exception: a scene-emote GLB (`*_emote.glb`) keeps its textures embedded.** `triggerSceneEmote` hands the file to the client, which loads it outside the scene's content mapping, so external textures are never found: the emote does not play, with no error, while the prompt still shows (observed 2026-09, six emotes, fixed by re-embedding). Any tool that externalises textures must skip these files (**avatar-animations**).
+  - **Write each texture URI as a bare file name in the GLB's own folder.** A URI that leaves the folder (`../environment/wall.png`) was rejected (`/images/0/uri: '../environment/…' is invalid`) and the **whole model** failed to load, although the path is valid on disk (observed 2026-09). Moving a GLB means moving or copying its textures with it; identical copies cost nothing at deploy, since content is stored by hash. [UNVERIFIED: whether a sub-folder URI such as `textures/wall.png` loads.]
+- **Post-export rewrites.** Prefer Blender or `gltf-transform` to your own scripts for editing an exported GLB. A script that rewrites one must follow every reference into the binary buffer, including the two bufferViews of each sparse accessor (`sparse.indices`, `sparse.values`, which Blender writes for shape keys). One compaction pass renumbered bufferViews from `accessor.bufferView` alone: the files still parsed, opened in Blender and passed vertex-count and position checks, and the desktop client crashed about eleven seconds into the scene (2026-09). After any rewrite, run the glTF Validator (`npx @gltf-transform/cli validate model.glb`) and check that every accessor still resolves to the same bytes as before. A script that writes GLB bytes pads the JSON chunk with spaces (`0x20`) and the BIN chunk with zeros (glTF 2.0 spec, *GLB File Format*): the Explorer rendered a model whose JSON chunk was NUL-padded, but `JSON.parse` on that chunk, as the scripts in `{baseDir}/references/model-patterns.md` do, throws (2026-11).
 - ⚠️ **No Draco compression if the scene targets mobile.** The mobile app has **no runtime Draco decoder**. A Draco-compressed GLTF/GLB loads on a phone only from the scene's **optimized assets** (decompressed server-side); with no optimized assets — **any local, Creator Hub or QR mobile preview** — it **fails to load silently**: the model is simply absent, with no console error and no placeholder. So the model can be fine in a published scene and invisible in every mobile preview of it, which makes this near-undebuggable from the preview alone. Export uncompressed (`npx @gltf-transform/cli optimize in.glb out.glb --compress false`) and reduce triangles/texture size instead; quantization, texture compression and mesh decimation are unaffected. Skip `meshopt` compression too: the mobile app has no meshopt decoder (its optimized-asset step decompresses only Draco), and desktop decodes it only through asset-bundle conversion (published scenes and the desktop preview's local converter, **optimize-scene** → *Local Asset Bundle Preview*); whenever the preview falls back to the raw GLTF the model does not load. The `54,-55-Testing-3d-models` engine scene below includes a Draco variant: it is a desktop capability test, not a cross-platform recommendation.
 
 For full code examples (loading, colliders, operations, catalog workflow), see `{baseDir}/references/model-patterns.md`.

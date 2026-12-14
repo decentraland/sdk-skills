@@ -21,11 +21,15 @@ The entry-point skeleton (`index.ts`) is in `{baseDir}/references/server-pattern
 
 ## Validation Patterns
 
+Run every snippet in this section from `main()` or a function it calls (`registerValidators()` in `{baseDir}/references/server-patterns.md` → Shared Schemas), never at module scope: there `isServer()` is still `false` on the server, so the `if (isServer())` blocks below would never install anything.
+
 ### Pattern 1 — Server-only writes (strictest)
 ```typescript
 import { AUTH_SERVER_PEER_ID } from '@dcl/sdk/network/message-bus-sync'
 // `Score` is a custom synced component defined in shared/schemas.ts
 
+// senderAddress is never AUTH_SERVER_PEER_ID inside a validator (the server's own
+// writes skip validators), so this refuses every client write.
 Score.validateBeforeChange((v) => v.senderAddress === AUTH_SERVER_PEER_ID)
 ```
 
@@ -107,7 +111,7 @@ Defining a custom synced component at module scope and gating its writes with a 
 
 ## Built-in Components (Per-Entity Validation)
 
-The `protectServerEntity()` helper and the per-entity `validateBeforeChange(entity, cb)` pattern for built-in components (Transform, GltfContainer) are in `{baseDir}/references/server-patterns.md` → Complete Server Setup → Shared Schemas. Always call the helper inside `isServer()` — `validateBeforeChange()` only has meaning on the server.
+The `protectServerEntity()` helper and the per-entity `validateBeforeChange(entity, cb)` pattern for built-in components (Transform, GltfContainer) are in `{baseDir}/references/server-patterns.md` → Complete Server Setup → Shared Schemas. Call the helper from server code reached through `main()`: validators run only on the server. Either overload works on any component; for one rule across every component see `{baseDir}/references/server-patterns.md` → Deny-by-default write guard.
 
 ## Syncing Entities
 
@@ -160,14 +164,19 @@ room.onMessage('gameEvent', (data) => {
 })
 ```
 
-### Wait for State Sync
-```typescript
-import { isStateSyncronized } from '@dcl/sdk/network'
+### Wait for the Room
+A `send()` before the room is ready is queued and goes out when it becomes ready, so a one-off message can be sent right away. Gate whatever needs the server's answer, such as a timeout or a "connecting" state, on readiness:
 
-engine.addSystem(() => {
-  if (!isStateSyncronized()) return
+```typescript
+let started = false
+function onRoomReady() {
+  if (started) return
+  started = true
   room.send('playerJoin', { displayName: 'Player' })
-})
+  // start reply timeouts here, not before
+}
+room.onReady((ready) => { if (ready) onRoomReady() }) // returns an unsubscribe function
+if (room.isReady()) onRoomReady() // onReady does not fire for the current state
 ```
 
 ### Server Liveness Heartbeat
@@ -319,6 +328,8 @@ await Storage.player.delete(playerAddress, 'highScore')
 
 ### CLI Storage Commands
 The CLI signs each request through the linker dApp in the browser with the user's wallet; `DCL_PRIVATE_KEY` in the environment signs directly (CI only). Never ask a user for a private key.
+
+`--value` is stored as a JSON string: after `set high_score --value 100`, `Storage.get('high_score')` resolves `"100"`, and a JSON object passed in `--value` comes back as its text. A value typed by hand into the local `server-storage.json` keeps its JSON type instead, so read edited keys defensively (`{baseDir}/SKILL.md` → Storage). The `highScore` read above (`parseInt` on the value) accepts both `"100"` and `100`.
 
 ```bash
 # Scene storage

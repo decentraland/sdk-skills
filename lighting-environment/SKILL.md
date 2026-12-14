@@ -1,6 +1,6 @@
 ---
 name: lighting-environment
-description: Lights and sky in Decentraland scenes - LightSource point and spot lights, shadows and gobos, a light that does not show, light budgets on desktop and mobile, SkyboxTime and day/night cycles, a custom sky image, sky, cloud, star, sun and fog colors (Skybox, Sun, EnvironmentFog), a dimmed, fixed or hidden sun, complete darkness, fixtures that glow and cast light, strobe and flash effects (photosensitivity limit). For emissive, metallic, roughness or transparent materials see advanced-rendering.
+description: "Lights and sky in Decentraland scenes - LightSource point and spot lights, shadows and gobos, a light that does not show, light budgets on desktop and mobile, SkyboxTime and day/night cycles, a custom sky image, sky, cloud, star, sun and fog colors (Skybox, Sun, EnvironmentFog), a dimmed, fixed or hidden sun, complete darkness, fixtures that glow and cast light, strobe and flash effects (photosensitivity limit). For emissive, metallic, roughness or transparent materials see advanced-rendering."
 ---
 
 # Lighting and Environment in Decentraland
@@ -21,6 +21,8 @@ Use `place_smart_item` with the `assetId` and a `position`. It handles everythin
 - The user needs non-standard light parameters that a Smart Item does not expose.
 
 The manual `LightSource` component API documented below remains the authoritative reference for both paths -- Smart Items use the same underlying component.
+
+Either way, a light that exists at scene load is a composite entity, not one created in `main()` (**sdk-scenes** → *CRITICAL RULE — Composite-first scene authoring*); code that toggles or animates it looks it up by name.
 
 If you must set a light Smart Item's `asset-packs::Placeholder` by hand via `set_component`, use the real on-disk path (e.g. `assets/asset-packs/spotlight/spotlight.glb`), not the template variable `{assetPath}/spotlight.glb`, which leaves an invisible/broken gizmo. `place_smart_item` resolves it automatically.
 
@@ -100,15 +102,17 @@ LightSource.create(spotlight, {
 ```
 
 - Shadows render only for **spot** lights; `shadow` on a point light has no effect.
-- Max **3** shadow-casting lights render at a time — disable `shadow` on lights that don't need it. Spot lights suit dramatic effects such as flashlights; add `shadow: true` to one only after a screenshot shows its beam.
+- Max **3** shadow-casting lights render at a time: the 3 **spots** nearest the camera, counted **whether or not their `shadow` is on** (`LightSourceCullingSystem` ranks every active spot). A `shadow: false` spot nearer the camera than a `shadow: true` one uses up a slot, so the shadow spot loses its shadow; keep decorative spots away from the shadow-casting ones or make them point lights. The rest render without shadow. Disable `shadow` on lights that don't need it. Spot lights suit dramatic effects such as flashlights; add `shadow: true` to one only after a screenshot shows its beam.
 - **Flashlight / first-person lamp:** parent the spot to `engine.CameraEntity`, offset about 0.5 m along local +Z, and start around 100,000-150,000 cd with `innerAngle`/`outerAngle` near 28/48. The default 16,000 cd is invisible on dark materials, and the beam reads only on surfaces with albedo above roughly 0.2. A shadow-casting spot exactly at the camera origin read as a dim pool; moving it 0.5 m forward and turning `shadow` off produced the beam (in-world, 2026-11-04). [UNVERIFIED: the offset and the shadow change were made together; in first person the avatar's renderers are disabled (source), so the player's own body is not the cause]
-- Shadow quality/culling follows the light's distance from the player. Exact distances vary by light type and the player's quality settings; general rule:
+- Shadow quality and culling follow the light's distance from the camera (see *Light Limits*). The desktop Explorer ships a single internal quality level, so the same distances apply on Medium and High:
 
-| Distance from player | Result |
-|----------------------|--------|
-| < 10 m | Soft shadows (high quality) |
-| 10–20 m | Hard shadows (low quality) |
-| > 20 m | No shadows rendered |
+| Distance | Spot light with `shadow: true` | Point light |
+|----------|--------------------------------|-------------|
+| < 20 m | Hard shadow (never soft) | Lit, no shadow |
+| 20–160 m | Lit, no shadow | Lit, no shadow |
+| > 160 m | Off | Off |
+
+  Source: unity-explorer `origin/main` 2026-12-03, `Quality Settings.asset` `customSettings[0]` (spot LODs 20 m `Shadows: 1` / 160 m; point LODs 10 m / 160 m, both `Shadows: 1` then `0`, but `MaxPointLightShadows: 0` drops point shadows first). `ProjectSettings/QualitySettings.asset` defines that one level, so the asset's other entries (soft shadows within 10 m, culling at 20-30 m) are never selected. The creator docs (*Lights*) give the same table.
 
 ### Shadow Mask Textures (Gobos)
 
@@ -135,14 +139,17 @@ lightData.active = !lightData.active
 ## Light Limits
 
 - A scene may **create** many lights (the engine test scene spawns ~9 across 2 parcels); the renderer decides how many render.
-- The desktop quality preset caps scene lights: **Low = 0 (scene lights disabled entirely), Medium = 6, High = 10** (unity-explorer `QualityPreset*.asset`; the Settings slider can lower a preset's cap further). If the scene has more than the cap, only the closest lights to the player render.
+- Desktop has two separate limits (unity-explorer source, checked 2026-12-03):
+  - **Per scene:** the Explorer keeps at most `min(parcels, 4)` `LightSource` lights on (`LightsPerParcel: 1`, `HardMaxLightCount: 4`, `LightSourceCullingSystem`). Lights beyond 160 m are dropped first; the rest are ranked by distance to the reference point below and the overflow switches off.
+  - **Settings preset:** **Low turns scene lights off entirely.** Medium and High set the renderer's additional-light limit to 6 / 10 (`maxSceneLights` in `QualityPreset*.asset`, applied as URP `maxAdditionalLightsCount`); the Settings slider can lower it. Neither raises the per-scene cap of 4 (creator docs *Lights* agree).
+- **Reference point for "nearest": the camera**, not the avatar. This one reference drives the ranking, the 3-shadow choice, the shadow distances and the 160 m cutoff (`LightSourceCullingSystem`, `DistanceToCameraSq`).
 - **Troubleshoot "my light doesn't show" by checking the player's active preset first** — on Low a correctly authored `LightSource` renders nothing, and no amount of intensity, range, material or attachment-offset tuning changes that. State the supported minimum (Medium) rather than demanding High. A visible emissive flame is not proof the candle lights the room: keep the glowing mesh and the light cast onto surroundings as separate checks.
-- The renderer auto-culls lights based on quality settings and proximity.
 - Intensity is in **candela** (lumens/m² at 1m, i.e. lumens/4π). Default `16000`.
 - `range` default is `-1` → auto-computed as `intensity^0.25` (fourth root, in meters). Set an explicit `range` to override — this also limits a light's influence and saves performance.
-- Spread lights out so few are near the player at once (only the closest ones render).
-- **Keep the scene readable with no scene light at all.** Desktop *Low*, mobile *Very Low* and older mobile apps render zero scene lights. Anything gameplay-critical — the path, the interactable, a "lights turn warm" story beat — must survive on emissive materials, textures and the skybox; `LightSource` is accent. Cast shadows are not guaranteed either, so never make a shadow the only cue for an object's position.
-- The **light itself keeps illuminating** at much larger distances — it is only disabled when the player is more than **160 m away (10 parcels)**. This makes LightSource suitable for large-scale setups like stage lighting at live events, where most of the audience is far from the fixtures.
+- Spread lights out so few are near the camera at once, which in normal play means near the player (only the nearest ones render).
+- **`VirtualCamera` cutaways:** the ranking follows the camera, so a shot's own lights keep priority wherever the camera cuts. A light still costs every frame it exists, whether or not it is on screen: create a shot-only light when the camera cuts there and remove it when the camera leaves.
+- **Keep the scene readable with no scene light at all.** Desktop *Low* and mobile *Very Low* render zero scene lights. Anything gameplay-critical — the path, the interactable, a "lights turn warm" story beat — must survive on emissive materials, textures and the skybox; `LightSource` is accent. Cast shadows are not guaranteed either, so never make a shadow the only cue for an object's position.
+- The **light itself keeps illuminating** at much larger distances — it is only disabled beyond **160 m (10 parcels)** from the camera. This makes LightSource suitable for large-scale setups like stage lighting at live events, where most of the audience is far from the fixtures.
 - Lights only render while the player is standing **inside** the scene; outside, they are not rendered.
 - **One-minute sanity test before tuning anything:** at the default `intensity: 16000`, place one point light 2.5 m above the floor and one spot at the same height pitched `+90` (straight down), next to an emissive plane as a reference. Point visible, spot dark → aim or preset, not intensity. Neither visible → the preset is Low. Only then tune. The catalog's Point Light / Spotlight Smart Items start at 16000 for a reason.
 
@@ -214,7 +221,7 @@ Three components override the environment, written to `engine.RootEntity` only a
 - `Sun` — sun and moon light: color, intensity, a fixed direction, or hiding the discs and lens flare.
 - `EnvironmentFog` — fog color and density.
 
-Not supported yet on mobile (Godot explorer): players there keep the regular sky, sun and fog, so never make them gameplay-critical. The Bevy editor in the Creator Hub shows them on Play and Pause and resets them to the defaults while the scene is stopped (*Gotchas*).
+Not supported yet on mobile (Godot explorer): players there keep the regular sky, sun and fog, so never make them gameplay-critical. The Bevy editor in the Creator Hub shows them while the scene runs or is paused (viewport **Run** / **Pause**) and resets them to the defaults while the scene is stopped (*Gotchas*).
 
 Colors are `ColorGradient`s keyed on the time of day. **Read `{baseDir}/references/sky-sun-fog.md` before writing any of their fields**: gradients, defaults, the sky-image and ambient-light rules, and the recipes for complete darkness and resetting to the default sky.
 
@@ -246,13 +253,13 @@ LightSource.create(bulb, {
 
 ## Platform Support
 
-- **Desktop (Unity explorer):** Full support (point lights, spot lights, shadows), capped per quality preset (see Light Limits).
-- **Mobile (Godot explorer):** `LightSource` (scene dynamic lights) works from app 1.13.0, budgeted at runtime (see below). Older mobile apps draw no scene lights, so the scene must read without them, as for the zero-light profiles above.
+- **Desktop (Unity explorer):** Full support (point lights, spot lights, spot shadows), capped per scene and per quality preset (see Light Limits).
+- **Mobile (Godot explorer):** `LightSource` (scene dynamic lights) works, budgeted at runtime (see below).
 - **Bevy explorer:** Full support (point lights, spot lights, shadows).
 
 ### Mobile light budget
 
-Mobile enforces flat scene limits on **authored** lights: **8 soft / 16 hard** light sources, **2 soft / 4 hard** shadow-casting lights. Soft = warning in the mobile performance panel; hard = the scene will not load.
+Mobile enforces flat scene limits on **authored** lights: **8 soft / 16 hard** light sources, **2 soft / 4 hard** shadow-casting lights. Soft = warning in the mobile performance panel. Above a hard value the panel turns red, but the scene still loaded (observed 2026-11, mobile 1.16.3, 59/16 lights, 38/4 shadow lights): treat the hard values as the target, not as a predictable load failure, and confirm on a phone (**optimize-scene** → *Mobile Scene Limits*).
 
 On top of that, each mobile **graphics profile** only activates a budget of the **nearest** light sources — **0 on Very Low, up to 8 on High** — and lower profiles may disable shadows entirely. So:
 
@@ -265,9 +272,11 @@ Full mobile limit table: **optimize-scene** → *Mobile Scene Limits*.
 
 Flashing lights, strobes, rapid color/brightness swaps (emissive pulses, flickering `LightSource`, full-screen UI flashes, video) can trigger seizures. Keep any flash to **at most 3 per second** (WCAG 2.3.1 "Three Flashes or Below Threshold"), keep flashing regions small, and avoid saturated red and large high-contrast full-view flashes. If the design depends on intense effects (club strobes, lightning, damage flashes), add an in-scene toggle to turn them off or tone them down.
 
+A music-reactive show (beat-synced sky, dancing or strobing spots, lightning) always counts as depending on intense effects: ship the toggle in the first effects pass, stored per player and not synced.
+
 ## Gotchas
 
-- **Judge lighting in the Bevy editor only after Play.** A stopped Bevy editor (on open and after Stop) shows editor noon: the root `LightSource`, `GlobalLight`, `Sun`, `Skybox`, `EnvironmentFog` and `SkyboxTime` the scene sets are reset to the defaults, and lights parented to the camera or player are hidden with the Free camera. Play shows the scene's own lighting, sky, sun and fog; Pause keeps them with the clock held. A night scene that looks like noon in the editor is not a bug (**create-scene** → `references/preview-options.md` → *Bevy editor renderer*).
+- **Judge lighting in the Bevy editor only after Run.** A stopped Bevy editor (on open and after Stop) shows editor noon: the root `LightSource`, `GlobalLight`, `Sun`, `Skybox`, `EnvironmentFog` and `SkyboxTime` the scene sets are reset to the defaults, and lights parented to the camera or player are hidden with the Free camera. **Run** (viewport toolbar) shows the scene's own lighting, sky, sun and fog; Pause keeps them with the clock held. A night scene that looks like noon in the editor is not a bug (**create-scene** → `references/preview-options.md` → *Bevy editor renderer*).
 - Animating a light's direction: put a `Tween`/`TweenSequence` (Rotate mode) on the light entity — the beam follows the entity's forward vector.
 
 ## Example scenes

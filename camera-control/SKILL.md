@@ -25,6 +25,8 @@ engine.addSystem(trackCamera)
 
 `engine.CameraEntity`'s Transform is read-only (to move a camera, see VirtualCamera below).
 
+There is no camera-shake API. `Physics.applyImpulseToPlayer` moves the avatar, not the camera: an upward impulse of magnitude m launches it at m m/s, a visible hop that players read as jumping. Keep impulses for rare accents behind a comfort toggle, or shake the world instead (props, lights, a sky flash).
+
 ## Camera Mode Detection
 
 Check whether the player is in first-person or third-person:
@@ -86,6 +88,10 @@ CameraModeArea.create(fpArea, {
 
 When the player leaves the area, the camera reverts to their preferred mode.
 
+**Mobile:** players switch mode by pinching or in **Settings** > **Gameplay**; inside the area both are blocked (the dropdown is greyed out, "set by the creator"). The phone's camera also returns to third person after every loading screen unless the scene sets it, so a first-person scene that leaves the mode to the player starts in third person on a phone after each loading screen, until the player pinches back: force it with an area.
+
+**Size the area to the design.** A scene played entirely in one camera mode (a first-person game) can cover the whole scene. When the scene also has a lobby or social space, cover only the space where the mode matters (the arena, the corridor, the cockpit), so visitors keep their own camera elsewhere.
+
 **The volume is invisible and has no collider** — the player walks in and the camera changes with nothing on screen to explain it. Where the switch is part of the experience (a doorway, a crawlspace, a cockpit), give the footprint its own visual: a translucent plate or box entity on the same centre and size, or the room geometry itself (`9,99-modifier-areas` and `149,149-synthetic-input-showcase` S7 both draw one).
 
 **Resize the region through `area`.** A non-zero `area` fixes the region size for the life of the component: scaling the entity or its parents does not resize it (an axis scaled to 0 still collapses it), so write `CameraModeArea.getMutable(e).area`. Full rule: **player-avatar** → Avatar Modifier Areas.
@@ -135,6 +141,8 @@ VirtualCamera.Transition.Time(2) // Time-based transition (2 seconds)
 ```
 
 Keep transition speeds between 0.5 and 3.0 for comfortable camera movement.
+
+**A timed transition out of the player's camera follows the mouse.** It blends from the live player camera, which the player can still turn, so mouse movement during the blend makes the view swing wildly (2026-10). For a move that starts at the player's view (a turn toward a door, a push-in), cut instead: create the virtual camera at `Transform.get(engine.CameraEntity)`'s exact position and rotation with `Transition.Time(0)` (nothing visible changes, and the mouse no longer moves the view), then animate it with Tweens. One Tween per entity, so put the position on a rig parent (`Tween.Mode.Move`) and the rotation on the camera child (`Tween.Mode.Rotate`).
 
 ### Look-At Target
 
@@ -196,6 +204,10 @@ function endShot() {
 }
 ```
 
+**Release on every exit path.** A game can drive the camera from its very start (one played entirely through its own camera) or bind `virtualCameraEntity` only for a shot or mode; either way, release it when the activity ends, restarts, throws (`finally`) or the local player leaves. Leaving the scene disables the active virtual camera on the desktop client (unity-explorer `MainCameraSystem.OnSceneIsCurrentChanged`); clear the binding yourself in `onLeaveScene` so the scene's state agrees. Input locks taken with it follow the same rule: **advanced-input** → *One owner for the player lock*.
+
+**Never release across a teleport.** The 0.5 s blend back runs toward the player camera's *new* pose, so releasing just before or after a `movePlayerTo` flies the view across the scene. Release behind a cover (a loading screen) or once the player has landed.
+
 **Give every player-triggered camera an auto-release deadline.** A toggle, a cutscene or a spectate mode that only releases on a second click, an end event or a trigger exit strands the player's view whenever that path is missed — a closed panel, an early exit, a thrown handler — and from an overhead or detached camera they cannot play or reach the control that would release it. Record a deadline when you activate and release on it in a system or `timers.setTimeout`, alongside the normal release path (`149,149-synthetic-input-showcase` S7 uses an 8 s auto-off, and its reset releases too). Make the deadline longer than the longest intended shot so it never cuts a legitimate one.
 
 **Write only `undefined` or an entity that has a `VirtualCamera` into `virtualCameraEntity`; never `0`.** The engine releases the player camera only when the field is *absent*: `undefined` is omitted from the message, and `MainCameraSystem` then clears the binding. A *present* value whose entity carries no `VirtualCamera` (`0` is `engine.RootEntity`) makes the engine retry every frame and keep the **currently active** virtual camera: if a rig was active, the view stays stuck on it even after input is restored (if none was active, nothing changes). This bites save/restore code: the field is `optional`, so a fresh `MainCamera` reads `undefined` — you only ever get `0` from a saved value scene code wrote, typically a `?? 0` / `|| 0` fallback — and writing that `0` back later sticks the camera. Treat both `undefined` and `0` as "no previous camera":
@@ -236,6 +248,7 @@ Mask patterns and collider checks: **add-3d-models** → RULE: Always check for 
 For full worked patterns, see `{baseDir}/references/camera-patterns.md`:
 
 - **Camera-Triggered Events** — use camera position/proximity to trigger actions when the player looks at an area.
+- **Dialog shots (NPC conversations, focus on a screen)** — reusable look-at rig, framing from the NPC's facing, hiding the player's own avatar, one release function for every exit path. See `{baseDir}/references/camera-patterns.md` → "Dialog shots".
 - **Following an NPC (camera-follows-NPC)** — track an NPC by driving a VirtualCamera's Transform each frame (guardrail on why this works lives in the VirtualCamera section above).
 - **Mouselook Camera (FPS-style)** — `PrimaryPointerInfo.screenDelta` drives a VirtualCamera's yaw/pitch; desktop only. Sign convention: **advanced-input** → Cursor Position and World Ray. See `{baseDir}/references/camera-patterns.md` → "Mouselook Camera".
 - **Spectate Mode (observer / director / replay camera)** — toggle the player from avatar movement into a free-roaming or player-following camera: two-entity yaw/pitch rig, WASD/E/F/1/2 controls, `onEnterScene`/`onLeaveScene` player roster, InputModifier freeze, and parcel-bounds clamping (the engine disables VirtualCameras outside parcel bounds). To restrict who can enter spectate mode, gate it with a server-verified admin check (**authoritative-server**). See `{baseDir}/references/camera-patterns.md` → "Spectate Mode".

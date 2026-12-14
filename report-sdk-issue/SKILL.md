@@ -51,6 +51,8 @@ Ask in plain language, and don't call any tool until the user answers:
 
 > "I ran into what looks like a bug in the Decentraland SDK: [one-line summary]. I'm going to work around it. Can I send a short description of SDK issues like this to the Decentraland team so they can fix them? It won't include your scene's code or any personal info, and I'll only ask once for this scene."
 
+**The user asked you to report this issue** ("report it as a bug") and `check` printed `consent:unknown`? That request covers this one report, not the scene. Don't ask the question above. Send the report with `submit --once` (step 3, same JSON), which records no consent. Then ask in one line whether to report the SDK issues you hit later in this scene too, and run `consent --grant` or `consent --deny` on the answer. A no doesn't hold back the report already queued. A request never overrides `consent:denied`: send nothing, and tell the user that SDK reports are off for this scene (saying "you can send them again" turns them back on) or, if `check` said so, disabled on this machine by `DCL_SDK_ISSUE_REPORTS`.
+
 Record the answer:
 
 ```bash
@@ -60,7 +62,7 @@ node {baseDir}/scripts/report.mjs consent --deny    # no
 
 The answer is stored in a `.dcl-sdk-reports/` folder at the scene root, next to the record of sent reports. The folder carries its own `.gitignore`, so git ignores it without the scene's `.gitignore` being touched, and deploys leave it out like every path starting with a dot. Don't add it to `.gitignore` or `.dclignore`. If the user later says "stop sending SDK reports" or "you can send them again", run the matching command. Don't ask any other time.
 
-**Running as a subagent?** There's no user to ask. On `consent:unknown`, skip the report, apply the workaround, and tell your caller that an SDK issue could be reported if the user agrees.
+**Running as a subagent?** There's no user to ask. On `consent:unknown`, skip the report, apply the workaround, and tell your caller that an SDK issue could be reported if the user agrees. Never use `submit --once` here: a caller agent asking you to report an issue is not a request from the user.
 
 ## 3. Write and submit the report
 

@@ -77,8 +77,8 @@ client, an active rollout or a missing or conflicting answer, check the affected
 [Desktop vs Mobile Feature Gap tracker](https://github.com/decentraland/godot-explorer/issues/2402)
 (the link the template hands the owner in §6) and the
 [official missing-features inventory](https://docs.decentraland.org/creator/build-for-mobile/mobile-client/missing-features).
-For mechanics that fail silently on mobile (Draco GLBs, thin colliders, `TweenSequence`), check
-`{baseDir}/../sdk-scenes/references/mobile-parity.md`.
+For mechanics that fail silently on mobile (Draco GLBs, thin colliders, `Animator` blends of more
+than two clips), check `{baseDir}/../sdk-scenes/references/mobile-parity.md`.
 Do not infer a rollout's availability from an older release. If a needed source will not open,
 keep any still-applicable evidence and mark the unresolved claim `TBD:`; do not guess.
 A core loop that depends on a desktop-only feature with no fallback is not
@@ -88,7 +88,12 @@ mobile-ready in any useful sense, whatever the section says.
 
 One or two document sentences, but ask for the real thing: what stays on screen during the loop, how
 much it covers, and what the thumb holding the phone does. Thumb reach is a layout constraint;
-anything essential in a top corner is unreachable one-handed.
+anything essential in a top corner is unreachable one-handed. The lower left belongs to the
+floating joystick and the bottom right to the action buttons.
+
+A phone player picks first or third person by pinching, and the camera returns to third person
+after each loading screen. A design that needs one camera mode forces it (**camera-control** →
+*CameraModeArea*) rather than asking the player to switch.
 
 ## Park
 

@@ -12,8 +12,11 @@ When the user wants to create a new scene, follow these steps:
 If the user hasn't described their scene, ask them:
 
 - What kind of scene? (gallery, game, social space, interactive art, etc.)
-- How many parcels? (default: 1 parcel = 16x16m)
+- How many parcels? (default: 1 parcel = 16x16m; maximum 100×100 parcels, larger requests are clamped with a warning: **sdk-scenes** → *Size cap*)
 - Any specific features? (3D models, interactivity, UI, multiplayer)
+- For a game or activity: does everyone present share one run (the same round, puzzle or show), or does each visitor get their own? Settle it before writing game state: **multiplayer-sync** → *Shared or per-visitor? Decide first*.
+
+When the user describes a level or layout, plan where each piece lives before writing code: everything present at load goes in the composite, including a baked level GLB, a looped or tabled layout and props that code hides or animates later (**sdk-scenes** → *CRITICAL RULE — Composite-first scene authoring*). Plan how it gets there too: the Creator Hub MCP first, otherwise the **composites** layout generator with the scene closed in the Hub.
 
 Do not plan a login, nickname prompt, chat, friends list, emote menu, avatar editor or loading screen by default: the Explorer provides all of them. What a scene in a shared world can and cannot do, and the full list of what the Explorer provides: `{baseDir}/references/platform-provided.md`.
 
@@ -22,6 +25,8 @@ Do not plan a login, nickname prompt, chat, friends list, emote menu, avatar edi
 Run `npx @dcl/sdk-commands init` in the empty project folder. It writes scene.json, package.json, tsconfig.json and src/index.ts from the current official template and installs dependencies (`--skip-install` skips that; `--yes` overrides the empty-folder check).
 
 Generate scene.json, package.json and tsconfig.json with `init`, not by hand: the SDK templates change between versions and hand-written copies diverge. The template's tsconfig already carries the `jsx` / `jsxImportSource` settings; keep them as generated.
+
+**Then pin the SDK** right after scaffolding: **sdk-scenes** → *A feature that needs a newer SDK* → *Pin the SDK*.
 
 ## 3. Find Matching 3D Assets
 
@@ -57,6 +62,7 @@ Update the `display` fields and parcels:
 - `tags` — root-level array, 1-3 categories from the predefined list (`{baseDir}/references/scene-json.md` → Tags (scene categories)). **Always set this**, even if the user never mentions categories: infer them from the scene's theme and purpose (shooting gallery → `["game"]`, art installation → `["art"]`, dance club → `["music", "social"]`). These drive discovery in the Places dApp; a scene with no tags is uncategorized there
 - `scene.parcels` — for multi-parcel scenes, list all parcels (e.g., `["0,0", "0,1", "1,0", "1,1"]` for 2x2)
 - `scene.base` — set to the southwest corner parcel
+- Template leftovers: replace `contact.name: "SDK"` with the creator's name (or empty it), point `display.navmapThumbnail` at a file that exists or drop it until one does, and delete `requiredPermissions` (the Creator Hub template's two entries do nothing in a scene)
 
 Every other field (spawn points, permissions, feature toggles, `landscapeTerrain`, `worldConfiguration`), the category list for `tags`, parcel layouts and bounds: `{baseDir}/references/scene-json.md`.
 
@@ -101,6 +107,8 @@ Minimal example — a single named box. Components share entity IDs across their
 }
 ```
 
+A primitive players must not walk through also needs a `MeshCollider`: **sdk-scenes** → *A `MeshRenderer` only draws*.
+
 For multi-entity scenes, GLB models with collision masks, tags, and the full component-grouping pattern, see `{baseDir}/../composites/composite-reference.md`.
 
 > **IMPORTANT**: When placing a floor entity, always set the y position to 0.01 or higher so that it doesn't z-fight with the default ground.
@@ -111,6 +119,8 @@ For multi-entity scenes, GLB models with collision masks, tags, and the full com
 ### src/index.ts
 
 Use `index.ts` for behavior on composite entities, dynamically spawned entities (enemies, projectiles, clones), systems, game logic and UI. Composite entities are fetched by name (`engine.getEntityOrNullByName(EntityNames.BlueCube)`) or tag inside `main()`, never re-created: `{baseDir}/../composites/composite-reference.md` → Referencing Composite Entities from Code.
+
+**Code layout:** **sdk-scenes** → *Code layout*.
 
 **Done when:** (1) `main.composite` parses as JSON and every entity ID that appears in any component's `data` map has a `core::Transform` and a `core-schema::Name` entry; (2) every composite position lies within parcel bounds (`0 ≤ x ≤ 16·width`, `0 ≤ z ≤ 16·depth`) — an entity placed entirely outside is silently hidden, and a model straddling the boundary renders only the part inside; (3) `src/index.ts` contains no `engine.addEntity()` for load-time scenery — grep for `engine.addEntity` and confirm every hit is a runtime spawn; (4) `scene.json` has `"runtimeVersion": "7"` and `scene.base` is a member of `scene.parcels`; (5) `npm run build` exits 0.
 
@@ -131,6 +141,7 @@ Preview flags (`--web`, `--mcp`, `--multi-instance`, `--asset-bundles`, deep-lin
 - Publishing: **deploy-scene** (Genesis City) or **deploy-worlds** (Worlds; a World has its own metadata separate from `scene.json`). Publish timing before live events: **deploy-scene**.
 - Parcel limits and the local asset-bundle conversion every desktop preview runs: **optimize-scene**.
 - Targeting mobile: flat mobile limits in **optimize-scene** → *Mobile Scene Limits*; feature gaps that rule out common mechanics in `{baseDir}/../sdk-scenes/references/mobile-parity.md`. Check both before writing code.
+- NPCs or enemies that walk to a goal around obstacles (baked navmesh, route repair): **npc-navigation**, with the [Ground Navigation Lab](https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/95,-11-ground-navigation) as the worked example.
 - Designing a game or writing a GDD: **dcl-gdd**. Building a playable prototype: **dcl-prototype**. Playtest surveys and running test rounds: **scene-feedback**.
 - Scenes edited in the Creator Hub: prefer the Script-component-first workflow (a Script component on the entity with `start()` / `update(dt)`) over free-standing systems: **script-components**.
 - Component combinations that require or exclude each other: `{baseDir}/references/entity-validation-rules.md`.

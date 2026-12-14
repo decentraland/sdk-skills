@@ -18,7 +18,7 @@ client-services fee. Treat funding as a design and production constraint, not a 
 
 Fixed milestone funding: **V0: $1,000 · V1: $3,100 · V2: $2,800**, per the public
 [Creator Success onboarding](https://docs.decentraland.org/creator/earn/studio-onboarding)
-(checked October 30, 2026). It names V3 without an amount; do not quote one.
+(checked December 3, 2026). It names V3 without an amount; do not quote one.
 Do not infer payment timing, eligibility, later funding or guaranteed progression from this table.
 Product versions, document stages, experiment scopes and funding milestones have separate rules.
 Do not turn a skill's workflow constraints into funding requirements.
@@ -32,6 +32,13 @@ program rules; do not silently replace the owner's requested round. Before apply
 the GDD, a repository with test-scene code and a README linking to that scene in the studio's World. The scene needs a game
 interaction connected to the idea, not the complete slice. Check onboarding for the other current
 application requirements; a stronger build alone does not qualify an applicant to skip V0.
+Applicants must be over 18 and speak English well enough for live playtests (the program runs
+playtests only in English).
+
+Applications are open on an ongoing basis and reviewed monthly; a decision can take up to a
+month, depending on when the owner applies. One application per month: if it is not selected,
+the owner can keep developing and apply again the following month. Describe what follows
+submission as that monthly review and its decision; onboarding mentions no call or feedback.
 
 After selection, agree a small V0 slice with the program and build and playtest it together.
 V0 payment follows completion of that agreed scope in a form that can be playtested. Successful
@@ -43,9 +50,10 @@ funding guarantees. Confirm later-stage scope, timing and conditions rather than
 
 ## Creator Fund — rewards for engagement on a published scene
 
-Creator Fund and Creator Success are **separate programs, and a creator can be in both**: a game
-funded through Creator Success is published to a World or LAND the studio owns, so once it is
-live it can also be enrolled. There is nothing to apply for and no pitch to write. Publish the
+Creator Fund and Creator Success are **separate programs, and a creator can be in both**: an
+applicant can join the Fund while waiting for a Creator Success decision without affecting the
+application, and a game funded through Creator Success is published to a World or LAND the
+studio owns, so once it is live it can be enrolled too. There is nothing to apply for and no pitch to write. Publish the
 scene to Genesis City or a World, then opt in from the **Earn** tab in Creator Hub by signing the
 Program Terms with the wallet that owns the LAND, NAME or World. One opt-in covers every eligible
 place that wallet owns, and scenes published later join the next time the Earn tab is opened.

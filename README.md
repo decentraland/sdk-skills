@@ -52,7 +52,7 @@ Don't use `npx skills update` for this: it only refreshes skills you already hav
 | `advanced-rendering` | Billboard, TextShape, PBR materials, video materials, avatar textures. |
 | `animations-tweens` | GLTF model animations with Animator, SDK tweens for position/rotation/scale. |
 | `audio-analysis` | Real-time amplitude and frequency data from audio sources to drive reactive visuals. |
-| `audio-video` | Sound effects, music, audio streaming, and video players. |
+| `audio-video` | Sound effects, music, audio streaming, video players, and the live stream / DCL Cast module (`@dcl/sdk/cast`). |
 | `authoritative-server` | Build multiplayer servers and diagnose deployed scenes with log search, bounded live tail, executions and resource metrics. |
 | `avatar-animations` | Find or author avatar animations (scene emotes): built-in emotes and the Creator Hub Avatar Animations pack first (catalogued with previews), then custom clips in Blender on the official Decentraland rig — posing, export to `*_emote.glb`, verification, upper-body masks. |
 | `build-ui` | 2D screen-space UI with React-ECS (JSX) — HUDs, menus, dialogs, toasts, sliders. Editable in the Creator Hub's UI Designer by default; free-form coded UI for data-driven corner cases. |
@@ -69,7 +69,8 @@ Don't use `npx skills update` for this: it only refreshes skills you already hav
 | `migrate-sdk6-to-sdk7` | Port legacy SDK6 scenes (decentraland-ecs) to SDK7 — ECS conceptual shift, API mapping, worked 2048 example. |
 | `multiplayer-sync` | Peer-to-peer multiplayer using CRDT networking. |
 | `nft-blockchain` | NFT display and blockchain/crypto interactions. |
-| `npcs` | NPC appearance, dialogue and simple behavior with NPC Toolkit, AvatarShape or SDK bodies; routes HTN planning to `htn-npcs`. |
+| `npc-navigation` | Ground NPC navigation with navcat or patched Detour: bake a level, handle changing geometry and traversal, recover blocked moves, and test or compare routes. |
+| `npcs` | NPC appearance, dialogue and simple behavior with NPC Toolkit, AvatarShape or SDK bodies; routes HTN planning to `htn-npcs` and pathfinding to `npc-navigation`. |
 | `optimize-scene` | Performance optimization, scene limits, best practices. |
 | `particle-system` | Particle effects — fire, smoke, sparks, snow, rain, magic, fireworks. |
 | `player-avatar` | Player position, profile, avatar customization, scene wearables, attachments, nametag plates. |
@@ -93,7 +94,8 @@ Skills are markdown files that give AI coding assistants the context they need t
 The source of truth for these skills is maintained in the [sdk-skills](https://github.com/decentraland/sdk-skills) repository. To contribute improvements, please open a PR there.
 
 The `sdk7-test-scenes` HTN scene (`96,-11-htn-planner`) is covered by `htn-npcs`.
-When syncing that source, update this skill and its versioned references rather than add a duplicate.
+Ground Navigation Lab (`95,-11-ground-navigation`) is covered by `npc-navigation`.
+When syncing either source, update its existing skill and versioned references.
 
 The skill scripts have tests. Run them with `node --test 'tests/*.test.mjs'` (Node 18 or later).
 

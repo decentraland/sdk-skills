@@ -1,11 +1,25 @@
 ---
 name: multiplayer-sync
-description: Serverless (peer-to-peer) multiplayer in Decentraland with CRDT syncEntity and MessageBus. Use when the user wants synced entities, shared world state, broadcast events, player-to-player communication without a server, or to test a scene with two local players. For server-authoritative state, anti-cheat or persistence see authoritative-server.
+description: "Serverless (peer-to-peer) multiplayer in Decentraland with CRDT syncEntity and MessageBus. Use when the user wants synced entities, shared world state, broadcast events, player-to-player communication without a server, to decide whether a game or activity is shared or runs per visitor, or to test a scene with two local players. For server-authoritative state, anti-cheat or persistence see authoritative-server."
 ---
 
 # Multiplayer Synchronization in Decentraland
 
 > **Smart wearables:** none of this works there — no `syncEntity`, no `MessageBus`. Only the wearer's avatar position and emotes reach other players; anything else needs a third-party server. See **smart-wearables** → Multiplayer.
+
+## Shared or per-visitor? Decide first
+
+Every scene is a shared space: other visitors are there, and they watch each other play. Before writing the core state of a game or activity (the round, the puzzle, an NPC's behaviour, a race), decide which it is and record it in the design:
+
+1. **Per-visitor instance.** Each client runs its own copy and syncs nothing. Say so in `display.description` and on screen ("solo run: other visitors play their own"), because others otherwise see a player react to things they can't see. Optionally hide other avatars inside the play area (`AvatarModifierArea` with `AMT_HIDE_AVATARS` and the local player's own address in `excludeIds`, so each visitor still sees themself: **player-avatar** → Avatar Modifier Areas) or give each visitor their own spot. A social space never runs its shared content this way.
+2. **Shared.** Shared game state lives on an authoritative server, which validates every input: **authoritative-server**. Serverless `syncEntity` (below) suits shared props where a conflicting write is harmless (a door, a light, a decoration).
+
+A shared NPC that routes around obstacles needs one owner that moves it: **npc-navigation** → `references/movement-and-recovery.md` → *Choose who moves shared NPCs* (server-run recipe: [Move an NPC on the Multiplayer Server](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/authoritative-navigation.md)).
+
+For a shared game:
+
+- **Don't build host election over `MessageBus`.** Host election, clock offsets from `Date.now()` and "trust whoever is host" built on messages break under loss, late joiners and two clients that both think they are host. Put the state on the server.
+- **A shared mode ships only after it has run with two clients**, joining and leaving mid-round (*Multiplayer Testing* below). A network layer never run with two real clients, or shipped switched off behind a flag, is a per-visitor scene that doesn't say so.
 
 ## Sync Strategy Decision Tree
 
@@ -21,6 +35,9 @@ Choose the right networking approach based on what you need:
 
 **Decision flow:**
 
+0. Can every client work it out without a message, from something they already share? --> sync nothing. Two common cases:
+   - **From the clock.** Every scene has `Date.now()`: ambient loops and scheduled events take their phase from `Date.now() % periodMs`. A shuffle every client agrees on takes its seed from `Math.floor(Date.now() / intervalMs)`. Late joiners are right automatically. Device clocks differ by seconds, so keep this to cosmetic state, and lock a choice once it is on screen rather than re-picking it at the next block boundary.
+   - **From what the platform already replicates.** An emote playing on any avatar, remote ones included, is in `AvatarEmoteCommand` on that avatar's entity (**player-avatar**).
 1. Does every player need to see the same state, including late joiners? --> `syncEntity`
 2. Is it a fire-and-forget event only for players currently in the scene? --> `MessageBus`
 3. Do you need the information to be persisted even after all players leave, or to run secure validations on that information? --> `fetch` or `signedFetch`
@@ -111,7 +128,7 @@ function addScore(points: number) {
 }
 ```
 
-> **Use `Schemas.Int64` for timestamps and other large numbers.** `Schemas.Number` / `Schemas.Int` corrupt values over 13 digits (like `Date.now()`) — always store such values in `Schemas.Int64` (as `lastUpdated` above does).
+> **Use `Schemas.Int64` for timestamps and other large numbers.** `Schemas.Number` and `Schemas.Float` are 32-bit floats: a `Date.now()` value comes back rounded to the nearest 131,072 ms (up to ±65 s off), so a timeline synced from it drifts by up to a minute. `Schemas.Int` is a 32-bit integer and overflows. `Schemas.Int64` holds such values exactly (as `lastUpdated` above does); it serializes through `BigInt`, so round first: a fractional value throws.
 
 **Custom schemas must be deterministic:** the same component name must map to the same schema across all clients.
 
@@ -239,7 +256,9 @@ bus.on('hit', (data: { damage: number }) => {
 bus.emit('hit', { damage: 10 })
 ```
 
-> **Authoritative-server scenes:** construct `MessageBus` only inside the client branch (`if (!isServer())`); a module-scope `new MessageBus()` fails on the server. Use `registerMessages` instead: **authoritative-server** → Messages.
+**Every received payload is written by another client**, and `on()` swallows any exception your handler throws, without a log line. Validate each payload, take identity from the callback's `sender` argument, and wrap the handler body in your own `try/catch` that logs: `{baseDir}/references/networking-patterns.md` → *MessageBus Typed Payloads*.
+
+> **Authoritative-server scenes:** call `.on()` only inside the client branch (`if (!isServer())`, from `main()`); the comms subscription it starts fails on the server. Use `registerMessages` instead: **authoritative-server** → Messages.
 
 ### syncEntity vs MessageBus
 
@@ -285,6 +304,8 @@ You are responsible for encoding/decoding the `Uint8Array` payloads yourself (e.
 For communicating with your own backend (leaderboards, game state persistence, player auth), use `fetch` or `signedFetch`. All network calls must run inside `executeTask`. `signedFetch` attaches a cryptographic proof of the player's wallet identity — use it when your server needs to verify who is making the request.
 
 See the **scene-runtime** skill for full `fetch` and `signedFetch` patterns.
+
+**A score your backend ranks must not come from the request body.** Anyone can send your endpoint any body, with any `address` or `score` in it. The server takes the player's identity from the verified `signedFetch` headers (the signer of the `x-identity-auth-chain-*` chain), never from the body or a query string, and times or recomputes the result itself: the client reports what happened (run started, run finished), never the time or score. Checks the server needs besides the signature: **scene-runtime** → *Your own backend*. With a Multiplayer Server, the same recipe without HTTP: **authoritative-server** → `references/server-patterns.md` → *Server-timed runs*.
 
 ---
 
@@ -366,6 +387,7 @@ For Decentraland Worlds that do not need multiplayer:
 | Sync ID collision                                        | Two entities share the same numeric sync ID                            | Use an enum to assign unique IDs to every predefined synced entity                                                                                                                              |
 | State not ready on join                                  | Reading synced state before sync completes                             | Guard with `if (!isStateSyncronized()) return` in your system                                                                                                                                   |
 | MessageBus messages lost                                 | Late joiner expecting past messages                                    | MessageBus is fire-and-forget. Use `syncEntity` for persistent state                                                                                                                            |
+| Local preview exits with `TypeError: message.recipients is not iterable` (`WsPeerUpdate.encode`) once clients exchange updates, and restarts in a loop | `@dcl/sdk-commands` older than 7.35.1 (auth-server builds included) relays through `@dcl/mini-comms`, and the scene's lockfile holds a `@dcl/protocol` build whose encoder throws on those updates | Run `npm update @dcl/protocol` in the scene (stays within its version ranges), or update `@dcl/sdk` to 7.35.1+. The Creator Hub runs that update itself when it opens or installs the scene |
 
 > **Need guaranteed consistency, server-side validation, or anti-cheat?** `syncEntity` and `MessageBus` are not entirely reliable — if it's important that all players see the same state change, see the **authoritative-server** skill for the headless server pattern. For a complete competitive game architecture (anti-cheat with server-side proximity validation, checkpoint-only Storage persistence, atomic component splits by change rate), see the Gem Rush reference scene ([`92,-9-authoritative-server-gem-rush`](https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/92,-9-authoritative-server-gem-rush)).
 
