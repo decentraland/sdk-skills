@@ -70,40 +70,15 @@ if (isServer()) {
 ```
 
 ### Pattern 4 — Admin-only writes
+
+The admin list lives behind a signed request the server cannot make on its own. Calling `getSceneAdmins()` (`@dcl/asset-packs/dist/admin-toolkit-ui/ModerationControl/api`) in server code fails, so every admin is refused. Build the server's list with the handshake in `{baseDir}/references/server-patterns.md` → *Scene admin list on the server*, then gate on it:
+
 ```typescript
-import { isServer } from '@dcl/sdk/network'
-// isPreview and getSceneAdmins are NOT exported from @dcl/sdk. The only working
-// import paths are the deep dist paths below (the asset-packs package has no
-// exports field and no top-level re-export).
-import { isPreview } from '@dcl/asset-packs/dist/admin-toolkit-ui/fetch-utils'
-import { getSceneAdmins } from '@dcl/asset-packs/dist/admin-toolkit-ui/ModerationControl/api'
-
-if (isServer()) {
-  let adminAddresses = new Set<string>()
-
-  async function updateAdminAddresses() {
-    if (isPreview()) return
-    // Go-style tuple: [error, response]. Response shape:
-    //   { id: string; name: string; admin: string; active: string; canBeRemoved: boolean }[]
-    const [error, response] = await getSceneAdmins()
-    if (error) {
-      adminAddresses = new Set()
-      return
-    }
-    adminAddresses = new Set((response ?? []).map((a) => a.admin.toLowerCase()))
-  }
-  await updateAdminAddresses()
-
-  VideoPlayer.validateBeforeChange(videoEntity, (value) => {
-    if (isPreview()) return true
-    return adminAddresses.has(value.senderAddress.toLowerCase())
-  })
-}
+// server: isSceneAdmin reads the cached list synchronously (true for everyone in preview)
+VideoPlayer.validateBeforeChange(videoEntity, (value) => isSceneAdmin(value.senderAddress))
 ```
 
-`isPreview()`: sync, no args, returns `boolean`. Reads a cached realm fetch — call from server code after the SDK has started (e.g. inside `main()`/`initServer()`, not at module top level).
-
-`getSceneAdmins()`: async, no args, returns `Promise<[error: string | null, response: SceneAdminResponse[] | null]>`. The `admin` field on each row is the lowercased wallet address (always normalize with `.toLowerCase()` anyway).
+On a **client**, `getSceneAdmins()` works (to show admin-only UI, for example): async, no args, returns `Promise<[error: string | null, response: SceneAdminResponse[] | null]>`, rows `{ id, name, admin, active, canBeRemoved }`. `admin` is the wallet address: compare it lower-cased. `isPreview()` (`@dcl/asset-packs/dist/admin-toolkit-ui/fetch-utils`) is sync and reads a cached realm fetch, so call it after the SDK has started. Neither function is exported from `@dcl/sdk`, and these deep `dist/...` paths are the only working imports.
 
 ## Custom Components (Global Validation)
 
