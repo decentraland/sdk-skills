@@ -209,7 +209,7 @@ Audit before and after with the triangle-count and material-audit scripts in the
 ## Texture Optimization
 
 - **Dimensions must be power-of-two**: 256, 512, 1024
-- **Maximum is 1024x1024.** The asset-bundle converter caps the longest side at **1024 for Windows and Mac bundles and 512 for WebGL** (abgen `crate/src/texprofile.rs`, `max_texture_size_for`; a world image named `*_skybox` keeps up to 4096x2048), so authoring above 1024 wastes source size without visual benefit. A 1024 atlas page reaches WebGL players at 512, halving every material on it.
+- **Maximum is 1024x1024.** The asset-bundle converter caps the longest side at **1024 for Windows and Mac bundles and 512 for WebGL** (abgen `crate/src/texprofile.rs`, `max_texture_size_for`; exception: a World sky image, up to 4096x2048, see **lighting-environment** → `references/sky-sun-fog.md` → *Skybox: sky texture*), so authoring above 1024 wastes source size without visual benefit. A 1024 atlas page reaches WebGL players at 512, halving every material on it.
 - **Recommended sizes**: 512x512 for most objects, 1024x1024 for hero pieces
 - **Size by texel density, not by object type.** Per primitive, density = `texture px × sqrt(UV area / world surface area)` in texels per metre; resize each map to the power of two nearest a target, and size a shared texture for its least dense user. Skip skinned meshes (bind-pose space distorts the area). One team found their 1024 and 512 maps at the same median density (107 vs 108 texels/m), then resized to about 150 texels/m for colour and 75 for normal/ORM, floor 256, ceiling 1024 (stylised art, 2026-09).
 - Save at 72 DPI: a higher DPI adds file weight with no visual gain
