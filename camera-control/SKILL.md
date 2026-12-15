@@ -185,7 +185,7 @@ Choosing a value:
 
 **`fov` is read only when the camera becomes the active `MainCamera.virtualCameraEntity`.** Changing `fov` on the camera that is already active does nothing until the camera is switched away and back. To zoom, make one VirtualCamera per zoom level and switch `virtualCameraEntity` between them. Re-assigning the same entity is a no-op too: the client skips a re-assignment to the already-active entity (`MainCameraSystem.HandleVirtualCameraChange`). Source: unity-explorer `VirtualCameraUtils.ConfigureVirtualCameraFOV` (returns early without `fov`), called only from `MainCameraSystem.TryApplyVirtualCamera`.
 
-**Mobile:** apps built before godot-explorer #3372 (merged 2026-11-26) ignore `fov` (always about 60°); for players on those, emulate zoom by moving the camera along the aim line. Whether the local avatar stays visible under a scene VirtualCamera inside a hide-avatars `AvatarModifierArea` is disputed (observed 2026-11; source keeps the hide). This and other mobile gaps: `{baseDir}/../sdk-scenes/references/mobile-parity.md`.
+**Mobile:** apps built before godot-explorer #3372 (merged 2026-11-26) ignore `fov` (always about 60°); for players on those, emulate zoom by moving the camera along the aim line. Whether the local avatar stays visible under a scene VirtualCamera inside a hide-avatars `AvatarModifierArea` is disputed (observed 2026-11; source keeps the hide). A scene VirtualCamera is also what makes taps land where the finger is: under the player camera they aim at the crosshair. This and other mobile gaps: `{baseDir}/../sdk-scenes/references/mobile-parity.md`.
 
 You cannot move the player's real camera directly. To move a camera under scene control, drive the Transform of an active VirtualCamera entity each frame; while it is the `MainCamera.virtualCameraEntity`, the player sees through it (verified: `2,22-virtual-cameras` controllable camera). Pair with `InputModifier` (advanced-input) to disable avatar movement so WASD drives the camera instead.
 
@@ -249,6 +249,8 @@ GltfContainer.create(wall, {
 ```
 
 A collision mesh blocks the camera from its front side only: a single-sided sheet (an invisible roof collider, a ceiling) lets a camera that meets it from behind pass, for example under the eaves (observed 2026-11). Build such sheets with both windings — **add-3d-models** → `references/blender-authoring.md` → RULE: Collision sheets are one-sided.
+
+The third-person camera responds to colliders, but not always well: when the collider is a thin wall, the camera can end up on the opposite side of the wall from the player (reported 2026-12; a spawn point near a cabin's back wall put the view outside the room, in-world 2026-12-14). Keep spawn points, and any spot where the scene hands the camera back, clear of thin walls, with room behind the avatar for the camera (*Handing control back*).
 
 Mask patterns and collider checks: **add-3d-models** → RULE: Always check for built-in colliders.
 
