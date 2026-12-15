@@ -53,13 +53,15 @@ Payload types are exported from `@dcl/ecs` (so also `@dcl/sdk/ecs`) — `PBSkybo
 
 ```typescript
 // Equirectangular 2:1 lat-long image in the scene's assets. Centre faces +Z (north), top row = zenith.
-Skybox.create(engine.RootEntity, { skyboxTexture: 'images/sky.png' })
+Skybox.create(engine.RootEntity, { skyboxTexture: 'assets/Images/night_skybox.jpg' })
 ```
 
 - `skyboxTexture` is a plain `string` path (same rules as a texture `src`), not a `TextureUnion`.
 - The image must be equirectangular 2:1; a cube cross, 3x2 or six-face layout renders distorted. Sampled with horizontal wrap (Repeat) and bilinear filtering.
 - A failed load keeps the default sky.
-- Size: 2048x1024 is enough for most skies; 4096x2048 at most. The whole panorama is downloaded and stays in memory while the scene is loaded. Prefer `.jpg` for photographic skies.
+- **Published size: up to 4096x2048 in a World, 1024x512 in Genesis City.** Published images are resized on the way to the player. For the large size, do all three: deploy to a World, set the image on `Skybox`, and end its file name in `_skybox` before the extension (`night_skybox.jpg`, case-insensitive). The desktop client asks for the large size for the image on a World's `Skybox`; the asset converter keeps it only for a World image named `*_skybox` (unity-explorer `SceneSkyboxPlugin.cs`, abgen `texprofile.rs`). An image named `*_skybox` but used as a regular texture gets the standard 1024 cap on desktop.
+- Author a World sky at 4096x2048 and a Genesis City sky at 2048x1024 or less; anything larger is downscaled. A 4096x2048 sky uses up to 16 times the memory of a 1024x512 one, so keep the large size for skies whose detail shows. Prefer `.jpg` for photographic skies.
+- Local preview loads the source file unresized, so a sky looks sharper there than in a published Genesis City scene. Judge sharpness in the published scene.
 - The texture does not change the lighting; on the High quality preset, reflections on shiny materials follow it.
 - While it is set, `clouds` and `stars` are ignored and `skyColors` no longer color the sky, but `skyColors` still drive the ambient light (next section): set them to match the image. `Sun` and `EnvironmentFog` still apply.
 - The sun's lens flare is screen-space and drawn on top of the texture; `Sun.visible: false` is the only way to remove it.
