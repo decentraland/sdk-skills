@@ -10,6 +10,13 @@ Each launch passes a fresh MCP port, and the single-instance desktop Explorer ha
 
 That failure path **also kills the dev server it just started**, leaving the Explorer orphaned on a dead realm. `preview_status` can block up to **90 s** polling an Explorer that is up but not ready, so a long hang there is not a crash.
 
+## Windows: the first `launch_preview` never connects
+
+Same error as above, on a first launch with no other Explorer open. The Explorer is up but listening on the default MCP port 8123, not on the Hub's port. The Hub's `--mcp-port <n>` becomes the last parameter of the `decentraland://` deep link (unless **Load Raw GLTFs** is on, which forwards `--lsd-raw-gltf` after it), Windows appends `/` to it, and `<n>/` fails integer parsing: the mechanism is in **unity-explorer-mcp** → `reference/setup.md` → *Launch flags and errors* (creator-hub `main/src/modules/cli.ts`, sdk-commands `start/explorer-alpha.ts`, unity-explorer `ApplicationParametersParser.cs`, `McpServerPlugin.cs`, read 2026-12-15; in-world 2026-12).
+
+- **Tell it apart from the second-launch case:** no Explorer was running before you called `launch_preview` (`Get-Process Decentraland` before the call), and the one it opened answers at `http://127.0.0.1:8123/unity-explorer-mcp` (probe: **unity-explorer-mcp** → Setup step 1). If 8123 was taken, the Explorer tries the next ports, 10 in all, so probe 8123 to 8132 before ruling this out (unity-explorer `McpServerPlugin.cs`, `PORT_ATTEMPTS`). A window left from an earlier launch answers on its old port instead.
+- **Route around it:** run the dev server by hand with another parameter last in the deep link, as that `setup.md` entry shows (with its caveats), and drive the Explorer through its own MCP (**unity-explorer-mcp**). The failed launch already killed its dev server, so the Explorer is on a dead realm; closing or relaunching it goes through that skill's launch/kill gate: ask the user first.
+
 ## `launch_preview` blocks; `package.json` lifecycle scripts do not run
 
 - `launch_preview` returns only once the scene is ready: up to 45 s for the Explorer's MCP to connect plus a 90 s ready timeout, and `preview_status` can block up to 90 s (above). A hand-rolled MCP client needs a per-call timeout well above the MCP SDK's 60 s default (creator-hub `explorer-gateway.ts`, `CONNECT_TIMEOUT_MS` / `READY_TIMEOUT_MS`; observed 2026-11-06).

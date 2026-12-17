@@ -55,7 +55,7 @@ We play social deduction every week as a team, and we keep missing a version we 
 
 **Player-facing How to Play.**
 
-- Tap red stations to fix them
+- Walk up to red stations and tap FIX to fix them
 - Fill the repair bar to finish shifts
 - At four players, one becomes the saboteur
 
@@ -65,7 +65,7 @@ We play social deduction every week as a team, and we keep missing a version we 
 
 | # | Step (verb) | What the player does (Player input → what they see or hear → what changes) | Why do it again? |
 |---|---|----------------------------------------------------------------------------|---|
-| 1 | Fix | Tap a red station → a 15–30 second touch minigame → station turns green, crew repair bar advances | Every fix is visible progress toward the crew win — and your alibi. |
+| 1 | Fix | Walk up to a red station and tap its prompt → a 15–30 second touch minigame → station turns green, crew repair bar advances | Every fix is visible progress toward the crew win — and your alibi. |
 | 2 | Watch | Walk between stations → you see who is where and who follows whom | Information wins votes; the saboteur watches to pick a moment. |
 | 3 | Report | Find a frozen crew member, tap REPORT → everyone is pulled to the meeting room | Reporting is the only way to stop the saboteur. |
 | 4 | Vote | Tap a portrait after quick-chat discussion → one player is voted out, revealed or not | The reveal changes who you trust next round. |
@@ -136,7 +136,7 @@ Currency or tradable rewards: N/A — v1 has none.
 
 | Core-loop verb | How it works with touch controls |
 |---|---|
-| Fix | Tap the station, then a 15–30 second tap-and-drag minigame |
+| Fix | Tap FIX at the station, then a 15–30 second tap-and-drag minigame |
 | Watch | Left-stick walk; the map button shows station status, never player positions |
 | Report | One large REPORT button appears near a frozen crew member |
 | Vote | Tap a portrait, then confirm; quick-chat pictograms are one tap each |
