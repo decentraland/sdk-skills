@@ -38,7 +38,14 @@ Square images (renders, quote cards) are cover-cropped to 16:9: set `focus: [50,
 - Some library tracks are registered with YouTube Content ID, so a Short can draw a claim despite a valid licence: say so when the track comes from a library.
 - **Where to look**: OpenGameArt's music search with the CC0 filter (`https://opengameart.org/art-search-advanced?field_art_type_tid%5B%5D=12&field_art_licenses_tid%5B%5D=4`; an entry may list several licences, read its `License(s)` line); Kenney's `music-jingles` pack (CC0, browser zip); Pixabay Music (`https://pixabay.com/music/`, Pixabay Content License, no credit; the site refuses plain `curl`, so the creator downloads it in a browser, and some of its tracks are registered with Content ID). The credit format (TASL: title, author, source, licence) and the other audio sources are in the **audio-video** skill's `references/free-audio-sources.md` when it is installed. Choosing between punchy candidates: measure each track's beat grid and where its drop sits (`cutting-footage.md` > Music and the beat grid).
 
-Scene ambience loops (a drone, a hum) work well under 10 s posts. `music: null` is a valid answer. Recordings are used muted; the mix is music only.
+Scene ambience loops (a drone, a hum) work well under 10 s posts. `music: null` is a valid answer.
+
+Recordings play muted, so by default the mix is music only. `sounds: [{ file, at, volume }]` adds a one-shot sound at a given second (a stinger, a chime, an intercom line), under the same licence rule as music. It also brings a recording's own sound back under the music, when the game's effects should be heard landing on the action. For a shot that plays at normal speed (no `rate`):
+
+1. Cut that shot's window of the recording's audio into `promote/music/`. From `promote/`: `ffmpeg -ss <trimStart> -t <shot length> -i footage/<take>.mp4 -vn -c:a aac music/<id>-shot<n>.m4a`.
+2. Add `{ file: "music/<id>-shot<n>.m4a", at: <the shot's from>, volume: 0.25 }` to the edit's `sounds`.
+
+`capture_play.py` takes have no audio unless they were recorded with `--audio-device` (its header).
 
 ## Setup (first video only)
 
@@ -70,7 +77,7 @@ Add one `Edit` to `EDITS` with `id` = the post id (this is the composition id, s
 - **Frame 0 is the thumbnail** (Slack, X, every feed): open on bright gameplay with the hook already on screen. A card with `from: 0` and `over: true` is fully visible at frame 0; give the first shot no `dip` (an `over: false` card at 0 is a black frame).
 - **Rhythm**: one `punch` or `flash` on the beat of the post's key line, a hard `cut` elsewhere. Do not stack fx on short shots. Stills get a `move`; recordings get a slow push automatically. `music.fadeIn` defaults to 0.5 s, which swallows a downbeat at frame 0: set `0.03` when the cut opens on one (Sky Chaser, 2026-12-14).
 - **End card**: `logo` = the lockup on black (or the wordmark) from `promote/logo/`, `line` = "Live on Decentraland", "Coming soon" or a date when the logo is the lockup (it already carries the tagline; repeating it under the logo reads as a mistake), the tagline itself only under the bare wordmark, `link` = the jump link from `posts.json` or `""`. Give it 2.5–3.5 s (3–4 s on the trailer cut). The line is drawn as a pill button in `brand.accent` and wraps at `\n` (two lines keep a long call to action inside the 9:16 safe zone); `lineLandscape` replaces it on 16:9 frames, for a desktop call to action that must not name the mobile app. Optional `backdrop` = the landscape key art, blurred behind.
-- **Vertical** (`vertical: true`): the same edit in 1080×1920. `objectFit: cover` keeps the middle third of each 16:9 source, so set `focus: [x%, y%]` on any shot whose subject is off-centre. Text scales up on portrait automatically, and stays inside the platforms' safe zone (x 120–960, y 240–1260), clear of the Reels / TikTok / Shorts buttons.
+- **Vertical** (`vertical: true`): the same edit in 1080×1920. `objectFit: cover` keeps the middle third of each 16:9 source, so set `focus: [x%, y%]` on any shot whose subject is off-centre. That crop enlarges a 1080p source about 1.8×, which looks soft: for a hook or a close-up, use a native vertical take (`video-capture.md` > Vertical and close-ups). Text scales up on portrait automatically, and stays inside the platforms' safe zone (x 120–960, y 240–1260), clear of the Reels / TikTok / Shorts buttons.
 - **More sizes** (`sizes: ["9x16", "1x1", "4x5"]`): each one its own composition (`<id>-1x1` 1080×1080, `<id>-4x5` 1080×1350), laid out natively.
 - **Languages** (`langs: ["pt", "en"]`): every card, caption and end line becomes `{ pt: "…", en: "…" }`, and each composition is registered once per language (`footage-02-pt`, `footage-02-9x16-en`). The bare ids (`footage-02`, `footage-02-9x16`) render the first language, so the commands below and `videos/<post id>.mp4` work unchanged; render the others to `videos/<post id>-<lang>.mp4`. A missing translation, or a line left as a plain string, stops the render instead of shipping one language's line in another. The default face is Latin only: a language in another script (Cyrillic, Greek, Arabic, CJK, Vietnamese) needs `brand.video_font` set to a font that has its letters, or the render stops.
 - **`zoom`** on a video source (e.g. `zoom: 1.15, focus: [50, 100]`) scales around the focus point and pushes the opposite edge out of frame: a currency HUD, a nameplate, a dev overlay.
@@ -93,10 +100,10 @@ npx remotion render footage-02 ../videos/footage-02.mp4      # 15-60 s per post 
 npx remotion render footage-02-9x16 ../videos/footage-02-9x16.mp4
 ```
 
-**With music, normalise the loudness** so the file uploads as-is to Shorts, Reels and TikTok, with no track added in the app: `mkdir -p out && ffmpeg -v error -i ../videos/footage-02.mp4 -c:v copy -af loudnorm=I=-14:TP=-1.5 -c:a aac -b:a 256k -ar 48000 out/norm.mp4 && mv out/norm.mp4 ../videos/footage-02.mp4` (about -14 LUFS, true peak -1.5 dB), the same for the `-9x16` file.
+**With music or `sounds`, normalise the loudness** so the file uploads as-is to Shorts, Reels and TikTok, with no track added in the app: `mkdir -p out && ffmpeg -v error -i ../videos/footage-02.mp4 -c:v copy -af loudnorm=I=-14:TP=-1.5 -c:a aac -b:a 256k -ar 48000 out/norm.mp4 && mv out/norm.mp4 ../videos/footage-02.mp4` (about -14 LUFS, true peak -1.5 dB), the same for the `-9x16` file.
 
 Then read the result, not just the log:
-- `ffprobe -v error -show_entries stream=codec_type,width,height,duration -of csv=p=0 ../videos/footage-02.mp4` → 1920×1080, the intended length, an audio stream only if `music` is set.
+- `ffprobe -v error -show_entries stream=codec_type,width,height,duration -of csv=p=0 ../videos/footage-02.mp4` → 1920×1080, the intended length, an audio stream only if `music` or `sounds` is set.
 - `ffmpeg -v error -y -i ../videos/footage-02.mp4 -vf "fps=1,scale=480:-1,tile=5x2" -frames:v 1 out/sheet.png` and read it: every card legible, no slate, the end card complete, nothing cut off in the vertical version.
 - Frame 0 is not dark: `ffprobe -v error -f lavfi -i "movie=../videos/footage-02.mp4,select=eq(n\,0),signalstats" -show_entries frame_tags=lavfi.signalstats.YAVG -of csv=p=0` prints its mean luma (black is 16; bright gameplay reads around 100).
 - `npx remotion studio` is the live editor if the creator wants to scrub through and adjust timings themselves.
