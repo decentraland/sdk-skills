@@ -63,6 +63,9 @@ These are distinct routes, with their own control and recovery needs; arbitrary 
 behavior is not established. Sources: player-avatar (`{baseDir}/../player-avatar/SKILL.md`)
 and [player physics](https://docs.decentraland.org/creator/scenes-sdk7/interactivity/player-physics).
 Implementation: `player-avatar`, `advanced-input`, `player-physics` according to the intended effect.
+Tune launch pads, wind and knockback on the default push rules (Physics 1), which every client
+applies; the velocity-style Physics 2 pushes act only on the Bevy web client (`player-physics`
+→ *Physics 1 and Physics 2 pushes*).
 
 **Player physics is not item physics.** The documented impulses and continuous forces act on the
 local player. Other players see movement, but this is not a shared rigid-body simulation.
@@ -119,7 +122,9 @@ Sources: [skybox](https://docs.decentraland.org/creator/scenes-sdk7/interactivit
 [lights](https://docs.decentraland.org/creator/scenes-sdk7/3d-content-essentials/lights).
 `Skybox`, `Sun` and `EnvironmentFog` (SDK 7.32.0+, desktop only) set sky colours or a sky image, sunlight and
 fog; a creator working in the Creator Hub can tune them without code through the **Skybox** smart
-item and swap day/night presets from a button.
+item and swap day/night presets from a button. A sky image shows fine horizon detail only in a
+World, and only with a file name ending in `_skybox` (up to 4096x2048); otherwise, and in Genesis
+City, it is reduced to 1024x512.
 Implementation: `lighting-environment`. Check the visual result on the intended graphics profile.
 Detection and success rules are scene logic, separate from the light's appearance.
 
