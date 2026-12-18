@@ -267,6 +267,10 @@ teleportTo({ realm: "foo.dcl.eth", worldCoordinates: { x: 0, y: 0 } });
 // This replaces changeRealm.
 teleportTo({ realm: "foo.dcl.eth" });
 
+// Land on a named spawn point of the scene at that parcel (@dcl/sdk 7.36.0+).
+// Bevy web client only; elsewhere the player lands on the default spawn.
+teleportTo({ worldCoordinates: { x: 50, y: 70 }, spawnPoint: "arena" });
+
 // Open URL in browser (prompts user)
 openExternalUrl({ url: "https://decentraland.org" });
 

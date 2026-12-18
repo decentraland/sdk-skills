@@ -139,6 +139,7 @@ npx sdk-commands build
 
 The build must pass with zero errors. If it fails, the composite is invalid. Common errors:
 
+- `BUNDLE_COMPOSITE_FAILED`: `Could not build the scene's main composite (…), so main.crdt was not written.` (`@dcl/sdk` 7.36.0+) → `main.composite` or `assets/scene/main.composite` did not read, parse or instance; the error lines above it name the cause. The previous `main.crdt` stays on disk. An older SDK printed the error, finished the build and wrote a `main.crdt` without that composite's entities, so a scene that "built" could load empty: on those, read every line of the build output.
 - `Composite references undefined component "X". Ensure provider.schemas was registered pre-seal via setCompositeProvider().` (older SDKs: `X is not defined and there is no schema to define it`) → missing `jsonSchema` on non-core component, or `inspector::*` component that shouldn't be there
 - TypeScript errors → fix generated scripts
 - An error naming a file you never meant to ship (`Composite 'art/.../before.composite' can't be read`, or a schema error from a backup) → the build globs **every** `*.composite` under the project, including recovery copies. Store backups with another extension (`before-composite.json`) or outside the project, and check the `.composite:` list in the build's debug output; a deploy ignore rule does not hide a file from the build.

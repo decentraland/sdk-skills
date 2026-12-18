@@ -34,7 +34,7 @@ All components are imported from `@dcl/sdk/ecs`.
 | **PointerLock** | `isPointerLocked: boolean` | Whether pointer is locked (first-person mode). |
 | **PrimaryPointerInfo** | Read-only: `pointerType`, `screenCoordinates`, `screenDelta`, `worldRayDirection` | Screen coordinates and world ray of the primary pointer. It has no entity field — get the hovered/hit entity from `PointerEventsResult` or a raycast. |
 | **InputModifier** | `mode` | Modify input behavior for the entity. |
-| **Raycast** | `direction`, `maxDistance`, `queryType`, `continuous` | Cast rays for collision detection. |
+| **Raycast** | `direction`, `maxDistance`, `queryType`, `continuous`, `collisionMask`, `shape`, `includeWorld` | Cast rays for collision detection. `shape` and `includeWorld` act only on the Bevy web client (**add-interactivity** → `references/input-reference.md` → Raycast Options). |
 | **RaycastResult** | Read-only | Results of a raycast (hits, distances). |
 | **TriggerArea** | `mesh?: TriggerAreaMeshType` (TAMT_BOX/TAMT_SPHERE), `collisionMask?: number` (default `CL_PLAYER`) | Volume that detects entities matching the mask. Size/pose come from the entity's `Transform`. Use `TriggerArea.setBox(entity)` / `TriggerArea.setSphere(entity)` and subscribe via `triggerAreaEventsSystem.onTriggerEnter/onTriggerExit/onTriggerStay`. |
 | **TriggerAreaResult** | Read-only — CRDT result component | Underlying result component for `TriggerArea`. Don't read directly — use `triggerAreaEventsSystem` callbacks (`PBTriggerAreaResult`: `triggeredEntity`, `triggeredEntityPosition`, `triggeredEntityRotation`, `eventType`, `timestamp`, nested `trigger: { entity, layers, position, rotation, scale }`). |
@@ -125,8 +125,8 @@ Raw force components — most scenes should use the `Physics.*` helper functions
 
 | Component | Key Fields | Description |
 |-----------|-----------|-------------|
-| **PhysicsCombinedForce** | `vector: Vector3` | Continuous force applied to the player each frame. |
-| **PhysicsCombinedImpulse** | `vector: Vector3`, `eventId: number` | One-shot impulse applied to the player. Write it through `Physics.applyImpulseToPlayer` (**player-physics**), which increments `eventId` (a monotonic counter that tells impulses apart) and merges same-frame calls. |
+| **PhysicsCombinedForce** | `vector?: Vector3`, `vector2?: Vector3` | Continuous force applied to the player each frame. `vector` is a Physics 1 push, `vector2` a Physics 2 push (Bevy web client only): **player-physics** → *Physics 1 and Physics 2 pushes*. |
+| **PhysicsCombinedImpulse** | `vector?: Vector3`, `eventId: number`, `vector2?: Vector3` | One-shot impulse applied to the player (`vector2`: Physics 2, as above). Write it through `Physics.applyImpulseToPlayer` (**player-physics**), which increments `eventId` (a monotonic counter that tells impulses apart) and merges same-frame calls. |
 
 ## Multiplayer / Networking (from `@dcl/sdk/network`)
 

@@ -116,6 +116,8 @@ The returned command carries `hit` data (position and entity) — use `getInputC
 
 Pass `InputAction.IA_ANY` to match any action — `getInputCommand(InputAction.IA_ANY, PointerEventType.PET_DOWN)` returns a command for whatever key was pressed, and `cmd.button` tells you which one.
 
+`getInputCommand` returns one command. To read every command of the last tick (two keys pressed in one tick, a press and its release, clicks on several entities), iterate `inputSystem.getInputCommands(): Generator<PBPointerEventsResult>` (`@dcl/sdk` 7.36.0+): each entity's commands come together, oldest first; read `button`, `state` and `hit` on each (`@dcl/ecs` `engine/input.ts`).
+
 For the Tag-based per-entity cookbook (mark entities with a Tag, fetch them with `engine.getEntitiesByTag`, and poll each with `getInputCommand` inside a system), see `{baseDir}/references/input-patterns.md` → "Per-Entity Input Command Cookbook (Tag-based)".
 
 ### Global Input Checks
@@ -276,6 +278,7 @@ onPlayerLanguageChanged.add(({ language }) => {
 - **`onPlayerLanguageChanged: Observable<{ language: string }>`** fires only on a *real* change (setting the same tag twice notifies once).
 - Returns `'en'` when the client reports no locale, when `configurations` is missing, and when the `getExplorerInformation` RPC rejects. Region subtags are passed through verbatim — match on the full tag first, then fall back to the primary subtag, then to `'en'`.
 - Under the hood this adds a `localeChanged: { locale: string }` scene event to `IEvents`; **importing `@dcl/sdk/platform` subscribes to it for you**, so there is nothing to wire up.
+- **`getSystemLanguage(): string`** (`@dcl/sdk` 7.36.0+, same module) — the language of the player's device (operating system) as a BCP-47 tag (`'es-AR'`), which can differ from the client language above. Read from `configurations['systemLocale']`, normalized the same way, with no change event. The desktop client and the Bevy-based clients do not report it, so there it is always `'en'`; the mobile app reports it from godot-explorer #3393 (merged 2026-12-08) [UNVERIFIED: which store release ships it]. Use it only as a hint, for example to suggest a language when `getPlayerLanguage()` is `'en'`, never as the language the scene must use.
 
 ## On-screen touch controls (`TouchScreenControls`)
 

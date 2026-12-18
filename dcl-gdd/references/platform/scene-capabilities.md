@@ -63,6 +63,9 @@ These are distinct routes, with their own control and recovery needs; arbitrary 
 behavior is not established. Sources: player-avatar (`{baseDir}/../player-avatar/SKILL.md`)
 and [player physics](https://docs.decentraland.org/creator/scenes-sdk7/interactivity/player-physics).
 Implementation: `player-avatar`, `advanced-input`, `player-physics` according to the intended effect.
+Tune launch pads, wind and knockback on the default push rules (Physics 1), which every client
+applies; the velocity-style Physics 2 pushes act only on the Bevy web client (`player-physics`
+→ *Physics 1 and Physics 2 pushes*).
 
 **Player physics is not item physics.** The documented impulses and continuous forces act on the
 local player. Other players see movement, but this is not a shared rigid-body simulation.
