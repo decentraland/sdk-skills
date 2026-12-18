@@ -15,7 +15,7 @@ description: "Set up, launch and drive a Decentraland Explorer through its MCP a
 
 | Before you… | Read |
 |---|---|
-| `set_camera_mode`, `set_camera_pose` or `camera_look`, framing a shot, or a precise `walk` | [`reference/camera-and-movement.md`](reference/camera-and-movement.md) (check `camera.modeChangeAllowed` first) |
+| `set_camera_mode`, `set_camera_pose`, `camera_look` or `set_nametags`, framing a shot, or a precise `walk` | [`reference/camera-and-movement.md`](reference/camera-and-movement.md) (check `camera.modeChangeAllowed` first) |
 | any click, hover, `press_input`, `ui_*` call, or judging a sound cue | [`reference/interaction.md`](reference/interaction.md) (two id spaces) |
 | adding, removing or renaming files under `assets/`, or placing, downloading, converting or exporting a model | [`reference/assets.md`](reference/assets.md) (the watcher reloads once per file) |
 | tuning emissives/bloom, UI overlays, skybox time or thin geometry; a burst capture | [`reference/visuals.md`](reference/visuals.md) |
@@ -129,7 +129,7 @@ Repeat until **every requirement has proof**: a screenshot or state read demonst
 
 **Cross-examine** every conclusion: confirm each visual claim with a state read (ECS values via `get_entity_details`, logs, `get_player_state` position), and each state claim with pixels. One channel lies routinely — colliders exist that pixels don't show, entities render invisible while their state looks healthy, animations silently don't play. **In-world text is a state read, not a picture:** a `TextShape` sign is unreadable in a downscaled capture past a few metres, and `get_entity_details` on its entity returns the exact `PBTextShape` string for a fraction of a screenshot's tokens. The reference files call out where cross-examination is mandatory.
 
-**MANDATORY — camera cleanup before finishing.** Whenever you stop working (end of task, handing back to the user, or pausing for their input), restore the scene's intended retail mode as your last camera action — `set_camera_mode third_person` by default, `first_person` when the scene deliberately forces first person (a `CameraModeArea` or camera lock covers the play space); the camera is never left in `free` mode — and confirm via `get_player_state` → `camera.mode` if anything in between could have failed.
+**MANDATORY — camera cleanup before finishing.** Whenever you stop working (end of task, handing back to the user, or pausing for their input), restore the scene's intended retail mode as your last camera action — `set_camera_mode third_person` by default, `first_person` when the scene deliberately forces first person (a `CameraModeArea` or camera lock covers the play space); the camera is never left in `free` mode — and confirm via `get_player_state` → `camera.mode` if anything in between could have failed. If you changed nametags with `set_nametags`, set them back to the first call's `previousVisible` in the same cleanup: the client keeps the setting until something changes it, and an Editor session carries it into the next Play run.
 
 ## Screenshot frequency & cost
 
