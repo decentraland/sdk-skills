@@ -1,7 +1,7 @@
 {
   "docs": {
-    "lastCommit": "24c432282420bd0a640634289cb3fb30cbe19a14",
-    "lastChecked": "2026-12-10"
+    "lastCommit": "4034bd5c932b17e0e15bb72ec3452703f4ab8ef6",
+    "lastChecked": "2026-12-17"
   },
   "protocol": {
     "lastCommit": "a9ab0f480f6c73cb2327c7b4cfc84d939937e936",
@@ -20,8 +20,8 @@
     "lastChecked": "2026-12-18"
   },
   "sdk-skills": {
-    "lastCommit": "0bb417891113f106e6caca998f9ebb0e9fa1edca",
-    "lastChecked": "2026-12-10"
+    "lastCommit": "030dabd8004f00d55fdff069d96f118192bda8e4",
+    "lastChecked": "2026-12-17"
   },
   "dcl-one": {
     "lastCommit": "a9ab0f480f6c73cb2327c7b4cfc84d939937e936",
@@ -50,18 +50,18 @@
     },
     "explorer-alfa-in-game-shop": {
       "state": "off",
-      "gates": "ExplorerUi.EU_SHOP (8) / EU_SHOP_NAMES (9) from a scene and the in-game Shop itself (dcl-one #3008, da9b2d2f84; unity-explorer FeaturesRegistry FeatureId.InGameShop). Also used by docs PR #274 event-listeners.md 'Open the in-game shop'",
+      "gates": "ExplorerUi.EU_SHOP (8) / EU_SHOP_NAMES (9) from a scene and the in-game Shop itself (dcl-one #3008, da9b2d2f84; unity-explorer FeaturesRegistry FeatureId.InGameShop). Also used by docs PR #274 event-listeners.md 'Open the in-game shop'. The @dcl/sdk@7.35.2 release (2026-12-02) ships only this and an inspector bump, so it stays off the Release Notes page until the flag turns on",
       "lastChecked": "2026-12-18"
     },
     "scene-credits-server-side": {
       "state": "off",
       "gates": "NOT an explorer flag. ~system/SceneCredits.grantCredits (protocol scene_credits.proto via dcl-one #2601, authoritative-server payments #2444), plus the Studio 'Gift Credits' page (decentraland.org/shop/studio). The user confirmed on 2026-12-03 that Credits payouts are not available to content creators: only Decentraland's own Genesis Plaza uses them. Don't document either in the skills or the docs until the user says creators can get a program; the live flag lists can't show this, so ask rather than re-triage",
-      "lastChecked": "2026-12-10"
+      "lastChecked": "2026-12-17"
     },
     "creatorhub-use-dcl-dev-setting": {
       "state": "internal",
       "gates": "NOT a flag. The Creator Hub 'Use dcl.dev' app setting (creator-hub@1.1.0, dcl-one #3769) is an internal testing switch. The user decided on 2026-12-11 that it stays out of the skills and the docs; don't re-triage it on later syncs.",
-      "lastChecked": "2026-12-11"
+      "lastChecked": "2026-12-17"
     },
     "comms-gatekeeper-scene-screens": {
       "state": "unreleased",

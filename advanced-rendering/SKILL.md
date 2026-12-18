@@ -222,7 +222,7 @@ Material.setPbrMaterial(entity, {
 
 These three are the PBR material's texture slots (plus the deprecated `alphaTexture`): there is **no metallic-roughness or occlusion (ORM) slot** (`material.proto`, `PbrMaterial`). Metallic and roughness are scalars, so a GLB material replaced from code (`Material` or a `GltfNodeModifiers` override) loses its ORM map: pick flat `metallic` / `roughness` values for it, or keep the GLB's own material.
 
-**Normal maps (`bumpTexture`) set from code** need three checks: the image path written as a literal in the `bumpTexture` expression (or the published scene ships it as a colour texture), a fallback for the mobile client (it does not render them), and a GLB mesh with tangents instead of a primitive: `{baseDir}/references/rendering-patterns.md` → *Normal maps set from code*.
+**Normal maps (`bumpTexture`) set from code** arrive uncompressed on desktop, so subtle ones stay smooth (a normal map inside a GLB stays block-compressed). They need three checks: the image path written as a literal in the `bumpTexture` expression (or the published scene ships it as a colour texture), a fallback for the mobile client (it does not render them), and a GLB mesh with tangents instead of a primitive: `{baseDir}/references/rendering-patterns.md` → *Normal maps set from code*.
 
 ### castShadows
 
