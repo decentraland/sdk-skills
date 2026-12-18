@@ -120,7 +120,8 @@ Sources: [skybox](https://docs.decentraland.org/creator/scenes-sdk7/interactivit
 `Skybox`, `Sun` and `EnvironmentFog` (SDK 7.32.0+, desktop only) set sky colours or a sky image, sunlight and
 fog; a creator working in the Creator Hub can tune them without code through the **Skybox** smart
 item and swap day/night presets from a button. A sky image shows fine horizon detail only in a
-World (up to 4096x2048); Genesis City reduces it to 1024x512.
+World, and only with a file name ending in `_skybox` (up to 4096x2048); otherwise, and in Genesis
+City, it is reduced to 1024x512.
 Implementation: `lighting-environment`. Check the visual result on the intended graphics profile.
 Detection and success rules are scene logic, separate from the light's appearance.
 
