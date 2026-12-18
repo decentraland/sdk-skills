@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# promote-scene tool version: 2026-12-14
+# promote-scene tool version: 2026-12-18
 """Records real gameplay and in-game stills for the kit by driving the Decentraland Explorer through its MCP server
 (the one `npm run start -- --mcp` turns on). Two frame sources, same takes:
   --screen   macOS screen recording of one display (smooth, the display's own frame rate). Preferred.
@@ -60,7 +60,8 @@ Only nametags need the creator: N has no flag or tool.
 PRIVACY: everything on that display is recorded. Before recording, turn on Do Not Disturb (Focus) and move
 chats, mail and other private windows off it. The permission stays on for that app (and everything later
 run from it) until the creator turns it off in the same pane.
-Audio is off by default (the footage is used muted). --audio-device takes a CoreAudio device UID (e.g.
+Audio is off by default: the edit plays footage muted. Record it only to mix the game's sound back in with
+the edit's `sounds` (references/video-posts.md > Audio). --audio-device takes a CoreAudio device UID (e.g.
 BlackHole2ch_UID for the BlackHole loopback driver, which only hears the game when the system output is a
 Multi-Output Device that includes it); screencapture's -g would record the microphone, not the game.
 
@@ -84,7 +85,7 @@ frames need no crop (measured 2026-11-27: 1080x1920 frames, 18-20 frames/s, Appl
     display fits 1080x1920 (a 540x960-point window), a 1920x1080 monitor clamps it to 1080x810. The window opens
     on the display it last used; move it to the Retina display and relaunch if Player.log shows another size.
     `-monitor N` breaks the argument parser (it read `resolution = 1`).
-A 16:9 source with --vertical keeps only its middle 56 %. Close-ups: ex.camera_pose(x, y, z, look=..., fov=40)
+A 16:9 source with --vertical keeps only the middle third of its width (32 %). Close-ups: ex.camera_pose(x, y, z, look=..., fov=40)
 narrows the free camera (60 is its default; the helper always sends one, see camera_pose); end the take with
 ex.back_to_player() as usual.
 """

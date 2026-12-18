@@ -100,10 +100,10 @@ npx remotion render footage-02 ../videos/footage-02.mp4      # 15-60 s per post 
 npx remotion render footage-02-9x16 ../videos/footage-02-9x16.mp4
 ```
 
-**With music, normalise the loudness** so the file uploads as-is to Shorts, Reels and TikTok, with no track added in the app: `mkdir -p out && ffmpeg -v error -i ../videos/footage-02.mp4 -c:v copy -af loudnorm=I=-14:TP=-1.5 -c:a aac -b:a 256k -ar 48000 out/norm.mp4 && mv out/norm.mp4 ../videos/footage-02.mp4` (about -14 LUFS, true peak -1.5 dB), the same for the `-9x16` file.
+**With music or `sounds`, normalise the loudness** so the file uploads as-is to Shorts, Reels and TikTok, with no track added in the app: `mkdir -p out && ffmpeg -v error -i ../videos/footage-02.mp4 -c:v copy -af loudnorm=I=-14:TP=-1.5 -c:a aac -b:a 256k -ar 48000 out/norm.mp4 && mv out/norm.mp4 ../videos/footage-02.mp4` (about -14 LUFS, true peak -1.5 dB), the same for the `-9x16` file.
 
 Then read the result, not just the log:
-- `ffprobe -v error -show_entries stream=codec_type,width,height,duration -of csv=p=0 ../videos/footage-02.mp4` → 1920×1080, the intended length, an audio stream only if `music` is set.
+- `ffprobe -v error -show_entries stream=codec_type,width,height,duration -of csv=p=0 ../videos/footage-02.mp4` → 1920×1080, the intended length, an audio stream only if `music` or `sounds` is set.
 - `ffmpeg -v error -y -i ../videos/footage-02.mp4 -vf "fps=1,scale=480:-1,tile=5x2" -frames:v 1 out/sheet.png` and read it: every card legible, no slate, the end card complete, nothing cut off in the vertical version.
 - Frame 0 is not dark: `ffprobe -v error -f lavfi -i "movie=../videos/footage-02.mp4,select=eq(n\,0),signalstats" -show_entries frame_tags=lavfi.signalstats.YAVG -of csv=p=0` prints its mean luma (black is 16; bright gameplay reads around 100).
 - `npx remotion studio` is the live editor if the creator wants to scrub through and adjust timings themselves.
