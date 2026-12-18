@@ -25,7 +25,7 @@ engine.addSystem(trackCamera)
 
 `engine.CameraEntity`'s Transform is read-only (to move a camera, see VirtualCamera below).
 
-**Field of view:** `getCameraFov({})` from `~system/Runtime` (`@dcl/sdk` 7.36.0+, no SDK helper) resolves `{ fov }`, the active camera's **vertical** field of view in **radians** (unlike `VirtualCamera.fov`, in degrees). With the camera Transform it projects a world point to the screen. Only the Bevy web client implements it; the desktop client and the mobile app have no such call (unity-explorer and godot-explorer `Runtime.js`), so call it inside `try`/`catch` and fall back to a fixed value there.
+**Field of view:** `getCameraFov({})` from `~system/Runtime` (`@dcl/sdk` 7.36.0+, no SDK helper) gives the active camera's **vertical** field of view in **radians** (unlike `VirtualCamera.fov`, in degrees). With the camera Transform it projects a world point to the screen. **Accept both result shapes:** the protocol declares `{ fov }`, but the Bevy web client resolves a bare number (dcl-one `dcl_js/src/modules/Runtime.js`, read 2026-12-18), so `const { fov } = await getCameraFov({})` gives `undefined` there. Read it as `const r: any = await getCameraFov({}); const fov = typeof r === 'number' ? r : r.fov`. Only the Bevy web client implements the call; the desktop client and the mobile app have no such call (unity-explorer and godot-explorer `Runtime.js`), so call it inside `try`/`catch` and fall back to a fixed value there.
 
 There is no camera-shake API. `Physics.applyImpulseToPlayer` moves the avatar, not the camera: an upward impulse of magnitude m launches it at m m/s, a visible hop that players read as jumping. Keep impulses for rare accents behind a comfort toggle, or shake the world instead (props, lights, a sky flash).
 

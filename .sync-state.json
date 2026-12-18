@@ -4,11 +4,11 @@
     "lastChecked": "2026-12-17"
   },
   "protocol": {
-    "lastCommit": "a9ab0f480f6c73cb2327c7b4cfc84d939937e936",
+    "lastCommit": "c4d2cae2b68129cb04bd33f1926af560cbd9c4f5",
     "lastChecked": "2026-12-18"
   },
   "js-sdk-toolchain": {
-    "lastCommit": "a9ab0f480f6c73cb2327c7b4cfc84d939937e936",
+    "lastCommit": "c4d2cae2b68129cb04bd33f1926af560cbd9c4f5",
     "lastChecked": "2026-12-18"
   },
   "creator-hub": {
@@ -24,7 +24,7 @@
     "lastChecked": "2026-12-17"
   },
   "dcl-one": {
-    "lastCommit": "a9ab0f480f6c73cb2327c7b4cfc84d939937e936",
+    "lastCommit": "c4d2cae2b68129cb04bd33f1926af560cbd9c4f5",
     "lastChecked": "2026-12-18"
   },
   "featureFlags": {

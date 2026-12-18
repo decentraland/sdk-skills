@@ -125,7 +125,7 @@ function main() {
 
 Check `isGuest` before attempting any wallet-dependent feature (guests have no on-chain identity).
 
-Whether the player owns a claimed NAME is not on `getPlayer()`. `getUserData({})` (`~system/UserIdentity`) and `getPlayerData({ userId })` (`~system/Players`) return it as `data.hasClaimedName` (`@dcl/sdk` 7.36.0+, protocol `user_data.proto`), but only the Bevy web client fills it; the desktop client's responses have no such field (unity-explorer `UserIdentityApiWrapper.GetUserDataResponse`, `PlayersWrap.PlayersGetUserDataResponse`), so `undefined` means unknown, not "no NAME".
+Whether the player owns a claimed NAME is not on `getPlayer()`. `getUserData({})` (`~system/UserIdentity`) and `getPlayerData({ userId })` (`~system/Players`) return it as `data.hasClaimedName` (`@dcl/sdk` 7.36.0+, protocol `user_data.proto`), but only the Bevy web client fills it; the desktop client's responses have no such field (unity-explorer `UserIdentityApiWrapper.GetUserDataResponse`, `PlayersWrap.PlayersGetUserDataResponse`) and the mobile app does not set it (godot-explorer), so `undefined` means unknown, not "no NAME".
 
 ## Profile Data for Off-Scene Users (Catalyst)
 

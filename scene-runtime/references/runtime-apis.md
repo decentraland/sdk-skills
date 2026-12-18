@@ -41,7 +41,7 @@ teleportTo({ worldCoordinates?: Vector2, realm?: string, spawnPoint?: string }):
 
 All fields optional (`@dcl/js-runtime` 7.28.0+; `spawnPoint` 7.36.0+). `realm` = World name (`foo.dcl.eth`) or realm URL; setting it shows the player a confirmation prompt (default text, not customizable), and on acceptance forces a full reconnect (even to the realm the player is already in), then lands on the parcel. `realm` with no `worldCoordinates` = that realm's default spawn; no `realm` = teleport within the current realm. `changeRealm` is `[DEPRECATED]` in favor of this — see SKILL.md for the race condition it fixes.
 
-`spawnPoint` is the `name` of a `spawnPoints` entry in `scene.json` of the scene at that parcel, compared in lowercase; omitted or unknown = that scene's default spawn (protocol `restricted_actions.proto`). Only the Bevy web client reads it: the desktop client and the mobile app pass only coordinates and realm (unity-explorer `RestrictedActionsAPIWrapper.TeleportTo`, godot-explorer `RestrictedActions.js`), so their players land on the default spawn.
+`spawnPoint` is the `name` of a `spawnPoints` entry in `scene.json` of the scene at that parcel, compared in lowercase; omitted or unknown = that scene's default spawn (protocol `restricted_actions.proto`). Only the Bevy web client reads it: the desktop client and the mobile app pass only coordinates and realm (unity-explorer `RestrictedActionsAPIWrapper.TeleportTo`, godot-explorer `RestrictedActions.js`), so their players land on the default spawn. On the Bevy client a name longer than 128 bytes does not fall back: the teleport fails with `spawn point name is longer than 128 bytes`.
 
 ### movePlayerTo, triggerEmote, triggerSceneEmote
 

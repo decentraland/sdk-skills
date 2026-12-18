@@ -43,11 +43,11 @@ Full code (launch pad, wind tunnel, repulsion field, coordinate conversion): `{b
 
 ## Physics 1 and Physics 2 pushes
 
-`options` is `PushOptions` (`{ physics?: 1 | 2 }`, exported from `@dcl/sdk/ecs`, `@dcl/sdk` 7.36.0+). Leave it out for every push players must feel on every client.
+`options` is `PushOptions` (`{ physics?: 1 | 2 }`, exported from `@dcl/sdk/ecs`, `@dcl/sdk` 7.36.0+). Leave it out for every push players must feel on every client. It is always the last argument, with or without `mag`: `Physics.applyImpulseToPlayer(velocity, { physics: 2 })`.
 
 - **Physics 1** (omitted or `{ physics: 1 }`): the push builds a separate push velocity under the rules in *How far an impulse throws the player*. Written to the component's `vector`.
 - **Physics 2** (`{ physics: 2 }`): an impulse changes the player's velocity at once, then gravity and forces act on it; a force accelerates the player alongside gravity. Written to `vector2` (protocol `physics_combined_impulse.proto`, `physics_combined_force.proto`).
-- **Only the Bevy web client applies Physics 2.** The desktop client and the mobile app read only `vector`, so a `{ physics: 2 }` push does nothing on them (unity-explorer `SDKExternalPhysicsSystems.cs`, godot-explorer `physics_combined.rs`).
+- **Only the Bevy web client applies Physics 2**, and only from the build that carries dcl-one #4496 (merged 2026-12-13, not in a released Bevy build on 2026-12-18): until then nothing reads `vector2`. The desktop client and the mobile app read only `vector`, so a `{ physics: 2 }` push does nothing on them (unity-explorer `SDKExternalPhysicsSystems.cs`, godot-explorer `physics_combined.rs`).
 - Same-tick impulses and same-time forces add up per style, so one scene can send both kinds at once. `applyKnockbackToPlayer` and `applyRepulsionForceToPlayer` take no option.
 
 ## Trigger-zone collider layers — which player fires the trigger
@@ -74,7 +74,7 @@ While the player is gliding (glider open), forces behave differently:
 
 ## How far an impulse throws the player
 
-These are the Physics 1 rules. The Bevy web client applies them too: its launches land within about 10% of the desktop client's on the same pads (dcl-one #4496). Tune in the desktop Explorer, which most players use.
+These are the Physics 1 rules. Tune them in the desktop Explorer, not the Bevy preview (the Creator Hub's default): released Bevy builds cap an impulse per axis instead of as a vector, add an upward push to the fall instead of stopping it, and let the glider fade a push within about 0.1 s. A fix that applies these rules on Bevy, with launches landing within about 10% of the desktop client's on the same pads, was merged on 2026-12-13 (dcl-one #4496) and is not in a released Bevy build yet (checked 2026-12-18).
 
 Desktop client values (unity-explorer `CharacterControllerSettings.asset` and `CharacterMotion/Velocity/*`, read 2026-12), matching in-preview measurements from a shipped scene (2026-10):
 
