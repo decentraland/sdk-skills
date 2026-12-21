@@ -125,6 +125,7 @@ AvatarShape.create(npc, {
 - Set `name: ''` (empty string) to suppress the name tag above the NPC's head, suffix included.
 - `wearables` also takes paths of wearable `.glb` files shipped in the scene (file rules: **player-avatar** → `references/scene-wearables.md`). Of two items in the same category, only the later one renders.
 - Moving the `Transform` position causes the NPC to walk/run to the destination (it does not teleport). This mutation DOES take effect — unlike the read-only player `Transform`. You can also drive movement with `Tween` (`Tween.Mode.Move`) + `TweenSequence` for scripted paths; the avatar plays its walk animation along the tween. For an NPC that continuously chases the player (or another moving target), use `Tween.setMoveContinuous`; re-creating `setMove` tweens every frame jitters. See the **animations-tweens** skill ("PITFALL — a CONSTANTLY changing target") and the [`79,-4-tween-following-cube`](https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/79,-4-tween-following-cube) test scene.
+- **Server-moved NPCs** (Multiplayer Server): sync the route plus a teleport counter, not a position, and tween each client's copy along it: **npc-navigation** → `references/movement-and-recovery.md` → *Server-moved `AvatarShape` NPCs*.
 - Use `expressionTriggerTimestamp` as a Lamport timestamp to replay the same emote: first play = 0, second play = 1, etc.
 - **Clone the current player's look:** read `getPlayer()` and pass `userData.wearables` and `userData.emotes` straight into `AvatarShape.create`. `getPlayer()` may return null / empty emotes on the first frames — poll in a system until `userData.emotes.length > 0` before spawning (test scene 4,21).
 
@@ -157,7 +158,7 @@ Note: replaying the **same** `expressionTriggerId` value back-to-back requires b
 
 **AvatarShape playback limits** (mechanisms and workarounds: `{baseDir}/references/avatar-shape-npcs.md`):
 
-- **Custom clips do not loop** on an `AvatarShape`; only built-in emotes whose loop flag is `yes` in the **avatar-animations** catalog (sitting poses, several social dances) hold a pose. For a sustained custom pose, retrigger a long clip before it ends.
+- **Custom clips do not loop** on an `AvatarShape`; only built-in emotes whose loop flag is `yes` in the **avatar-animations** catalog (sitting poses, several social dances) hold a pose. For a sustained custom pose, retrigger a long clip (10–15 s) before it ends: each restart blends in from idle, so a short clip visibly re-poses every cycle (`{baseDir}/references/avatar-shape-npcs.md`).
 - **Moving the NPC cancels its emote** (Transform write or `Tween`). Bake travel during an emote into the `_emote.glb` as root motion.
 - **Hide it by scaling to `0.001`**, not by moving it away: a moved `AvatarShape` visibly walks there.
 - **No masked (upper-body) emotes**: `expressionTriggerId` is always full-body.

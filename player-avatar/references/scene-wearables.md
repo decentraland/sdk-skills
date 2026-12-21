@@ -115,12 +115,14 @@ Files: the four below, `src/client/dress.ts` (the helper above), and per team `a
 ```typescript
 // src/index.ts
 import { isServer } from '@dcl/sdk/network'
-// registerMessages() defines a component, so the shared module loads before the engine seals
+// All static: components (Teams here) must be defined before the engine seals
 import './shared/teams'
+import { startServer } from './server/server'
+import { startClient } from './client/client'
 
 export async function main() {
-	if (isServer()) (await import('./server/server')).startServer()
-	else (await import('./client/client')).startClient()
+	if (isServer()) startServer()
+	else startClient()
 }
 ```
 

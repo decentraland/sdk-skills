@@ -110,6 +110,44 @@ writes. See *Server/Client Branching* and *Synced Components with Validation* in
 `{baseDir}/../authoritative-server/SKILL.md`. Keep client interpolation visual and
 validate with a server and a separate client.
 
+### Server-moved `AvatarShape` NPCs: sync routes, not positions
+
+A 5v5 shooter (2026-12) ran its bots on the server and synced each bot's **route** instead
+of a per-frame position. One synced component per bot, written only by the server:
+
+- `path: Schemas.Array(Schemas.Vector3)` (waypoints; `path[0]` is where the bot stood when
+  the route was planned), `pathId: Schemas.Int` (bumped on every new route), `speed`
+  (m/s along it), and `teleportId: Schemas.Int`, bumped only when the server really
+  teleports the bot (round start, respawn, lineup).
+- The server re-plans about every 0.5 s and walks the same route at `speed` itself, so it
+  always knows where the bot is (its positions also feed hit checks:
+  **authoritative-server** → `references/server-patterns.md` → *Lag rewind for moving targets*).
+
+Each client, on a new `pathId`:
+
+- Walks the `AvatarShape` along the route with one linear `Tween.Mode.Move` per segment
+  (`EF_LINEAR`, duration = segment length / speed), turning it to face each segment as it
+  starts. A position `Tween` replaces the avatar's own walk-to-target, which moves at its
+  own speed and drifts from the server (**npcs** → `references/avatar-shape-npcs.md` →
+  *Locomotion is engine-driven*).
+- **Catches up instead of jumping.** The route arrives a network delay late, so the avatar
+  is usually behind `path[0]`. Prepend its current position (and the old route's
+  waypoints it has not passed, so it follows where the bot really went, not through
+  walls) and walk the result faster: `speed × min(2.5, 1 + gap / routeLength)`.
+- **Snaps only when `teleportId` changes**, plus a gap over about 30 m treated as a lost
+  update. A distance threshold alone misfires under latency: a 2 m threshold made bots
+  "keep teleporting". Snap by creating a new `AvatarShape` at `path[0]` with a fresh `id`
+  and re-parenting its children before removing the old one: moving the old one makes it
+  walk there.
+- Hang everything that follows the bot (hit volumes, ring, label) as **children** of the
+  avatar entity, so the tween carries them.
+- Log snaps and gaps over a few metres on both sides while tuning.
+
+With catch-up and the 2 m threshold, the owner still saw "large teleportation distances"
+in-world. The `teleportId` counter that replaced the threshold was type-checked but its
+in-world effect is unconfirmed: treat it as unverified and count snap log lines in a real
+match before relying on it.
+
 If the Lab demo prepared with `pnpm preview:prepare-authoritative` fails before the NPC
 moves, use a short absolute output path for `room name length exceeds limits`. For
 `message.recipients is not iterable`, retain the

@@ -117,7 +117,7 @@ For every NEW entity `<id>` you add, in addition to the authoring-from-scratch r
 - [ ] `inspector::TransformConfig.data["<id>"]` has a `{ "json": {} }` entry (empty object is fine).
 - [ ] `entity-names.ts` is either updated to include the new name (in `EntityNames`) OR left untouched so the Creator Hub regenerates it on next save. Do NOT hand-edit the auto-generated header.
 - [ ] You did NOT delete or strip pre-existing `inspector::Nodes`, `inspector::SceneMetadata-*`, `inspector::Selection`, `inspector::TransformConfig`, `composite::root`, or `asset-packs::ActionTypes`. These are managed by the Creator Hub and must stay.
-- [ ] `inspector::SceneMetadata-*` is unchanged unless `scene.json` parcels changed (in which case the layout block must match `scene.json`).
+- [ ] `inspector::SceneMetadata-*` is unchanged. Settings it mirrors (parcels, spawn points, skybox, `landscapeTerrain`) were changed in `scene.json`, which the Creator Hub copies into it on open (`composite-reference.md` → *SceneMetadata mirrors scene.json*).
 - [ ] Reserved entities `1` (PlayerEntity) and `2` (CameraEntity) are still present in `inspector::Nodes` as their own top-level `{ "entity": 1, "children": [] }` / `{ "entity": 2, "children": [] }` entries. They are **separate tree roots** — they must NOT appear inside entity `0`'s `children` array (or any other `children` array).
 
 **Verification command (edit mode):** after editing, every entity ID present in `core::Transform.data` should also appear:

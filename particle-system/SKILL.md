@@ -85,6 +85,8 @@ Aliases `ParticleSystemBlendMode` and `ParticleSystemPlaybackState` are also exp
 `FloatRange = { start: number, end: number }` — random value sampled per particle.
 `ColorRange = { start: Color4, end: Color4 }` — random color sampled per particle (each end of the range is sampled independently of the other particle randoms).
 
+Only `initialSize`, `initialColor` and `initialVelocitySpeed` take a random range (`sizeOverTime` and `colorOverTime` use theirs as a lerp). `initialRotation` and `rotationOverTime` are one `Quaternion` each (`particle_system.proto`): passing `{ start, end }` fails the type-check, and there is no random spawn angle.
+
 ## Emitter shapes
 
 Build with the `ParticleSystem.Shape.*` helpers — never assemble the `oneof` manually:

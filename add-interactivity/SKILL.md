@@ -277,6 +277,8 @@ Four direction modes: local direction (relative to entity rotation), global dire
 
 PITFALL: `RaycastQueryType.RQT_HIT_FIRST` picks the **first** hit in range, **not necessarily the closest** (verified enum doc). Use `RQT_QUERY_ALL` and sort by distance if you need the nearest. `RQT_NONE` skips the cast and returns empty hits.
 
+**Hitting other players (shooters)**: a ray hit on a remote avatar carries no `entityId`. Attach invisible collider volumes to each enemy with `AvatarAttach` (hip and head anchors), put them on `ColliderLayer.CL_CUSTOM1` only so they never block movement, and cast with that layer in `collisionMask`: `{baseDir}/references/interactivity-patterns.md` → *Hit volumes on players*. The layer is the 4th argument of `MeshCollider.setCylinder(entity, radiusBottom?, radiusTop?, layers?)`; passed 2nd it type-checks and becomes the radius.
+
 **Camera raycast**: Use `engine.CameraEntity` as the entity to detect what the player is looking at. To cast along the cursor (works locked or free), use `PrimaryPointerInfo.worldRayDirection` as the direction (see advanced-input). Check that it is defined before copying it into a `Raycast`: every `PrimaryPointerInfo` field is optional, and an unset field copied into a component throws when that component serializes (**advanced-input** → *Field details*).
 
 **Callback raycasts, many rays** (`@dcl/ecs` `systems/raycast.ts`):
