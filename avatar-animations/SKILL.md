@@ -172,7 +172,7 @@ Legs, arms, head and props may leave the root cylinder — a kick or a cartwheel
 
 ## RULE: Loops must close; one-shots must land where the scene resumes
 
-- **Looping** clip: make the first and last keyframes **identical** (e.g. frame 1 and frame 121 for a 4 s loop) or the loop pops.
+- **Looping** clip: make the first and last keyframes **identical** (e.g. frame 1 and frame 121 for a 4 s loop) or the loop pops. Identical ends are not enough when the scene **re-triggers** the clip (an `AvatarShape` NPC plays custom clips once, so a held pose is replayed): each restart blends in from idle and the avatar visibly re-poses. For a held or idle pose that will be re-triggered, author 10–15 s of repeated cycles (**npcs** → `references/avatar-shape-npcs.md`). Whether the player's own `loop: true` boundary blends the same way is unchecked.
 - **One-shot** clip: start *and* end in the resting pose the scene returns to — for a seated game, the seated holding pose; otherwise `Starting_Pose`.
 
 ## RULE: Export one clip per file, armature only

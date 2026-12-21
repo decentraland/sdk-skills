@@ -195,7 +195,7 @@ Transform.create(entity, out)
 | `new SphereShape()` | `MeshRenderer.setSphere(e)` + `MeshCollider.setSphere(e)` |
 | `new PlaneShape()` | `MeshRenderer.setPlane(e)` + `MeshCollider.setPlane(e)` |
 | `new CylinderShape()` | `MeshRenderer.setCylinder(e)` + `MeshCollider.setCylinder(e)` |
-| `new ConeShape()` | `MeshRenderer.setCylinder(e, radiusTop=0, radiusBottom=1)` (cone is a cylinder degenerate case) |
+| `new ConeShape()` | `MeshRenderer.setCylinder(e, 1, 0)`: the arguments are `(entity, radiusBottom, radiusTop)`, so this is a cone with its point at the top |
 | `shape.withCollisions = true` (default) | Add a `MeshCollider.setX(e)` separately. Use `ColliderLayer.CL_POINTER` mask for clicks, `CL_PHYSICS` for player blocking |
 | `shape.visible = false` | `VisibilityComponent.create(e, { visible: false })` |
 
