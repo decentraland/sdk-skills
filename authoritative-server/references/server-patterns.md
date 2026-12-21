@@ -11,8 +11,8 @@ Recommended project structure: see `{baseDir}/SKILL.md` → Recommended Project 
 ```typescript
 import { isServer } from '@dcl/sdk/network'
 // Every import is static. A module first evaluated after the engine seals throws
-// "Engine is already sealed" if it, or an SDK module it loads (@dcl/sdk/react-ecs defines
-// the UI components), defines a component. Modules only define things here; nothing runs yet.
+// "Engine is already sealed" if it, or an SDK module first loaded with it (@dcl/sdk/react-ecs
+// defines the UI components), defines a component. Modules only define things here; nothing runs yet.
 import './shared/messages' // registers the message schemas at module load
 import { registerValidators } from './shared/schemas'
 import { initServer } from './server/server'
@@ -308,7 +308,7 @@ Only the shooter's client knows what the player aimed at, so the client detects 
 
 1. **One shot geometry, shared.** Put the shot's path and the hit tests in `shared/` with no `@dcl/sdk/ecs` import, so client, server and Node tests run the same code (**scene-runtime** → `references/testing.md`). A hitscan shot is one segment of fixed range. A ballistic one is a list of segments stepped at a **fixed** timestep (1/30 s), never the frame `dt`, or each machine computes a different arc.
 2. **Two messages per shot.** On fire, `shot { shotId, origin, direction }` with a per-client counter as `shotId`. When the client's ray or simulated flight reaches an enemy's hit volume, `hit { shotId, target, headshot }`. The client sends no hit point and no damage.
-3. **On `shot`**, before storing it: match phase, shooter alive, ammo; a cooldown measured on the server with a jitter allowance (`now - last < cooldown - 0.25 s` → drop); `origin` within about 4 m of the shooter's server-read position (a missing position refuses the shot: **SKILL.md** → *Server Reading Player Positions*). Store `{ origin, direction, time, used: false }` under `` `${from}:${shotId}` `` and rebroadcast it to the other clients for the visual.
+3. **On `shot`**, before storing it: `Number.isFinite` on every coordinate of `origin` and `direction` (a NaN passes every `>` check and would be rebroadcast to all clients); match phase, shooter alive, ammo; a cooldown measured on the server with a jitter allowance (`now - last < cooldown - 0.25 s` → drop); `origin` within about 4 m of the shooter's server-read position (a missing position refuses the shot: **SKILL.md** → *Server Reading Player Positions*). Store `{ origin, direction, time, used: false }` under `` `${from}:${shotId}` `` and rebroadcast it to the other clients for the visual.
 4. **On `hit`**: the shot exists, is unused, and is younger than a maximum age (6 s worked); the target is a valid enemy. Rebuild the path from the **stored** origin and direction, and accept only if it passes within body radius + projectile radius + tolerance of the target's position as the server sees it. Then mark the shot used: one claim per shot.
 5. **Downgrade instead of refusing.** A claimed headshot whose path misses the head counts as a body hit.
 6. **Log every refusal with its miss distance and the allowed reach.** The tolerances are tuned from those lines.
@@ -361,10 +361,14 @@ export function segmentDistance(p1: Vec, q1: Vec, p2: Vec, q2: Vec): number {
 const COOLDOWN = 0.4, JITTER = 0.25, ORIGIN_TOLERANCE = 4, MAX_AGE = 6, HIT_TOLERANCE = 2.5
 const shots = new Map<string, { origin: Vec; direction: Vec; time: number; used: boolean }>()
 const lastShot = new Map<string, number>()
+const finiteVec = (v: Vec | undefined) =>
+  !!v && Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.z)
 
 room.onMessage('shot', (data, context) => {
   if (!context) return
   const from = context.from.toLowerCase()
+  // NaN fails every comparison, so a NaN origin would pass the distance check below
+  if (!finiteVec(data.origin) || !finiteVec(data.direction) || !Number.isInteger(data.shotId)) return
   if (!canShoot(from)) return // phase, alive, ammo: your game state
   const last = lastShot.get(from)
   if (last !== undefined && now - last < COOLDOWN - JITTER) return
@@ -401,10 +405,14 @@ room.onMessage('hit', (data, context) => {
 
 ### Lag rewind for moving targets
 
-The shooter saw the target where it was one network delay ago, and the claim takes another delay to come back, so a target that keeps moving fails a check against its current server position, and a larger fixed tolerance only lets more misses through. For a target the server itself moves (a bot, an NPC), clients see each move late, and the gap is worse. Keep a short history per target and test the claim against every position from a little before the shot until now:
+The shooter saw the target where it was one network delay ago, and the claim takes another delay to come back, so a target that keeps moving fails a check against its current server position, and a larger fixed tolerance only lets more misses through. For a target the server itself moves (a bot, an NPC), clients see each move late, and the gap is worse. Keep a short history per target and test the claim against the positions in a short window around the shot, anchored to the time the server received the `shot` message, never to the claim's arrival: a window that runs until the claim arrives grows with every second the claim takes (up to `MAX_AGE`), and every extra second of a running target's path is metres more of free reach.
 
 ```typescript
-const STEP = 0.05, KEEP = 6, REWIND = 3 // seconds; REWIND covers the route delay plus the claim's trip back
+// seconds. REWIND: how far the shooter's view of the target can trail the server's when the
+// shot arrives (about one round trip; more for targets the server moves). FLIGHT: 0 for hitscan,
+// the longest flight time for a ballistic shot. Both small; widen them only from logged refusals.
+const STEP = 0.05, REWIND = 1, FLIGHT = 0
+const KEEP = MAX_AGE + REWIND // a claim may arrive MAX_AGE after its shot
 const history = new Map<string, Array<{ t: number; p: Vec }>>()
 
 function recordPositions() { // call from the server system every tick
@@ -418,14 +426,15 @@ function recordPositions() { // call from the server system every tick
 }
 
 function positionsToTest(id: string, shotTime: number): Vec[] {
-  const since = shotTime - REWIND
-  const past = (history.get(id) ?? []).filter((h) => h.t >= since).map((h) => h.p)
-  const current = serverPosition(id)
-  return current ? [...past, current] : past
+  const from = shotTime - REWIND, until = shotTime + FLIGHT + STEP
+  const window = (history.get(id) ?? []).filter((h) => h.t >= from && h.t <= until).map((h) => h.p)
+  if (window.length > 0) return window
+  const current = serverPosition(id) // no history (a target that is not tracked): current only
+  return current ? [current] : []
 }
 ```
 
-The shooter scene rewound only its server-moved bots (6 s kept, 3 s of rewind, plus 1.5 m of extra slack on bots) and checked human targets against their current server position with 2.5 m of tolerance, reasoning that server and shooter both receive a player's position through comms. Rewinding players too is the same code; neither choice was measured. Server and shooter positions also lag for non-combat claims: **SKILL.md** → *Server Reading Player Positions*.
+The shooter scene rewound only its server-moved bots (6 s kept, 3 s of rewind, plus 1.5 m of extra slack on bots), testing every position from 3 s before the shot until the claim arrived, a window of up to 9 s with its 6 s claim age: too wide, since a bot running for 9 s covers most of an arena. It checked human targets against their current server position with 2.5 m of tolerance, reasoning that server and shooter both receive a player's position through comms. Rewinding players too is the same code; neither choice was measured. Server and shooter positions also lag for non-combat claims: **SKILL.md** → *Server Reading Player Positions*.
 
 ## Sizing a synced component
 
