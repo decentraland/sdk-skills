@@ -30,6 +30,8 @@ Above a hard value the scene has still loaded (observed 2026-11: 59/16 lights an
 
 Mobile also clamps at runtime to 5,000 particles per emitter and 50,000 per scene. Full mobile limit table: **optimize-scene** → *Mobile Scene Limits*. `ParticleSystem` itself is supported on mobile.
 
+More emitters than the budget (one per hazard, torch or burst): keep them as data and give the `ParticleSystem` component only to the nearest few and the newest bursts: **optimize-scene** → `references/mobile-effects-budget.md`.
+
 ## RULE: prewarm requires loop = true
 
 `prewarm: true` only takes effect when `loop: true`. On a one-shot system (`loop: false`) prewarm is silently ignored.

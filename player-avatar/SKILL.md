@@ -97,9 +97,7 @@ engine.addSystem(proximityCheck)
 
 ### Remote players' positions are scene-relative
 
-Another player's `Transform` (entities from `engine.getEntitiesWith(PlayerIdentityData)`), `getPlayer({ userId }).position`, `onEnterScene` and items attached to other players are **scene-relative**: the same frame as `Transform.get(engine.PlayerEntity)`, on desktop and on mobile app 1.15.0+. `getPlayer` returns the same frame.
-
-**Mobile apps older than 1.15.0 report them in world coordinates.** Handle both the way `33,20-spectate-mode` does: subtract the base parcel × 16 **only** when a position falls outside the scene's bounds, never unconditionally. Read the base parcel from `scene.json` rather than hardcoding it.
+Another player's `Transform` (entities from `engine.getEntitiesWith(PlayerIdentityData)`), `getPlayer({ userId }).position`, `onEnterScene` and items attached to other players are **scene-relative**: the same frame as `Transform.get(engine.PlayerEntity)`, on desktop and on mobile. `getPlayer` returns the same frame.
 
 Derive anything safety-critical from the local player's own position on each client, not from a remote one.
 
@@ -289,6 +287,7 @@ triggerSceneEmote({
 - Emote plays nothing and nothing is logged, path correct: check that `.dclignore` does not exclude the file (it filters the local preview too — **deploy-scene** → `.dclignore`), that the GLB's armature root is named exactly `Armature` (**avatar-animations** → *Export one clip per file*), and that a prop's textures are **embedded in the GLB**: the client builds a scene emote from the GLB's own content hash alone, so external texture files have nothing to resolve against (**avatar-animations** → *File requirements*). The hover prompt and click still work, which makes it look like a logic bug.
 - Emotes play only while the player is standing still — the player's own walking or jumping input interrupts them (a scene-driven `movePlayerTo` cancels them on desktop only: `{baseDir}/../sdk-scenes/references/mobile-parity.md`)
 - If you don't want a player to interrupt an emote, freeze the player for its duration through the scene's lock owner (**advanced-input** → *One owner for the player lock*)
+- **One trigger in flight at a time.** Each `triggerSceneEmote` call cancels the previous call that is still loading its clip, and that earlier promise resolves `false` (not played); `stopEmote` cancels any in-flight trigger too (unity-explorer `RestrictedActionsAPIWrapper.TriggerSceneEmote`, `StopEmote`; desktop). Rapid triggers (an attack per click, an emote per hit) therefore drop all but the last. Queue them: keep one request in flight, hold only the latest wanted emote while it loads, and send that one when the promise settles.
 - Neither needs a `scene.json` permission; `ALLOW_TO_TRIGGER_AVATAR_EMOTE` is ignored (**create-scene** → `references/scene-json.md` → Required Permissions).
 - Both accept an optional `mask` (upper-body-only animation) — see "Emote masks" below.
 - To **create** the `.glb` (pose the official avatar rig in Blender, export, verify), see the **avatar-animations** skill.
@@ -298,26 +297,18 @@ triggerSceneEmote({
 `stopEmote({})` from `~system/RestrictedActions` stops the local player's currently playing emote (built-in or scene emote). Useful to end a looping scene emote (`triggerSceneEmote({ src, loop: true })`) on demand — e.g. a "pick up / put down" toggle. To swap one emote for another, call `triggerSceneEmote` again directly (see "Emote masks" → *Re-triggering replaces in place*).
 
 ```typescript
-import * as RestrictedActions from '~system/RestrictedActions'
+import { stopEmote } from '~system/RestrictedActions'
 
-// Missing on mobile apps before 1.15.0, where calling it throws synchronously.
-export function canStopEmote(): boolean {
-	return typeof (RestrictedActions as Record<string, unknown>).stopEmote === 'function'
-}
-
-export function stopEmoteIfSupported(): void {
-	if (!canStopEmote()) return
-	RestrictedActions.stopEmote({}).then(({ success }) => {
-		// `success` is a plain boolean (the RPC returns `SuccessResponse`).
-	}).catch(console.error)
-}
+stopEmote({}).then(({ success }) => {
+	// `success` is a plain boolean (the RPC returns `SuccessResponse`).
+}).catch(console.error)
 ```
 
-**Loop only where the loop can be stopped.** A looping scene emote is avatar state, not scene state: it keeps playing after the feature that started it is gone. Pick by capability, not by `isMobile()`: request `loop: true` only when `canStopEmote()`; otherwise play the clip with `loop: false` and re-trigger it about 0.15 s before it ends, so the pose ends by itself once the scene stops feeding it. Call `stopEmoteIfSupported()` in the feature's teardown as well as at its normal end.
+**A looping emote outlives its feature.** A looping scene emote is avatar state, not scene state: it keeps playing after the feature that started it is gone. Call `stopEmote({})` in the feature's teardown as well as at its normal end, and keep the scene's own state reset (held item, pose flag, UI) separate from that call.
 
 If `typeof success` reads `'object'` rather than `'boolean'`, the runtime handed the scene an unresolved promise instead of the value — a client/SDK defect, not a scene bug. Verified in the `80,-6-explorer-ui-events` test scene, which exists partly to catch it.
 
-**Mobile:** `stopEmote` needs app 1.15.0+, as does the handling of scene-started **upper-body** emotes: they pause when the player leaves the scene, resume on return, and stop on scene unload. On older mobile apps a looping scene emote cannot be stopped from the scene, so never make `stopEmote` the only way out of a mechanic; give the player an action that also restores the pose. On older apps the `~system/RestrictedActions` module has no `stopEmote` export, so the call itself throws (`stopEmote is not a function`) before any promise exists — a `.catch` never sees it, and the throw takes the rest of the calling function with it. Call it only through the guard above, and do the scene's own state reset (held item, pose flag, UI) outside that call so it runs on every app version.
+**Mobile:** scene-started **upper-body** emotes pause when the player leaves the scene, resume on return, and stop on scene unload.
 
 ### Detecting when an emote finishes
 
@@ -342,7 +333,7 @@ AvatarEmoteCommand.onChange(engine.PlayerEntity, (cmd) => {
 - `AvatarEmoteCommand` is written by the Explorer to report playback; it is read-only for the scene, and writing it plays nothing.
 - `state` is an **optional** protocol field: always default it to `ES_STARTED` (`cmd.state ?? EmoteState.ES_STARTED`) rather than assuming it is present.
 - **Masked (partial-body) emotes on the local player report no lifecycle events** — known limitation. A scene that needs to know when a masked clip ends must time it itself from the clip duration.
-- **Keep a timeout fallback sized from the clip length** for any emote that gates gameplay (a swing, a drink): older explorers send no `state`, so every entry reads `ES_STARTED`, and a player waiting on `ES_FINISHED` stays stuck.
+- **Keep a timeout fallback sized from the clip length** for any emote that gates gameplay (a swing, a drink): a client that omits the optional `state` makes every entry read `ES_STARTED`, and a player waiting on `ES_FINISHED` stays stuck.
 - **Match events to the emote you started.** Starting an emote over another one appends `ES_INTERRUPTED` for the old one just after, on the same entity, which reads like your new emote ending. Compare `cmd.emoteUrn` with the emote you are waiting for; where you cannot, ignore events for about 0.25 s after starting (observed 2026).
 - **A scene emote's `emoteUrn` names its content hash, not its path:** `urn:decentraland:off-chain:scene-emote:<scene>-<hash>-<loop>` (desktop client source). In a preview the hash happens to encode the file path, so matching by file name works locally and silently fails once deployed, where the hash is a CID. Look the hash up in `getSceneInformation({})` (`~system/Runtime`): its `content` is `{ file, hash }[]`; compare file names case-insensitively. This also identifies scene emotes playing on **other** players' entities, so their held props can be shown with no messaging.
 - **Wait about 0.15 s before re-triggering a looping emote right after a one-shot reports finished.** Triggered in the same frame, the loop did not take and the avatar dropped to its idle pose (observed 2026).
@@ -364,9 +355,10 @@ triggerSceneEmote({ src: 'assets/animations/Carry_emote.glb', loop: true, mask: 
 - Earlier speculative names `AvatarEmoteMask` / `AEM_UPPER_BODY` / `AEM_FULL_BODY` were never released — do not use them.
 - `mask` applies to `triggerEmote` and `triggerSceneEmote` only. `stopEmote({})` takes no arguments (`StopEmoteRequest` is empty).
 - **Loop + mask interaction:** `loop: false` with `mask: AM_UPPER_BODY` plays the upper-body animation exactly once, then returns the upper body to locomotion. `loop: true` with the mask repeats until `stopEmote({})` is called. The loop flag is respected regardless of the mask. Examples: sdk7-test-scenes `88,-13-avatar-masks` and `80,-1-scene-emotes`.
-- **Mobile:** masked emotes work, and from app 1.15.0 other mobile players see them as upper-body too. Older mobile apps play them full-body for other players, so keep the full-body fallback acceptable. Other mobile gaps, including emotes from other clients: `{baseDir}/../sdk-scenes/references/mobile-parity.md`.
+- **Mobile:** masked emotes work, and other mobile players see them as upper-body too. Other mobile gaps, including emotes from other clients: `{baseDir}/../sdk-scenes/references/mobile-parity.md`.
 - **Re-triggering replaces in place:** `triggerSceneEmote` called while a masked emote is playing (a looping hold, or a short clip about to end) swaps the clip without passing through locomotion. Chain swings, or go from a hold to an action, with a plain `triggerSceneEmote` call and keep `stopEmote({})` for the moment the mechanic ends. A `stopEmote({})` before each trigger returns the upper body to locomotion for a couple of frames plus the 0.1 s blend-in, visible as an idle flicker between clips.
 - **A masked emote survives scene-driven movement:** an upper-body emote is meant to keep playing while the scene moves the player with `movePlayerTo`, instant or with `duration` (a strike combined with a lunge). Test cases: sdk7-test-scenes `88,-13-avatar-masks`, the cube row at z = 12. [UNVERIFIED: expected behaviour as encoded by that test scene; not confirmed in Explorer source.] A full-body emote is still cancelled by the move on desktop (above).
+- **Crouch or sneak:** cap speed with `AvatarLocomotionSettings` (`walkSpeed`, `jogSpeed`, `runSpeed` all set to the sneak speed), play a looping **full-body** crouch-idle only while the player stands still, and an `AM_UPPER_BODY` hunched loop while they move: a full-body emote disables the character controller while it plays (unity-explorer `CharacterEmoteSystem`), so only the masked one can ride over walking legs. Switch between them after a short settle time (about 0.15 s still), delete the locomotion settings on release, and give the toggle an `IA_ACTION_*` key plus its own `TouchScreenControls` icon on mobile (**advanced-input** → *On-screen touch controls*).
 - **Masked emotes do not stack with other emotes:** starting a masked emote stops a playing full-body emote (a chair's sitting emote included) and a full-body emote cancels a masked one; the mask only layers over locomotion. For a seated player, play a full-body clip that contains the seated pose instead. Authoring details in **avatar-animations** → "Upper-body (masked) animations".
 
 ## Dress the Player (Scene Wearables)
@@ -531,21 +523,22 @@ void movePlayerTo({
 **The instant form resolves before the move happens.** Without `duration` the promise resolves `true` as soon as the teleport is queued (verified in the Explorer's `GlobalWorldActions.MoveAndRotatePlayerAsync`: the instant path adds a teleport intent and returns). Code chained with `await` or `.then` runs while `Transform.get(engine.PlayerEntity)` still holds the old position, and the teleport that lands a moment later interrupts an emote started there (desktop; the mobile app keeps the emote playing. Observed: a killcam avatar appeared aiming from its old spot, then jumped). To act after arrival, poll the player position each frame until it is within ~0.2 m of the target, capped at ~1.5 s (the recipe that worked; X/Z only, so a height difference between the target and the reported position cannot stall the wait):
 
 ```typescript
-import { engine, Transform } from '@dcl/sdk/ecs'
+import { engine, timers, Transform } from '@dcl/sdk/ecs'
 import { Vector3 } from '@dcl/sdk/math'
 import { movePlayerTo } from '~system/RestrictedActions'
 
 function teleportThen(target: Vector3, onArrive: () => void) {
 	void movePlayerTo({ newRelativePosition: target })
 	let waited = 0
+	let done = false
 	const waitForArrival = (dt: number) => {
 		waited += dt
 		const pos = Transform.getOrNull(engine.PlayerEntity)?.position
 		const arrived = pos !== undefined && Math.hypot(pos.x - target.x, pos.z - target.z) < 0.2
-		if (arrived || waited > 1.5) {
-			engine.removeSystem(waitForArrival)
-			onArrive() // e.g. triggerSceneEmote, reveal the killcam
-		}
+		if (done || !(arrived || waited > 1.5)) return
+		done = true
+		timers.setTimeout(() => engine.removeSystem(waitForArrival), 0) // deferred: scene-runtime → Adding and removing systems mid-tick
+		onArrive() // e.g. triggerSceneEmote, reveal the killcam
 	}
 	engine.addSystem(waitForArrival)
 }
@@ -557,7 +550,7 @@ function teleportThen(target: Vector3, onArrive: () => void) {
 
 ### Smooth transition with duration
 
-When `duration` is set, `movePlayerTo` is awaitable. The resolved value has a `success` boolean — `false` if the player interrupted the movement with input.
+When `duration` is set, `movePlayerTo` is awaitable. The avatar plays walk, jog or run from the move's speed and passes through colliders, which makes it the tool for a dash or lunge that should look like running (clamp the destination; impulses play no leg animation): **player-physics** → *Moving the player*. The resolved value has a `success` boolean — `false` if the player interrupted the movement with input.
 
 ```typescript
 import { movePlayerTo } from '~system/RestrictedActions'

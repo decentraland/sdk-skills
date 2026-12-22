@@ -132,6 +132,12 @@ Before finalizing any entity with `GltfContainer`, check if the GLB contains ani
 - **Count the clips.** Motion on several objects exports as one clip per object by default, and without an `Animator` only one of them autoplays: one part spins, the rest stand still, though all move in Blender (observed 2026-11). Merge them into one clip (`{baseDir}/references/blender-patterns.md` → *One clip from a model animated as many objects*) or play every clip from an `Animator`.
 - **Check every channel's `target.path`.** Node `translation` / `rotation` / `scale` and morph `weights` play. A material animation (a Mapping node's UV offset, a colour) exports as a `pointer` channel (`KHR_animation_pointer`), which the desktop Explorer's glTF importer skips with a warning (decentraland/unity-gltf `GltfImport.cs`, `AnimationChannel.Path.Pointer`): the clip exists, nothing moves, no scene error (observed 2026-11 on a portal swirl). Re-key the motion on an object's transform, or scroll the texture from code (**animations-tweens** → `Tween.setTextureMove`).
 
+## RULE: Following a bone or node of an animated model
+
+A scene cannot read where a bone or child node of a `GltfContainer` model is: the renderer animates it and reports nothing back. To make a hitbox, muzzle flash, weak spot or held prop follow a hand or a head through an animation, **bake a socket table offline**: sample the bones' world positions at every frame of every clip in Blender, write them to a generated TypeScript module, and interpolate it at the scene's own clip clock. Script and runtime code: `{baseDir}/references/bone-socket-table.md`.
+
+**`GltfNode` (protocol component 1200) and `GltfNodeState` (1201) do nothing: never use them or rely on them.** The feature was designed and abandoned. `@dcl/sdk/ecs` does not export them (`NON_EXPOSED_LIST` in js-sdk-toolchain `scripts/protocol-buffer-generation/index.ts`), the desktop client has no handler for them, and only the Bevy preview reacts, so a scene that defines them by hand can look right in that preview and do nothing for players. `GltfNodeModifiers` is a different, supported component (materials and shadows per node: **advanced-rendering**).
+
 ## RULE: Always check for built-in colliders
 
 Check whether the GLB contains `_collider` meshes (mesh or node name includes `_collider`). Use the collider detection script in `{baseDir}/references/model-patterns.md`.

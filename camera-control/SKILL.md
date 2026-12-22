@@ -25,7 +25,7 @@ engine.addSystem(trackCamera)
 
 `engine.CameraEntity`'s Transform is read-only (to move a camera, see VirtualCamera below).
 
-There is no camera-shake API. `Physics.applyImpulseToPlayer` moves the avatar, not the camera: an upward impulse of magnitude m launches it at m m/s, a visible hop that players read as jumping. Keep impulses for rare accents behind a comfort toggle, or shake the world instead (props, lights, a sky flash).
+There is no camera-shake API for the player's own camera. `Physics.applyImpulseToPlayer` moves the avatar, not the camera: an upward impulse of magnitude m launches it at m m/s, a visible hop that players read as jumping. Under the player camera, shake the world or the HUD instead (props, lights, a sky flash, a UI panel offset). **A scene `VirtualCamera` can shake:** the scene owns its `Transform`, so add a small decaying offset to its rotation (or position) each frame while aiming, raycasts and the world-to-screen math keep using the clean pose. Offer a steady-camera option that removes or reduces it. Code: `{baseDir}/references/camera-patterns.md` → *Shake on a scene camera*.
 
 ## Camera Mode Detection
 
@@ -264,6 +264,10 @@ For full worked patterns, see `{baseDir}/references/camera-patterns.md`:
 - **First person for a moment** — a small `CameraModeArea` that follows the player while aiming or looking through a scope. See `{baseDir}/references/camera-patterns.md` → "First person for a moment".
 - **Following an NPC (camera-follows-NPC)** — track an NPC by driving a VirtualCamera's Transform each frame (guardrail on why this works lives in the VirtualCamera section above).
 - **Mouselook Camera (FPS-style)** — `PrimaryPointerInfo.screenDelta` drives a VirtualCamera's yaw/pitch; desktop only. Sign convention: **advanced-input** → Cursor Position and World Ray. See `{baseDir}/references/camera-patterns.md` → "Mouselook Camera".
+- **Shake on a scene camera** — decaying rotation offset on the VirtualCamera, clean pose for aim, steady-camera option. See `{baseDir}/references/camera-patterns.md` → "Shake on a scene camera".
+- **Follow camera that stops at walls** — a scene camera passes through geometry; cast from the pivot toward the wanted spot and pull the camera in front of the first hit. See `{baseDir}/references/camera-patterns.md` → "Follow camera that stops at walls".
+- **Fade what blocks the view** — rays from the subject to the camera every ~55 ms (~85 ms on mobile); swap each blocking model for a pre-loaded translucent copy, restore it 0.18 s after the last hit. Works under the player camera too. See `{baseDir}/references/camera-patterns.md` → "Fade occluders".
+- **World-to-screen projection** — where a world point lands on screen, from the scene camera's pose, its `fov` and `UiCanvasInformation`: off-screen warning arrows, auto-framing several players, a 2D reticle over a 3D target. See `{baseDir}/references/camera-patterns.md` → "World-to-screen projection".
 - **Spectate Mode (observer / director / replay camera)** — toggle the player from avatar movement into a free-roaming or player-following camera: two-entity yaw/pitch rig, WASD/E/F/1/2 controls, `onEnterScene`/`onLeaveScene` player roster, InputModifier freeze, and parcel-bounds clamping (the engine disables VirtualCameras outside parcel bounds). To restrict who can enter spectate mode, gate it with a server-verified admin check (**authoritative-server**). See `{baseDir}/references/camera-patterns.md` → "Spectate Mode".
 
 ## Example scenes

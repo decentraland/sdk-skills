@@ -62,6 +62,7 @@ While the player is gliding (glider open), forces behave differently:
 - **Continuous forces** (`applyForceToPlayer`, `applyForceToPlayerForDuration`, `applyRepulsionForceToPlayer`) are **1.5× stronger** — the open glider catches the airflow, so wind zones/currents feel more responsive.
 - The **upward component** of a continuous force can **lift** a gliding player. `glidingFallingSpeed` (in `AvatarLocomotionSettings`) only caps *descent* speed; it does not cancel upward motion, so an angled or vertical current pushes the player along the full force direction. Enables thermal updrafts / wind corridors.
 - **One-shot impulses** (`applyImpulseToPlayer`, `applyKnockbackToPlayer`) are **NOT** affected by gliding — identical whether the glider is open or closed.
+- An `InputModifier` freeze taken mid-glide keeps the glider open, and these stronger forces with it, until the player lands: **advanced-input** → *Behavior when frozen*.
 
 ## How far an impulse throws the player
 
@@ -77,6 +78,21 @@ Desktop client values (unity-explorer `CharacterControllerSettings.asset` and `C
 
 To launch at a set speed, pass the velocity in m/s: `Physics.applyImpulseToPlayer(velocity)`. To make up the speed a teleport freeze loses, add a short force along the exit direction on an owner entity, `Physics.applyForceToPlayer(owner, exitDirection, magnitude)`, and end it with `Physics.removeForceFromPlayer(owner)` (or use `Physics.applyForceToPlayerForDuration`).
 
+## Moving the player: impulse, force, timed move or a floor
+
+Pick by what the motion must look like and what it may pass through (desktop client: unity-explorer `CharacterAnimationSystem`, `MovePlayerWithDurationSystem`):
+
+| Tool | Avatar animation | Colliders | Use for |
+|------|------------------|-----------|---------|
+| `Physics.applyImpulseToPlayer` / `applyKnockbackToPlayer` | None of its own: the legs blend only from the player's own movement input, so a pushed player slides or flies in the idle or fall pose | Collides | Launches, knockback, explosions |
+| `Physics.applyForceToPlayer` (continuous) | Same as an impulse | Collides | Wind, currents, lifts; a held climb or carry with a closed loop (below) |
+| `movePlayerTo({ ..., duration })` | Walk, jog or run chosen from the move's own speed, always grounded, even in mid-air | **Passes through** them (the move bypasses the character controller) | A dash, lunge or step that should look like running; a scripted entry onto a ladder or seat |
+| A moving collider the player stands on | The player's own | Collides | Platforms, lifts, a ladder ride (below) |
+
+- **A dash or lunge with `duration` ignores walls on the way, so clamp the destination** inside the arena or room (and short of known obstacles) before calling it. Keep the duration short (0.15–0.3 s) and freeze input for it through the lock owner (**player-avatar** → *Prevent the player from interrupting a transition*).
+- **Closed-loop force for a held climb, hang or carry.** A fixed force drifts with gravity, drag and frame time. Each tick, measure the player's vertical speed from their position (smoothed: the player `Transform` does not advance every tick, **player-avatar** → *Player speed*), and apply `hold + gain × (target − measured)`. `hold` is learned (an integral term) only while the speed is close to the target, and clamped (anti-windup), so it settles at the force that cancels gravity. Skip frames where the position jumped (a teleport), and don't learn while the glider may be open (the force is 1.5× stronger then). Code: `{baseDir}/references/physics-patterns.md` → *Closed-loop vertical force*.
+- **Ladder or climb with an animation:** an emote stops the moment the player is teleported or presses a movement key, so a climb made of small `movePlayerTo` steps can never show one. A pattern that shipped: freeze movement keys, slide onto the ladder with one short `duration` move (plus a fallback timer that starts the ride if the promise never resolves), play a looping climb emote, and raise an invisible box collider under the feet each tick at the climb speed. Remove the collider and release the lock at the top or bottom. [UNVERIFIED in source: that the looping emote keeps playing while the collider lifts the player was observed in one shipped scene, desktop.]
+
 ## Mobile does not move exactly like desktop
 
-Mobile app 1.15.0 aligned capsule size, step height, jump arc, gravity, run speed and air control with desktop in a first pass; older mobile apps differ more. Physics-relevant rules on mobile: give every collider at least 1 cm of thickness (thinner ones collide only from above); never fence a play area or kill boundary with an invisible collider alone (invisible blockers may not block), back it with a `TriggerArea` + `movePlayerTo` or visible geometry; leave a margin on step and ledge heights and on landing zones after an impulse or knockback, and verify precision platforming on a device. Full list of movement and collision differences: `{baseDir}/../sdk-scenes/references/mobile-parity.md`.
+The mobile app's capsule size, step height, jump arc, gravity, run speed and air control were aligned with desktop in a first pass; small differences remain. Physics-relevant rules on mobile: give every collider at least 1 cm of thickness (thinner ones collide only from above); never fence a play area or kill boundary with an invisible collider alone (invisible blockers may not block), back it with a `TriggerArea` + `movePlayerTo` or visible geometry; leave a margin on step and ledge heights and on landing zones after an impulse or knockback, and verify precision platforming on a device. Full list of movement and collision differences: `{baseDir}/../sdk-scenes/references/mobile-parity.md`.
