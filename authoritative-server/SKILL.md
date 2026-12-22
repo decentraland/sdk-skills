@@ -86,6 +86,7 @@ Throttle every message that costs the server work with a per-sender cooldown, pl
 - Client sends: `room.send('playerJoin', { displayName: 'Alice' })`
 - Server sends to all: `room.send('gameEvent', { ... })`
 - Server sends to one: `room.send('gameEvent', { ... }, { to: [playerAddress] })`
+- **`to: []` sends to everyone.** The SDK turns a missing `to` into an empty address list (`network/message-bus-sync.ts`, `address ?? []`), so an empty list is a broadcast. When the recipients are computed (a team, a party, the players near a spot), skip the send when the list is empty: a party whose last member just left would otherwise send its private messages to the whole scene.
 - Receive: `room.onMessage('playerJoin', (data, context) => { ... })` — `context.from` is the sender's wallet
 - `send()` returns `Promise<void>` that never rejects (an encode or transport error is logged, not thrown), so write `void room.send(...)` for a floating call; awaiting it proves nothing about delivery.
 - **One registry for the whole scene.** Each feature may call `registerMessages({...})` in its own shared file next to its components: every call merges into one global schema registry and returns the same room (`Object.assign` in `network/events/implementation.ts`). Message names must therefore be unique across the scene: a second registration of a name silently replaces the first schema on both sides, so prefix names per feature (`shopBuy`, `doorToggle`).
@@ -126,7 +127,7 @@ Read actual server-verified positions via `engine.getEntitiesWith(PlayerIdentity
 
 **The server's copy of a position runs behind the client.** It arrives over comms, so a player who reports "I reached the exit" may not be there yet in the server's view, and may already have moved on by the time the message is handled. Stamp each message with its arrival time, keep about a second of recent positions per player, and accept the check if any position from shortly before arrival matches; if none matches yet, re-check for a few seconds before rejecting (1 s of look-back and 3 s of grace have worked). Messages a client queued during a cold start arrive together, long after the moment they describe, so position checks on them fail: decide what a failed check costs (for example, keep the progress and drop only the leaderboard time). A claim about a **moving target** (a hit, a tag, a catch) has the same lag on the target's side: keep a position history per target and test the claim against the positions inside a rewind window, not the current one (`{baseDir}/references/server-patterns.md` → *Lag rewind for moving targets*).
 
-**Time runs on the server.** Measure elapsed time between the arrivals of the start and stop messages, and accept the client's own timer only as a cross-check within a margin (a fixed allowance plus a share of the run, such as 2 s + 3 %). A client clock is for logs only. Recipe for a ranked run (ready-room start, progress as intents, refusal bounds, one result per run): `{baseDir}/references/server-patterns.md` → *Server-timed runs*.
+**Time runs on the server.** Measure elapsed time between the arrivals of the start and stop messages, and accept the client's own timer only as a cross-check within a margin (a fixed allowance plus a share of the run, such as 2 s + 3 %). A client clock is for logs only. Recipe for a ranked run (ready-room start, progress as intents, refusal bounds, one result per run): `{baseDir}/references/server-patterns.md` → *Server-timed runs*; a solo score that depends on how the run was played can be checked by replaying its input tape on the server (*Replay-verified solo runs*, same file).
 
 **Countdowns cross the wire as time remaining.** A round end, a phase change or a day/night clock the client displays is sent as milliseconds left (`remainingMs`), and the client turns it into a local deadline on arrival (`localNow + remainingMs`). A server epoch (`roundEndTimeMs`) compared with the client's own `Date.now()` is wrong by that player's clock skew, which on a phone is often seconds. For many timers, keep one offset instead: each server message carries the server's `now`, the client stores `serverNow - localNow` (keep the sample with the least delay over a window) and reads `serverNow()` from it. (Creator Fund review, 2026-12: four of 25 funded scenes compared server timestamps with the local clock; the scenes that sent `remainingMs` or kept an offset showed correct countdowns.)
 
@@ -190,6 +191,10 @@ src/
 ```
 
 A larger scene can slice by feature instead: `feature/fooSync.ts` (components and its own `registerMessages`, no client-only imports, so the server can load it), `fooServer.ts`, `foo.ts` (client). The validator, `main()` and message-name rules above apply to every slice.
+
+## Co-op encounters (bosses, raids, waves)
+
+Server-decided attacks that every client draws in sync from a seed, self-reported hits accepted inside a server window, the encounter lifecycle (join window, roster lock, abandonment, reset, lobby vote) and several parties sharing one server and one arena: `{baseDir}/references/encounters.md`.
 
 ## Performance Best Practices
 

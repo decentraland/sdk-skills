@@ -53,10 +53,14 @@ function playAnim(entity: Entity, clip: string, loop = false) {
 
 SDK6 port helpers (short-circuiting per-frame clip switches, `noLoop + revertToIdle`): `{baseDir}/references/animation-patterns.md` → Clip-switch helper for SDK6 ports.
 
+To make something follow a bone or node of an animated GLB (a hand's hitbox, a muzzle, a weak spot), bake a socket table offline: **add-3d-models** → *RULE: Following a bone or node of an animated model*.
+
 ### Blending, and the mobile client
 
 - **Mobile app: keep at most two clips `playing` on an entity.** The mobile client builds an animation blend tree sized to the largest number of clips that have been `playing` at once (minimum two) and, as of 2026-12, grows it incorrectly: once the count rises past that size the tree is mis-wired and the skinned model drops to its bind pose (T-pose) (godot-explorer `animator_controller.rs` → `generate_animation_blend_tree_needed`; observed 2026-08 on NPCs that cross-faded through three clips). A two-clip weight cross-fade fits, and so do more clips set `playing` in the entity's first `Animator` write (only growth mis-wires, so start a multi-armature GLB with all its clips playing). Anything else: hard-cut with `playSingleAnimation` on mobile.
 - **Stop a faded-out clip with `playing: false`, not only `weight: 0`.** A clip at weight 0 is still a playing clip, so faded-out clips accumulate across cross-fades and push the count past two.
+- **Desktop: clips blend by layer, in GLB order.** The desktop client gives each clip its own layer in the order the GLB lists them, so a clip later in the file at weight 1 covers an earlier one whatever that one's weight (unity-explorer `LegacyAnimationPlayerSystem.InitializeAnimation`; the asset-bundle path, `AnimationPlayerSystem`, also drives one layer per clip, layer order there not checked). Cross-fade a pair with weights that sum to 1.
+- **`shouldReset: true` left on a playing state restarts it on later writes, in some loads.** A GLB loaded without asset-bundle animators (the desktop's legacy path, `LegacyAnimationPlayerSystem.SetAnimationState`) re-applies every state on each `Animator` change, and stops and replays any playing state whose `shouldReset` is true. So a write that only changes another clip's weight (a mouth or blink layer) restarts the body clip. The asset-bundle path ignores `shouldReset` (`AnimationPlayerSystem`), so the bug can show in one load and not the other. After starting a clip with a reset, set that state's `shouldReset` back to `false` once the restart has landed (about 0.2 s later), before any other write.
 - **Keep one clip playing on a skinned model.** On the mobile client a model with no clip `playing` shows its rest pose, and a one-shot holds its last frame until the scene changes the states. For a state that can last indefinitely (an NPC waiting for a click, a dialog step), play a looping clip; in a clip-switch helper, set the target clip `playing: true` before any early return.
 
 ### Resting an animated model at its FIRST frame (start-closed doors / graves / lids)
@@ -98,7 +102,7 @@ engine.addSystem(() => {
 
 - Start the clock when `GltfContainerLoadingState` reaches `FINISHED`, since the renderer starts the clip only once the model is in, and with a timeout fallback (the mobile client may never report `FINISHED`: `{baseDir}/../sdk-scenes/references/mobile-parity.md`).
 - Measure it from `Date.now()` anchored at the clip start, not from summed `dt`: system `dt` is capped at 0.1 s, so a summed clock falls behind after a hitch while the renderer keeps playing the clip.
-- Write the `Animator` only at a switch, and never change `speed` mid-clip, or the clock drifts from what plays.
+- Write the `Animator` only at a switch, and keep `speed` constant mid-clip, or the clock drifts from what plays. **Hit-stop is the exception:** on an impact, set the playing state's `speed` to 0 for 0.06–0.26 s and back to its old value, writing the `Animator` only at those two moments, and pause the scene's clip clock for the same span (shift its `Date.now()` anchor by the pause). Each speed write reaches the renderer a frame or so late, so the clock drifts by that much per hit-stop: re-anchor it at the next switch. Stop the scene's own game clock for the same span (`{baseDir}/../scene-runtime/references/mode-scope.md` → *Game-time job queue*), so attacks and timers freeze with the pose.
 - Switch when the clock crosses the clip's end. If the crossing is noticed more than about two frames late, the clip is already into its next loop: wait for the following end instead.
 
 - **Poll with `Animator.get()` only.** `Animator.getClip()` and `getMutable()` return a mutable ref and mark the component dirty every frame.

@@ -129,6 +129,47 @@ timers.setTimeout(() => {
 }, 500)
 ```
 
+## Closed-loop vertical force
+
+Holds the player at a target vertical speed (climb up, climb down, hang at 0) with one continuous force. Call `climbStep` once per tick while the player holds on, and `release()` when they let go. Gains are starting points: tune in-world on the desktop Explorer.
+
+```typescript
+import { engine, Physics, Transform } from '@dcl/sdk/ecs'
+import { Vector3 } from '@dcl/sdk/math'
+
+const owner = engine.addEntity() // the force's owner, one per mechanic
+const GAIN = 6 // force per m/s of error
+const LEARN = 2 // how fast `hold` adapts
+const HOLD_MIN = 0, HOLD_MAX = 20, CAP = 30 // force limits
+const LEARN_BAND = 1 // learn only within 1 m/s of the target (anti-windup)
+const TELEPORT = 1.5 // m in one tick: a teleport, not motion
+
+let hold = 10 // learned force that cancels gravity; gravity is about 10 m/s² and the player's mass is 1
+let vy = 0
+let lastY: number | null = null
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
+
+/** targetVy in m/s: +1.5 climbs, 0 hangs, -1.5 descends. `mayGlide`: true while jump is held (the force is 1.5x then). */
+export function climbStep(dt: number, targetVy: number, mayGlide: boolean) {
+  const y = Transform.get(engine.PlayerEntity).position.y
+  const jumped = lastY === null || Math.abs(y - lastY) > TELEPORT
+  if (!jumped && dt > 0) vy = vy * 0.5 + ((y - lastY!) / dt) * 0.5 // smoothed: the position does not advance every tick
+  lastY = y
+  const err = targetVy - vy
+  if (!jumped && !mayGlide && Math.abs(err) < LEARN_BAND) hold = clamp(hold + LEARN * err * dt, HOLD_MIN, HOLD_MAX)
+  const lift = clamp(hold + GAIN * err, 0, CAP)
+  Physics.applyForceToPlayer(owner, Vector3.Up(), lift) // replaces this owner's previous force
+}
+
+export function release() {
+  Physics.removeForceFromPlayer(owner)
+  lastY = null
+  vy = 0
+}
+```
+
+The same loop steers horizontally (carry the player along a rail, pull them toward a point) with a horizontal target velocity and no learned term. Pair it with a walk-only `InputModifier` so the movement keys don't fight the force (**advanced-input** → *Behavior when frozen*), and read the keys with `inputSystem.isPressed`, which keeps reporting while movement is locked.
+
 ## Coordinate Conversion (Local to World Direction)
 
 ```typescript

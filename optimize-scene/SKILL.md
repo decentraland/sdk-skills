@@ -58,6 +58,7 @@ A **separate**, flat set of limits applies when the scene runs on the mobile cli
 
 - Each mobile **graphics profile** activates only a budget of the **nearest** light sources — **0 on Very Low up to 8 on High** — and may disable shadows entirely. A scene that authors 20 lights still pays the full scene cost even though at most 8 ever emit. Author to the 8/16 limit; do not rely on the runtime budget to make an over-lit scene cheap. See **lighting-environment**.
 - Particles are additionally **clamped at runtime**: **5,000 per emitter, 50,000 per scene**. Anything authored above those caps is silently reduced, so exceeding them only wastes scene budget with no visual gain. See **particle-system**.
+- **A scene with more effects than the phone budget** (a light per torch, an emitter per hazard) keeps them as data and gives the real `LightSource` / `ParticleSystem` components only to the nearest few: an effects budget manager. Lean until the platform is known, with a timeout: `{baseDir}/references/mobile-effects-budget.md`.
 
 Measure on a real phone: Creator Hub **Play Options** > **Show QR Code for Mobile**, then open the **Scene Limits Preview** (monitor-with-red-stats icon, top right) on the phone. Target **Performance > 90% on the High profile** on a mid-spec device. That panel exists **only in the preview**; a published scene has no Scene Limits panel. The preview also serves files from your PC, so it can't show download time: time cold loads (cache cleared) on the published scene. Readings move with the device's frame target and the moment (one 7% performance score read 100% when retaken), so take each reading twice before acting on it.
 
@@ -305,20 +306,27 @@ engine.removeSystem(systemFn)
 **One shared system per effect family, added on first use and removed when idle**, instead of one system per instance or per timeout:
 
 ```typescript
+import { engine, timers } from '@dcl/sdk/ecs'
+
 const active: Puff[] = []
-let running = false
+let registered = false
 
 export function spawnPuff(puff: Puff) {
 	active.push(puff)
-	if (!running) { engine.addSystem(puffSystem, undefined, 'puffs'); running = true }
+	if (!registered) { engine.addSystem(puffSystem, undefined, 'puffs'); registered = true }
 }
 
 function puffSystem(dt: number) {
 	for (const p of active) updatePuff(p, dt)
 	for (let i = active.length - 1; i >= 0; i--) if (active[i].done) active.splice(i, 1)
-	if (active.length === 0) { engine.removeSystem('puffs'); running = false }
+	// Removal is deferred to the next tick's start: removing a system while systems run makes the next one skip this tick.
+	if (active.length === 0) timers.setTimeout(() => {
+		if (active.length === 0 && registered) { engine.removeSystem('puffs'); registered = false }
+	}, 0)
 }
 ```
+
+`registered` tracks the real registration, so a puff spawned between the idle frame and the deferred removal keeps the system (adding it twice would throw). Why removals are deferred, and the matching rule for adding a system from a lower-priority caller: **scene-runtime** → *Adding and removing systems mid-tick*.
 
 For delays use `timers.setTimeout`, never a system per timeout (**scene-runtime**). A system registered per feature and gated by `if (!enabled) return` still runs every frame: remove it in the feature's teardown, as you remove its entities.
 

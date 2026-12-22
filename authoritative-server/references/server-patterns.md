@@ -302,6 +302,17 @@ room.onMessage('runEnd', (data, context) => {
 
 A client timer may still drive the on-screen clock; compare it with the server's only within the margin in **SKILL.md** → *Time runs on the server*. A leaderboard that is a local mock, or seeded with invented names, is not a leaderboard: leave it out of the build until the server path works.
 
+### Replay-verified solo runs
+
+When a solo score depends on how the player played (a boss beaten, a perfect run), the server can check the run by replaying it rather than trusting a total:
+
+1. **Ticket.** On `runStart` the server issues a ticket: an id, a seed and an expiry, stored under `context.from`.
+2. **Deterministic simulation in `shared/`.** The game's rules run at a fixed step (1/30 s, never the frame `dt`), take randomness only from a generator seeded with the ticket's seed (`encounters.md` → mulberry32), and read only the recorded inputs. The client runs this code to play; rendering only reads its state.
+3. **Tape.** The client records each input with its step number, quantised (positions to 1 mm, angles to fixed decimals) so both sides compute the same floats, caps inputs per step, and uploads the tape in chunks under the message size limit (*Chunking large room payloads*), then `runEnd { ticket }`.
+4. **Replay on the server, sliced.** The server runs the same simulation over the tape as a generator that yields every ~120 steps, and advances at most a few jobs (4) for at most ~5 ms per server tick, so verification never stalls the server (*Server Resource Limits*: a turn over 10 s kills the isolate). It accepts the result only if the replay reaches the same outcome; the score is computed by the replay, not sent by the client.
+
+Limits: a replay proves the inputs were legal under the rules, not that a human produced them (a bot can generate a perfect tape). Keep tapes short (cap the step count), expire unfinished tickets, version the tape format so a rules change rejects old tapes, and keep the reward for one run modest.
+
 ## Hit and projectile claims (shooters)
 
 Only the shooter's client knows what the player aimed at, so the client detects the hit (a raycast against hit volumes on enemy avatars: **add-interactivity** → *Raycasting* → hitting other players) and the server re-checks every claim against its own state. Pattern from a 5v5 snowball shooter (2026-12):
@@ -972,3 +983,5 @@ npx sdk-commands scene-insights tail --world WORLD_NAME.dcl.eth --for 30s --line
 ```
 
 The wallet must be in the deployed scene's root-level `logsPermissions` array, or be the World's owner or a deployment collaborator whose grant covers the whole World or every deployed parcel of the scene. For Genesis City, the owner or delegated LAND manager (`operator`, `updateOperator`, `updateManager`, or `approvedForAll`) of the deployed scene's base parcel also has access, without a `logsPermissions` change or redeploy. Rights on another parcel alone do not qualify. See [Scene Insights access](scene-insights.md#access-and-signing-in) for current-permission and retained-history behavior. Report missing permissions; leave wallet selection, permission changes and redeployment to the user unless explicitly authorized. These commands retrieve server logs, not client logs.
+
+**Bring client failures into the server log.** Errors that happen only on players' screens (an asset that failed to load, a caught exception in a system, a mobile-only fallback) never reach `scene-insights`. Send them up as a `report { text }` message: on the client, cut each line to a few hundred characters, send each distinct line once per session, hold lines until the room is ready (`room.isReady()`), and also `console.log` them. On the server, cap lines per wallet (about 20 per server run, or one per second), strip newlines, and log them with the sender's address and their party or instance, so `scene-insights tail` shows which players hit which failure. Treat the text as untrusted: it is logged, never parsed or shown to other players.

@@ -325,7 +325,7 @@ TweenSequence.create(plane, { sequence: [], loop: TweenLoop.TL_RESTART })
 A long route (a plane's flight, a ship's circuit, a creature's dash pattern) simulated once at startup and played as renderer tweens: no per-frame `Transform` writes, and the scene does work only at keyframe boundaries.
 
 - Simulate the whole route once and sample it at a fixed interval into keyframes (position, rotation, scale).
-- One `Tween.Mode.MoveRotateScale` tween per segment carries position, rotation and scale together. Mobile apps below 1.15.0 do not animate that mode: to support them, split the channels over nested entities instead, a mover (Move), a child sizer (Scale) and a grandchild body with the model (Rotate).
+- One `Tween.Mode.MoveRotateScale` tween per segment carries position, rotation and scale together.
 - A system reads the time elapsed since the route started from `Date.now()` (summed `dt` is capped at 0.1 s per tick and falls behind after a hitch) and, when it crosses into a new segment, writes the next pair of keyframes as one linear tween. If the boundary is noticed late, start the new tween partway in with `currentTime`, so the object never lags behind its timeline.
 - Compute any position you need (for a hit test, a splash) from the same timeline, not from `Transform`, which trails the renderer.
 
@@ -364,7 +364,7 @@ function playRoute(mover: Entity) {
 }
 ```
 
-Remove the system (`engine.removeSystem('route')`) and `Tween.deleteFrom` the entities when the route ends. On mobile a looping tween replays its own `currentTime` (SKILL.md → *Who runs the sequence*); these one-shot segments are each written fresh, so that does not apply.
+Remove the system (`engine.removeSystem('route')`, deferred with `timers.setTimeout(..., 0)` when called from inside a system or callback: **scene-runtime** → *Adding and removing systems mid-tick*) and `Tween.deleteFrom` the entities when the route ends. On mobile a looping tween replays its own `currentTime` (SKILL.md → *Who runs the sequence*); these one-shot segments are each written fresh, so that does not apply.
 
 ## Same motion for every player (derive it from something already shared)
 

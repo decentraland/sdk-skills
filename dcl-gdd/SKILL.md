@@ -126,7 +126,7 @@ with its actual structure; refresh on request or concluding finalization, not af
 
 ## Files
 
-For specialist advice about core actions, boredom, mood, horror, challenge, space, latency,
+For specialist advice about core actions, boredom, mood, horror, challenge, combat, space, latency,
 return visits, social play or mobile, consult the [topic index](references/topic-index.md)
 and read the matching guide before advising. Use already loaded guides; the index is not an
 agenda or a request to read the whole library. Program-specific quotas apply only to proposals.
