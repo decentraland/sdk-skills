@@ -220,7 +220,7 @@ README.md
 src
 ```
 
-The Creator Hub also adds `cursor.config` and `cursorignore` (editor files the scene templates ship) to the scene's `.dclignore` when it creates a scene and before each publish, and clears a leftover *Empty Scene Template* description before publishing.
+The Creator Hub also adds `cursor.config` and `cursorignore` (editor files the scene templates ship) and `assets/terrain/src` (the terrain tool's editing data) to the scene's `.dclignore` when it creates a scene and before each publish, and clears a leftover *Empty Scene Template* description before publishing. For a CLI deploy of a scene with terrain, add `assets/terrain/src` yourself. In the Hub, the creator can edit the list from Local Assets: files left out are greyed, and right-click offers **Leave out when publishing** / **Include when publishing**.
 
 **Some patterns apply whatever `.dclignore` says.** `sdk-commands` appends its defaults after the file's own lines (`logic/dcl-ignore.ts`), so a `!` line cannot re-include them, and patterns without a slash match at any depth: `.*`, `node_modules`, `node_modules/**`, `package.json`, `package-lock.json`, `yarn-lock.json`, `build.json`, `tsconfig.json`, `tslint.json`, `export`, `dist`, `thumbnails`, `dclcontext`, `**/*.ts`, `**/*.tsx`, `*.md`, `*.map`, `*.blend`, `*.fbx`, `*.zip`, `*.rar`, `README.md`, `Dockerfile`. A file or folder whose name starts with a dot is never uploaded or served, and neither is an asset folder named `export`, `dist` or `thumbnails` anywhere in the tree (`assets/Thumbnails/…` included). Name generated asset folders accordingly.
 

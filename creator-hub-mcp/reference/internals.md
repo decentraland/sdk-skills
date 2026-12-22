@@ -31,6 +31,8 @@ The failing relaunch, verified parts first: each `launch_preview` grabs a **fres
 
 ## Gotcha sources
 
+- **`create_entities`:** `main/src/modules/scene-mcp.ts`, `shared/types/scene-entities.ts` (limit, name rule), `packages/inspector/src/lib/rpc/scene/create-entities.ts`.
+- **Skill path the Hub depends on:** the embedded assistant's prompt names `deploy-scene/references/cleanup-pass.md` for "get this scene ready to publish". Moving or renaming that file here breaks it.
 - **Dependency changes:** `watchDependencies` / `restartForDependencies` in `main/src/modules/bevy-realm.ts` (`DEPENDENCY_FILES = ['package.json', 'package-lock.json']`, `DEPENDENCY_SETTLE_MS = 2_000`, normalized-JSON snapshot compare, so a rewrite with the same content restarts nothing; a planned restart does not mark the realm down, so tools do not answer `DATA_LAYER_DOWN` during it). Publish: `main/src/deploy-runner.ts`, started per publish by `runDeployCommand` in `main/src/modules/cli.ts`; it imports the scene's `node_modules/@dcl/sdk-commands` in a new Node process, because the Hub's main process cached module paths for its whole life (the old `Could not resolve …/@dcl/ecs` after an SDK update).
 - **`No scene is open.`:** `currentProjectDir` in `scene-mcp.ts` is set by `setSceneMcpProject`, called from `mcp-discovery.ts` `sceneOpened` (editor opens a scene) and from `ai.ts` when an embedded turn starts, and cleared by `sceneClosed`. Every tool checks it first, mutations included (`requestSceneOp`); `No editor window is open.` is only the main window missing.
 - **Bevy mute:** `packages/inspector/scripts/bevy-engine-host/editor-audio.js` (master gain + forced-muted media); `BevyRenderer.ts` starts with `#muted = true`.

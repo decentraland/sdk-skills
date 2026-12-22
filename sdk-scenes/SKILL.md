@@ -123,11 +123,12 @@ Cases the table leaves open, all composite:
 - **A whole level baked into one GLB, or a few large pieces:** a composite entity like any model. It costs nothing, the creator can move it in the Hub, and its collider masks show there.
 - **A layout from a table, a loop or a generator script:** written into the composite once; a fixed layout is never rebuilt by a loop at runtime. Keep the generator in `tools/` (listed in `.dclignore`).
 - **A static prop that code changes later** (hides, shows, animates, toggles): in the composite. The function that changes it gets the entity from a lookup by name in `main()`, through the `EntityNames` enum the Hub regenerates in `assets/scene/entity-names.ts` (**composites** → `composite-reference.md` → Referencing Composite Entities from Code), not by creating it.
+- **Hills, a valley, an island, a pond:** the Creator Hub's terrain tool sculpts them and saves them in the composite as entities; no code recreates them (**add-3d-models** → `references/terrain-tool.md`).
 - **A greybox sketched in code:** fine while iterating on a mechanic; move it into the composite by a route below before the scene grows around it.
 
 ### How static content gets into the composite
 
-1. **The Creator Hub MCP, even for hundreds of entities** (`create_entity` + `set_component`, `place_smart_item`). Slower per entity, but it is the supported path and the creator sees each piece land in the editor (**creator-hub-mcp** → Workflow).
+1. **The Creator Hub MCP, even for hundreds of entities**: `create_entities` (up to 200 per call, components included), `place_smart_item` for catalog items. The creator sees each batch land in the editor (**creator-hub-mcp** → Workflow).
 2. **Only when the MCP is out** (no Creator Hub in play, or connecting failed or was declined: **creator-hub-mcp** → decision ladder): a layout list merged into `main.composite` by **composites** → *Generating a layout*, with the scene closed in the Creator Hub.
 
 ## CRITICAL RULE — Editing an existing composite
@@ -165,7 +166,7 @@ Every skill named below ships in the same `decentraland/sdk-skills` package. If 
 
 ### 3D Models
 
-**Skill: `add-3d-models`** — Loading `.glb`/`.gltf` with `GltfContainer`, positioning, colliders, and browsing the free asset catalogs (8,800+ OpenDCL models plus the Creator Hub asset packs). Also authoring and editing custom models by driving Blender (headless CLI or Blender MCP).
+**Skill: `add-3d-models`** — Loading `.glb`/`.gltf` with `GltfContainer`, positioning, colliders, and browsing the free asset catalogs (8,800+ OpenDCL models plus the Creator Hub asset packs). Also authoring and editing custom models by driving Blender (headless CLI or Blender MCP), and the Creator Hub's terrain tool.
 
 ### Animations & Tweens
 

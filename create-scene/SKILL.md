@@ -41,6 +41,8 @@ If the user wants new models or sounds, search the free catalogs and suggest mat
    curl -o assets/Models/arcade_machine.glb "https://models.dclregenesislabs.xyz/blobs/bafybei..."
    ```
 
+For natural ground (hills, valley, island, pond) in a scene the user edits in the Creator Hub, suggest its terrain tool before a model or generated ground: `{baseDir}/../add-3d-models/references/terrain-tool.md`.
+
 > **Important**: `GltfContainer` only works with local files. Never use external URLs for the model `src` field.
 
 > **Important**: Always download into `assets/Models/`. Never write to the scene root.

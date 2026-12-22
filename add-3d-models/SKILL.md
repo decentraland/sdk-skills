@@ -1,13 +1,13 @@
 ---
 name: add-3d-models
-description: "Add 3D models (.glb/.gltf) to a Decentraland scene with GltfContainer: find free models in the OpenDCL and Creator Hub catalogs, set colliders and placement, or create/edit/optimize a model in Blender (CLI or Blender MCP). Use when adding, importing or finding models, fixing model colliders or placement, or when Blender MCP tools are present for model work. Materials → advanced-rendering; clips → animations-tweens; emotes → avatar-animations."
+description: "Add 3D models (.glb/.gltf) to a Decentraland scene with GltfContainer: find free models in the OpenDCL and Creator Hub catalogs, set colliders and placement, or create/edit/optimize a model in Blender (CLI or Blender MCP). Use when adding, importing or finding models, fixing model colliders or placement, shaping hills or other natural ground (the Creator Hub's terrain tool), or when Blender MCP tools are present for model work. Materials → advanced-rendering; clips → animations-tweens; emotes → avatar-animations."
 ---
 
 # Adding 3D Models to Decentraland Scenes
 
 ## Adding a model
 
-1. **Choose the source** with the user: a free catalog model or a custom Blender model (RULE: New models — offer the catalog AND custom authoring in Blender).
+1. **Choose the source** with the user: a free catalog model or a custom Blender model (RULE: New models — offer the catalog AND custom authoring in Blender). Natural ground in a scene open in the Creator Hub: suggest the editor's terrain tool first (`{baseDir}/references/terrain-tool.md`).
 2. **Get the file** into the project: grep the catalogs and download (Free 3D Models — two catalogs), or export from Blender into `assets/Models/`.
 3. **Weigh it**: file size (`ls -lh`) and its largest embedded texture (`npx @gltf-transform/cli inspect <file>.glb`, Textures table). A Genesis City scene gets 15 MB per parcel; a World draws on its owner's wallet budget, shared by all their Worlds (**deploy-worlds** → *Storage Budget*). Either way, a single model of several MB, or any embedded map over 1024 px (the converter downscales it anyway, and the raw file still counts), is fixed before it is placed: **optimize-scene** → *Texture Optimization* and *Scene Limits (Per Parcel Count)*.
 4. **Audit its bounding box** in DCL axes and compute the safe placement zone (RULE: Check bounding boxes before placing models).
@@ -92,7 +92,7 @@ Put the **final** model in the composite. If code replaces or deletes a composit
 
 Models present at scene load go in `assets/scene/main.composite`, a whole level baked into one or a few GLBs included, through the Creator Hub MCP when the scene is open there; only models spawned at runtime go in TypeScript (**sdk-scenes** → *CRITICAL RULE — Composite-first scene authoring*). To add behavior to a composite model, fetch it by name or tag (`{baseDir}/../composites/composite-reference.md` → Referencing Composite Entities from Code).
 
-Through the MCP (**creator-hub-mcp**): `search_catalog` + `place_smart_item` for a catalog item (the catalog covers static items as well as Smart Items and downloads the files for you), or `create_entity` + `set_component` `Transform` + `set_component` `core::GltfContainer` for a GLB you placed under `assets/Models/`. The bounding-box, collider-mask, and Animator rules in this skill apply either way.
+Through the MCP (**creator-hub-mcp**): `search_catalog` + `place_smart_item` for a catalog item (the catalog covers static items as well as Smart Items and downloads the files for you), or `create_entity` + `set_component` `Transform` + `set_component` `core::GltfContainer` for a GLB you placed under `assets/Models/` (`create_entities` for several). The bounding-box, collider-mask, and Animator rules in this skill apply either way.
 
 ## RULE: Swapping a model `src` requires fresh Transform — never inherit scale/position
 
@@ -183,12 +183,14 @@ Always check the scene's existing folders before deciding where to put a new mod
 
 In a scene open in the Creator Hub, the user can also drag a `.glb` from the Local Assets tab onto the viewport to place it as a plain model (media files: **creator-hub-mcp**).
 
+**The Hub's import dialog checks what a direct write into `assets/` does not.** It resizes a model's PNG/JPEG textures to the nearest power of two, 1024 at most, refuses a model that requires meshopt compression (*"Meshopt compression is not supported. Export the model without it."*), and asks before replacing a file. When you copy a model in yourself, do those three checks: step 3 above, `extensionsRequired` in `npx @gltf-transform/cli inspect`, and `ls` of the target path.
+
 **Rename or move a model the scene already uses from Local Assets, not from the shell.** A Local Assets rename, move or drag onto a folder rewrites the component fields that reference it (`src`, `audioClipUrl`, Script `path`, the paths inside Actions payloads, script file params), carries a `.gltf`'s sidecar files and a `.glb`'s external textures along, and undoes in one Ctrl+Z; `mv` on disk rewrites nothing and leaves broken `src` paths. `assets/scene` and *Built-in animations* are read-only there, and a name that differs from another file's in the same folder only by letter case is refused (Decentraland treats such names as one file: **deploy-scene** → *Letter case*). Its preview pane shows a selected model's triangle, mesh, material and texture counts and animation clips, a quick check before placing it.
 
 **After any move, rename or re-export, check every reference mechanically.** A wrong asset path is an invisible model or a black texture, not a build error, so check each place a path lives:
 
 1. Literal paths in code and in `main.composite`.
-2. Paths built at runtime (`folder + name + '_' + variant + '.glb'`) — no search can see them. Keep one literal table per variant with an explicit fallback (`MODELS[variant] ?? MODELS.base`), so a checker can read every path and a variant that ships fewer files falls back instead of pointing at a file nobody exported. The same blind spot hits Creator Hub's **Clean up assets** (brush icon in Local Assets): it keeps a file only when the scene's components or GLBs reference it, or its whole file name appears in the code (`src/` and scripts under `assets/`). A name assembled at runtime or fetched from a server shows as unused, and **Remove Selected** deletes it from the project. Write every file name the code loads literally, as in the table above.
+2. Paths built at runtime (`folder + name + '_' + variant + '.glb'`) — no search can see them. Keep one literal table per variant with an explicit fallback (`MODELS[variant] ?? MODELS.base`), so a checker can read every path and a variant that ships fewer files falls back instead of pointing at a file nobody exported. The same blind spot hits Creator Hub's **Remove Unused Assets** (brush icon in Local Assets): it keeps a file only when the scene's components or GLBs reference it, or its whole file name appears in the code (`src/` and scripts under `assets/`). A name assembled at runtime or fetched from a server shows as unused, and **Remove Selected** deletes it from the project. Files under `assets/terrain/` listed there are the terrain tool's own: leave them unticked. Write every file name the code loads literally, as in the table above.
 3. Image URIs inside each GLB (bare names beside it, *Model Best Practices*).
 4. Names in data files (JSON placement lists) that code turns into paths or `switch` cases; strip variant suffixes before matching.
 5. `Animator` clip names used in code against the clips each GLB actually contains.

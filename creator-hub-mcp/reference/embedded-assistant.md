@@ -19,6 +19,12 @@ The user can attach files to a turn: the **Attach files** paperclip left of the 
 - A mentioned **built-in avatar animation** comes as a *name*, not a path, and has no file. Play it with `triggerEmote({ predefinedEmote: '<name>' })` (see **avatar-animations**).
 - A chip is a pointer, not an instruction. "This one" plus a chip still needs a verb: ask if the request is ambiguous.
 
+## Quick actions and the files they expect
+
+**Plan Game** and **Promote Game** write a ready-made prompt into the composer of a new chat; the creator edits and sends it. The Local Assets header has an icon for each result, and it looks for one exact path in the project: `design/gdd.md` (**dcl-gdd**) and `promote/index.html` (**promote-scene**). Write those documents there: under any other name the icon starts the prompt again instead of opening the document.
+
+**End a turn that wrote a document with a markdown link to it**, project-relative, with `%20` for spaces (`[Game design](design/gdd.md)`). An `.html` file opens in the browser, any other file in the creator's code editor.
+
 ## A turn is one process
 
 The Hub runs each prompt as a separate non-interactive CLI process that exits when your turn ends, whichever assistant the creator picked (`claude -p`, `codex exec`, `cursor-agent -p` or `gemini -p`). Claude, Codex and Cursor resume the conversation from the previous turn. Gemini starts every turn fresh, with no memory of earlier ones. A background command, Monitor or scheduled wake-up never comes back to you; it surfaces only after the user's next message. To wait for something (a rebuild, the preview becoming ready, a log line), poll inside the turn (`preview_status`, `explorer_call get_scene_state`, `explorer_get_scene_logs` with `sinceSeq`) until the condition holds. End the turn only with a result or a question.

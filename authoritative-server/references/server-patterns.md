@@ -951,7 +951,7 @@ Limits a scene creator can realistically hit and should design around:
 | Inbound messages per peer | **300** per **1,000 ms** window | excess data frames dropped |
 | Inbound packet size | **131,072 bytes** (128 KB) per packet | oversized packet dropped entirely |
 | Concurrent plain `fetch` | **32** in-flight | the next `fetch` rejects (`fetch: too many concurrent requests`), no queue; `signedFetch` and Storage have no cap of their own beyond the 40 host calls |
-| Fetch timeout | **15,000 ms** per attempt until the headers arrive, 2 attempts (5xx and 429 retried, `PUT` included) | fetch fails; a body that stalls after the headers has no deadline, so race long reads against your own timer |
+| Fetch timeout | **15,000 ms** per attempt until the headers arrive. Plain `fetch`: 1 attempt, no retry. `signedFetch`: 2 attempts (network errors, timeouts, 5xx and 429 retried, whatever the method, so a `POST` can arrive twice) | fetch fails; a body that stalls after the headers has no deadline, so race long reads against your own timer |
 | Max fetch redirects | **5** hops | fetch fails on the 6th redirect |
 | Max fetch response body | **10 MB** | fetch fails |
 | Max open WebSockets | **32** concurrent | additional connections rejected |
