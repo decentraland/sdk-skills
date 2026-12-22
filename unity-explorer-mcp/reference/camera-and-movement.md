@@ -33,7 +33,7 @@ Clipping, gaps and z-fighting within a few metres of a wall are unreliable in th
 
 ## Nametags
 
-- `set_nametags visible:false` hides every avatar's nametag for clean screenshots. It flips the same switch as the player's nametag key (N), but sets it instead of toggling, so repeat calls are safe; the result's `previousVisible` is the state to restore.
+- `set_nametags visible:false` hides every avatar's nametag for clean screenshots. It writes the same switch as the player's nametag key (N), but sets it instead of toggling, so repeat calls are safe; the result's `previousVisible` is the state to restore.
 - **Hidden nametags also hide scene `AvatarNametag` plates and stop new chat bubbles over avatars.** Keep nametags visible while testing either: a missing plate or bubble with nametags hidden is the setting, not a scene bug.
 - Visible nametags still follow per-avatar rules: your own never shows in first person, and an `AvatarModifierArea` can hide names inside it.
 
