@@ -71,7 +71,7 @@ Avoid patching SDK exports (`Transform.create`, `engine.addEntity`) to get the s
 
 - **Pause and hit-stop** stop the game clock, so the queue freezes with it; `timers` would keep firing.
 - **Cancel with the action:** each job carries the token of the action that queued it, and a job whose action has been cancelled (the boss was staggered, the round restarted) is dropped instead of firing.
-- **Deterministic:** jobs fire in time order at fixed game times, a job queued from inside another is timed from its parent's due time, not from the tick, so a seeded replay or a headless test fires them the same way every run (`references/testing.md`).
+- **Deterministic for a given run of `dt`s:** each job runs with `now` at its own due time, and a job queued from inside another is timed from its parent's due time, not from the tick. Such a job runs at the next `step` at the earliest, so it can come after a job due later in the same step: with A at 1.00 queuing B at 1.02 and C at 1.05, a 0.1 s tick runs A, C, B and a 0.01 s tick runs A, B, C. Where that order matters, step the clock at a fixed `dt` (accumulate the frame's `dt` and call `step(FIXED)` while at least `FIXED` is left), which also makes a seeded replay or a headless test fire the jobs the same way every run (`references/testing.md`).
 
 ```typescript
 type Job = { at: number; run: () => void; token?: number }
@@ -81,29 +81,34 @@ export class GameClock {
   paused = false
   private jobs: Job[] = []
   private cancelled = new Set<number>()
+  private generation = 0 // bumped by clear(), so a step can tell that a job tore the mode down
 
   later(seconds: number, run: () => void, token?: number) {
     this.jobs.push({ at: this.now + seconds, run, token })
   }
   cancel(token: number) { this.cancelled.add(token) }
-  clear() { this.jobs.length = 0; this.cancelled.clear() }
+  clear() { this.jobs.length = 0; this.cancelled.clear(); this.generation++ }
 
   /** Call once per tick from the game's system. */
   step(dt: number) {
     if (this.paused) return
     const end = this.now + dt
+    const generation = this.generation
     this.jobs.sort((a, b) => a.at - b.at)
     let due = 0
     while (due < this.jobs.length && this.jobs[due].at <= end) due++
     const batch = this.jobs.splice(0, due) // only what was due when the step began
-    for (const job of batch) {
+    for (let i = 0; i < batch.length; i++) {
+      const job = batch[i]
       if (job.token !== undefined && this.cancelled.has(job.token)) continue
       this.now = job.at // the job's own game time, even when it runs a tick late: `later` inside it counts from here
       job.run()
+      if (this.generation !== generation) break // the job ended the mode (clear()): drop the rest of the batch
+      if (this.paused) { this.jobs.push(...batch.slice(i + 1)); return } // hit-stop from a job: the rest waits, the clock stops here
     }
     this.now = end
   }
 }
 ```
 
-A job queued from inside another job runs at the next `step` at the earliest, even with a zero delay, so a job that re-queues itself can never hang the tick. It still runs with `now` set to its own due time, so a chain of jobs keeps exact game times however the ticks fall. Clear the queue in the mode's teardown (`scope.onUnmount(() => clock.clear())`).
+A job queued from inside another job runs at the next `step` at the earliest, even with a zero delay, so a job that re-queues itself can never hang the tick. It still runs with `now` set to its own due time, so a chain of jobs keeps exact game times however the ticks fall. Clear the queue in the mode's teardown (`scope.onUnmount(() => clock.clear())`). A job that ends the round that way stops the step too: the jobs due in the same tick are dropped with the rest of the queue instead of running on the torn-down mode. A job that pauses the clock (a hit-stop) leaves the rest of its tick's jobs queued for when it resumes.
