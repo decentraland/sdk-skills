@@ -31,6 +31,12 @@ Clipping, gaps and z-fighting within a few metres of a wall are unreliable in th
 - `set_camera_mode` respects scene locks and errors truthfully — check `get_player_state` → `camera.modeChangeAllowed` first; `false` inside a `CameraModeArea`/scene virtual camera is correct behavior worth verifying, not a tool failure. A refusal names the `CameraModeArea` holding the lock — its scene, base parcel, entity `crdtId`, the mode it forces and its size (and, for nested areas, how many and that the newest is in effect) — so it says which area to leave rather than which hotkey failed. `screenshot` works in any mode.
 - **A scene-driven `VirtualCamera` leaves you no camera to turn** (observed 2026-10/11): `camera_look` does not rotate the scene's camera, and a `CameraModeArea` blocks the free camera. When a look-around check is needed in such a scene, add a debug hook to the scene itself (a key handler or a dev-only UI button) that rotates the game camera, and drive that with `press_input` or `ui_click`.
 
+## Nametags
+
+- `set_nametags visible:false` hides every avatar's nametag for clean screenshots. It writes the same switch as the player's nametag key (N), but sets it instead of toggling, so repeat calls are safe; the result's `previousVisible` is the state to restore.
+- **Hidden nametags also hide scene `AvatarNametag` plates and stop new chat bubbles over avatars.** Keep nametags visible while testing either: a missing plate or bubble with nametags hidden is the setting, not a scene bug.
+- Visible nametags still follow per-avatar rules: your own never shows in first person, and an `AvatarModifierArea` can hide names inside it.
+
 ## Precise navigation
 
 - Collider-bump navigation moves the player along precise lines reliably: `look_at` a point past where you want to end up, `walk` with generous `seconds`, and let a blocking collider stop the player — the returned `endPosition` lands ~0.38m (capsule radius) short of the collider face, a deterministic waypoint for the next leg with no duration tuning. Timing legs precisely is fragile (jog ramp-up varies effective speed); overshooting into a collider is not. Only a final leg through a gap with nothing beyond it needs a tight duration, or the player runs off-parcel.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# promote-scene tool version: 2026-12-18
+# promote-scene tool version: 2026-12-22
 """Records real gameplay and in-game stills for the kit by driving the Decentraland Explorer through its MCP server
 (the one `npm run start -- --mcp` turns on). Two frame sources, same takes:
   --screen   macOS screen recording of one display (smooth, the display's own frame rate). Preferred.
@@ -7,9 +7,9 @@
 Copy to <scene>/promote/tools/capture_play.py next to a takes.py that describes the scene's shots.
 
   python3 promote/tools/capture_play.py probe [--screen [--display N]]   scene/player state and the frame rate
-  python3 promote/tools/capture_play.py take [<name>...] [--screen [--display N] [--audio-device UID]] [--no-begin] [--vertical]
+  python3 promote/tools/capture_play.py take [<name>...] [--screen [--display N] [--audio-device UID]] [--no-begin] [--vertical] [--nametags]
   python3 promote/tools/capture_play.py assemble <frames dir> <out.mp4> [--smooth] [--vertical]
-  python3 promote/tools/capture_play.py still [<name>...] [--hud] [--crop] [--no-begin] [--to-kit]
+  python3 promote/tools/capture_play.py still [<name>...] [--hud] [--crop] [--no-begin] [--to-kit] [--nametags]
 
 takes.py defines TAKES = {"woods-apparition": fn, ...}; each fn(ex, rec) moves the player with `ex` and
 wraps the stretch to record in `with rec.take("woods-apparition"):`. `take` with no name runs them all, in
@@ -26,8 +26,10 @@ to arrive) and returns; the script then saves one lossless PNG to $CAPTURE_OUT/s
 its size. It returns the camera to third person before each still and at the end, so a function that wants
 first person or a free-camera pose sets it itself; after a free-camera still the third-person camera keeps
 that direction until a move_to with look= turns it. World only by default (no HUD, no scene UI); --hud keeps
-the interface for a picture that is about it. The avatar's nameplate shows in third person and NOT under a
-free-camera pose: use ex.camera_pose for a clean picture of the avatar. `still` with no name takes them all,
+the interface for a picture that is about it. `take` and `still` hide every avatar's nametag for the run
+(the Explorer MCP's set_nametags) and put them back as they were at the end; --nametags keeps them, for a shot
+of a scene's AvatarNametag plates or chat bubbles (hidden nametags take both down). An Explorer without
+set_nametags prints a note and records with them: ask the creator to press N. `still` with no name takes them all,
 in order, after begin(ex). --to-kit then copies every still STILLS names that has a PNG (this run's and earlier ones) into
 promote/images/screens/: that write restarts the scene, so pass it only on the final run.
 Size: the screenshot tool returns at most 1920 px wide, in the window's own shape (a full-screen window on a
@@ -56,7 +58,7 @@ references/video-capture.md has the walkthrough.
 WINDOW AND UI: launch the client yourself with --disable-hud (Decentraland's UI hidden, the scene's kept) and
 --windowed-mode --resolution 1920x1080, placed with Unity's prefs (video-capture.md, rung 2 step 3); the MCP
 server is then on 8123; for another port pass --mcp-port <port> to the client and set MCP_PORT=<port> here.
-Only nametags need the creator: N has no flag or tool.
+Nametags are hidden by set_nametags (above), in the window the agent drives.
 PRIVACY: everything on that display is recorded. Before recording, turn on Do Not Disturb (Focus) and move
 chats, mail and other private windows off it. The permission stays on for that app (and everything later
 run from it) until the creator turns it off in the same pane.
@@ -153,6 +155,15 @@ class Explorer:
     def walk(self, seconds, dx=0, dy=1, kind='jog'): return self.call('walk', directionX=dx, directionY=dy, seconds=seconds, kind=kind)
     def press(self, action, **a): return self.call('press_input', action=action, **a)
     def camera_mode(self, mode): return self.call('set_camera_mode', mode=mode)
+    def nametags(self, visible):
+        """Show or hide every avatar's nametag (set_nametags sets the state, never toggles). Returns the state
+        before the call, or None when it did not take (an Explorer without the tool: the creator presses N)."""
+        try:
+            return self.call('set_nametags', visible=visible)['previousVisible']
+        except Exception as e:
+            print('  (nametags not %s: %s; ask the creator to press N in the Explorer)'
+                  % ('shown' if visible else 'hidden', str(e)[:160]))
+            return None
     def camera_pose(self, x, y, z, look=None, fov=60):
         """Free camera at (x, y, z). fov is the vertical field of view in degrees (10-120): 60 matches the free
         camera's own default, 40 or 25 give a close-up. Always sent, because the Explorer keeps the last fov for
@@ -461,8 +472,15 @@ def probe(screen=None):
         print('screen: one frame of display %s is in %s; read it to confirm the Explorer fills it' % (screen, jpg))
 
 
-OPTIONS = {'probe': ('screen', 'display'), 'take': ('screen', 'display', 'audio-device', 'no-begin', 'vertical'),
-           'assemble': ('smooth', 'vertical'), 'still': ('hud', 'crop', 'no-begin', 'to-kit')}
+OPTIONS = {'probe': ('screen', 'display'), 'take': ('screen', 'display', 'audio-device', 'no-begin', 'vertical', 'nametags'),
+           'assemble': ('smooth', 'vertical'), 'still': ('hud', 'crop', 'no-begin', 'to-kit', 'nametags')}
+
+
+def hide_nametags(ex, opts):
+    """Hide nametags for a take or still run unless --nametags. Returns the function that puts them back as
+    they were: the Explorer keeps the setting after the script ends, and it may be the creator's own window."""
+    before = None if 'nametags' in opts else ex.nametags(False)
+    return lambda: before is None or ex.nametags(before)
 
 
 def split_args(cmd, argv, valued=('display', 'audio-device')):
@@ -519,15 +537,19 @@ if __name__ == '__main__':
         if display is not None:
             screen_check(display, opts.get('audio-device'))
         ex = Explorer(); rec = Recorder(ex, screen=display, audio_device=opts.get('audio-device'))
-        if hasattr(takes, 'begin') and 'no-begin' not in opts:
-            print('== begin'); takes.begin(ex)
-        for name in names:
-            print('== take', name); t0 = time.time()
-            try:
-                takes.TAKES[name](ex, rec)
-            except Exception as e:
-                print('FAILED', name, ':', str(e)[:300])
-            print('   %.0f s' % (time.time() - t0))
+        restore_nametags = hide_nametags(ex, opts)
+        try:
+            if hasattr(takes, 'begin') and 'no-begin' not in opts:
+                print('== begin'); takes.begin(ex)
+            for name in names:
+                print('== take', name); t0 = time.time()
+                try:
+                    takes.TAKES[name](ex, rec)
+                except Exception as e:
+                    print('FAILED', name, ':', str(e)[:300])
+                print('   %.0f s' % (time.time() - t0))
+        finally:
+            restore_nametags()
     elif cmd == 'still':
         sys.path.insert(0, HERE)
         import takes
@@ -539,25 +561,29 @@ if __name__ == '__main__':
             sys.exit('%s; takes.py defines STILLS: %s' % ('unknown still(s) ' + ', '.join(unknown) if unknown else 'no stills to take',
                                                       ', '.join(table) or 'none (add STILLS = {"name": fn(ex)})'))
         ex = Explorer()
-        if hasattr(takes, 'begin') and 'no-begin' not in opts:
-            print('== begin'); takes.begin(ex)
+        restore_nametags = hide_nametags(ex, opts)
         done = []
         def release():   # a free-camera pose from the still before must not leak into the next one
             try:
                 ex.back_to_player()
             except Exception as e:
                 print('  (camera not back in third person: %s)' % str(e)[:120])
-        for name in names:
-            try:
-                release()
-                table[name](ex)
-                path, (w, h) = still(ex, name, hud='hud' in opts)
-                if 'crop' in opts: w, h = crop_16x9(path, w, h)
-                small = '' if min(w, h) >= 1080 else '  SMALL: under 1080 px, enlarge the Explorer window'
-                print('STILL %s: %s (%dx%d)%s' % (name, path, w, h, small)); done.append(path)
-            except Exception as e:
-                print('FAILED', name, ':', str(e)[:300])
-        release()
+        try:
+            if hasattr(takes, 'begin') and 'no-begin' not in opts:
+                print('== begin'); takes.begin(ex)
+            for name in names:
+                try:
+                    release()
+                    table[name](ex)
+                    path, (w, h) = still(ex, name, hud='hud' in opts)
+                    if 'crop' in opts: w, h = crop_16x9(path, w, h)
+                    small = '' if min(w, h) >= 1080 else '  SMALL: under 1080 px, enlarge the Explorer window'
+                    print('STILL %s: %s (%dx%d)%s' % (name, path, w, h, small)); done.append(path)
+                except Exception as e:
+                    print('FAILED', name, ':', str(e)[:300])
+            release()
+        finally:
+            restore_nametags()
         if 'to-kit' in opts:   # the whole set, so a final run that retakes one still still delivers them all
             kept = [n for n in table if os.path.exists(os.path.join(STILLS, n + '.png'))]
             os.makedirs(KIT_STILLS, exist_ok=True)

@@ -17,8 +17,9 @@
 #   fight()            a room of enemies that come to the player: rotate the facing, slash; a long take to cut from
 #   seal_skip()        the scene's own debug key when the honest path is not scriptable (same cutscene)
 #   STILLS             the kit's in-game images (`capture_play.py still`): each function only places the player and
-#                      the camera; the script takes the picture. Third person shows the avatar with its nameplate; a
-#                      free-camera pose frames a place, an NPC or the avatar from the front, with no nameplate.
+#                      the camera; the script takes the picture with nametags hidden (--nametags keeps them). Third
+#                      person shows the avatar from behind; a free-camera pose frames a place, an NPC or the avatar
+#                      from the front.
 #   well_closeup()     a free-camera close-up (fov 40; the Explorer's free camera defaults to 60), then back_to_player()
 import time
 

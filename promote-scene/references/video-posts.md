@@ -17,7 +17,7 @@ Always 16:9 1920×1080, 30 fps, H.264. Captions on screen, so it works muted. A 
 
 ## Footage ladder (say in the report which rung each shot used)
 
-Full rules, the capture script and what was learned recording real scenes: `{baseDir}/references/video-capture.md`. Read it before choosing a source. Footage is recorded with the Explorer's UI hidden: the agent launches the client with `--disable-hud`, the creator presses U in their own sessions, and N hides nametags in both (its Hide the platform UI section).
+Full rules, the capture script and what was learned recording real scenes: `{baseDir}/references/video-capture.md`. Read it before choosing a source. Footage is recorded with the Explorer's UI hidden: the agent launches the client with `--disable-hud` and `capture_play.py` hides nametags, the creator presses U and N in their own sessions (its Hide the platform UI section).
 
 1. **Real playthroughs** (`promote/footage/`, playtests, earlier capture sessions, or a session the creator plays now), indexed with `footage_index.py`.
 2. **Takes recorded from the Explorer** with `promote/tools/capture_play.py` (`--screen` for smooth motion).
