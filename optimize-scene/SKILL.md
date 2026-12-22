@@ -297,11 +297,13 @@ const systemFn = (dt: number) => {
 }
 engine.addSystem(systemFn)
 
-// When no longer needed:
+// When no longer needed, from main(), a timers callback or anywhere outside a running system:
 engine.removeSystem(systemFn)
+// From inside a system or an SDK callback (pointer event, trigger, raycast, tween end), defer it:
+// timers.setTimeout(() => engine.removeSystem(systemFn), 0)
 ```
 
-`removeSystem` takes the function or a name; the name defaults to `fn.name`, which is empty for an inline arrow. Keep the reference or pass a name (`engine.addSystem(fn, undefined, 'fx-rain')`) whenever the system must end. Adding the same function twice throws (`engine/systems.ts`).
+Removing a system while systems are running makes the next one skip that tick (**scene-runtime** → *Adding and removing systems mid-tick*), so defer the removal, or keep the system and return early on a flag. `removeSystem` takes the function or a name; the name defaults to `fn.name`, which is empty for an inline arrow. Keep the reference or pass a name (`engine.addSystem(fn, undefined, 'fx-rain')`) whenever the system must end. Adding the same function twice throws (`engine/systems.ts`).
 
 **One shared system per effect family, added on first use and removed when idle**, instead of one system per instance or per timeout:
 

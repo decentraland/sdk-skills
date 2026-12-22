@@ -324,7 +324,7 @@ export function placeFollowCamera(cam: Entity, pivot: Vector3, wanted: Vector3) 
   const offset = Vector3.subtract(wanted, pivot)
   const distance = Vector3.length(offset)
   const direction = Vector3.normalize(offset)
-  const use = Math.min(distance, Math.max(0.5, clearance - WALL_MARGIN))
+  const use = Math.min(distance, Math.max(0, clearance - WALL_MARGIN)) // never past the wall, however close
   Transform.getMutable(cam).position = Vector3.add(pivot, Vector3.scale(direction, use))
 
   Transform.getMutable(probe).position = pivot
@@ -334,6 +334,8 @@ export function placeFollowCamera(cam: Entity, pivot: Vector3, wanted: Vector3) 
   )
 }
 ```
+
+With a wall right behind the player the camera ends up close to or inside the head: below about 0.8 m of clearance, switch to a closer shot (over the shoulder, or first person) rather than showing the inside of the avatar.
 
 Also keep the camera inside the scene bounds: the engine disables a VirtualCamera outside the parcels (*Spectate Mode* → camera bounds).
 
@@ -375,6 +377,6 @@ export function worldToScreen(cam: Entity, point: Vector3): { x: number; y: numb
 - Set `fov` on every VirtualCamera the scene projects through: the client reads it only on activation and keeps the previous camera's lens when it is missing (*VirtualCamera* → fov). On mobile, apps from before the fov field (*VirtualCamera* → Mobile) show about 60° whatever the scene sets; if those players matter, keep framing margins wide rather than trusting the exact edge.
 - A camera with `lookAtEntity` is aimed by the engine and its `Transform.rotation` is not the shown rotation: compute the look-at rotation yourself (`Quaternion.lookRotation`) and use that.
 - During a `defaultTransition` blend the shown camera is between the two poses: skip or fade screen-space markers until it ends.
-- **Off-screen arrows:** a point with `behind`, or `x`/`y` outside 0..1, gets an arrow on the nearest screen edge: take the direction from the centre `(x − 0.5, y − 0.5)` (negated when `behind`), scale it so its larger component reaches the edge, and clamp away from the corners. Show at most one or two arrows, the most urgent per side.
+- **Off-screen arrows:** a point with `behind`, or `x`/`y` outside 0..1, gets an arrow on the nearest screen edge: take the direction from the centre `(x − 0.5, y − 0.5)` as it is (the clamped `z` keeps the signs right for a point behind the camera, so never negate it), scale it so its larger component reaches the edge, and clamp away from the corners. A point straight behind gives a zero direction: put its arrow on the bottom edge instead of dividing by zero. Show at most one or two arrows, the most urgent per side.
 - **Auto-framing:** project every point that must stay visible, and move or zoom the camera until all of them fall inside the middle 80 % of the screen; zoom by switching between VirtualCameras of different `fov`, since `fov` is read only on activation.
 - Convert 0..1 to UI positions in the canvas's virtual units: **build-ui** (virtual canvas sizes).

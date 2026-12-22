@@ -41,7 +41,7 @@ room.onMessage('hitMe', (data, context) => {
 
 Prune attacks a few seconds after `activeUntil`. A simpler form for attacks nobody joins mid-way: send `{ id, kind, windupMs, activeMs, shape }` as a message and let each client start its own timer on arrival; it needs no clock offset, but a late joiner never sees an attack already under way.
 
-**Fit:** this trusts each client to report hits on itself. A modified client can simply never send `hitMe` and become invulnerable, which in co-op PvE costs nobody else anything. For PvP, ranked or rewarded outcomes, decide hits on the server from its own player positions, or use shooter-style claims with lag rewind (`server-patterns.md` → *Hit and projectile claims*). Damage a player deals to others is never client-decided.
+**Fit:** this trusts each client to report hits on itself. A modified client can simply never send `hitMe` and become invulnerable. In co-op PvE that mostly costs nobody else, with one exception: under a roster lock, an invulnerable player who never fights and never leaves keeps the fight running and everyone else spectating. The lifecycle's fight-length cap and inactivity rule below end that case. For PvP, ranked or rewarded outcomes, decide hits on the server from its own player positions, or use shooter-style claims with lag rewind (`server-patterns.md` → *Hit and projectile claims*). Damage a player deals to others is never client-decided.
 
 ## Encounter lifecycle
 
@@ -52,6 +52,7 @@ A fight as a server-owned phase machine on one synced state component: `ready �
 - **Lobby vote:** everyone ready starts the countdown at ~5 s, at least half ready at ~30 s (the rest can still vote to shorten it), fewer than half cancels it. Players still in an intro count as present but cannot vote; hold a finished countdown for them up to a cap.
 - **Abandonment:** when no participant has been inside the arena (server-read positions: **SKILL.md** → *Server Reading Player Positions*) for a grace period (~60 s), reset, so the next visitor finds a fresh fight. Also reset when every participant has left the room.
 - **Failsafes:** an end state (victory, loss) that has not advanced after a timeout is forced on; a phase that waits on a client event has a deadline.
+- **The fight itself has a maximum length.** Past a cap (a few times the expected fight length) it ends as a failure. Also drop from the roster a participant who has dealt no damage and taken no hit for a long stretch (a minute or two), as if they had left; the fight ends when no active participant remains. Neither depends on what any one client reports.
 - **Reset with `createOrReplace(state, initialState())`.** One function builds the whole initial value, so no field from the last fight survives a reset (a stale `endsAt`, an old roster).
 - **Fixed-rate writes keep their beat.** A server system that writes a pose or position every `PERIOD` seconds subtracts the period instead of zeroing the timer, so the rate does not drift with frame time: `timer = Math.min(timer - PERIOD, PERIOD)`. Write only the fields that changed (**SKILL.md** → *Performance Best Practices*).
 

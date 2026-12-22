@@ -269,7 +269,9 @@ const runs = new Map<string, { run: string; start: number; checkpoints: number }
 
 function playerPosition(address: string): Vector3 | null {
   for (const [entity, id] of engine.getEntitiesWith(PlayerIdentityData)) {
-    if (id.address.toLowerCase() === address) return Transform.getOrNull(entity)?.position ?? null
+    if (id.address.toLowerCase() !== address) continue
+    const t = Transform.getOrNull(entity)
+    if (t) return t.position // a reconnect can leave an older entity for the same address without one
   }
   return null
 }
@@ -284,7 +286,7 @@ room.onMessage('checkpoint', (data, context) => {
   const r = runs.get(who)
   if (!r || r.run !== data.run || data.id !== r.checkpoints || r.checkpoints >= CHECKPOINTS.length) return // this run, in order, once each
   const pos = playerPosition(who)
-  // a null position is its own failure, and the server's copy lags: SKILL.md → Server Reading Player Positions
+  // the server's copy of a position lags the client's: SKILL.md → Server Reading Player Positions
   if (!pos || Vector3.distance(pos, CHECKPOINTS[data.id]) > 6) return
   r.checkpoints += 1
 })
@@ -319,7 +321,7 @@ Only the shooter's client knows what the player aimed at, so the client detects 
 
 1. **One shot geometry, shared.** Put the shot's path and the hit tests in `shared/` with no `@dcl/sdk/ecs` import, so client, server and Node tests run the same code (**scene-runtime** → `references/testing.md`). A hitscan shot is one segment of fixed range. A ballistic one is a list of segments stepped at a **fixed** timestep (1/30 s), never the frame `dt`, or each machine computes a different arc.
 2. **Two messages per shot.** On fire, `shot { shotId, origin, direction }` with a per-client counter as `shotId`. When the client's ray or simulated flight reaches an enemy's hit volume, `hit { shotId, target, headshot }`. The client sends no hit point and no damage.
-3. **On `shot`**, before storing it: `Number.isFinite` on every coordinate of `origin` and `direction` (a NaN passes every `>` check and would be rebroadcast to all clients); match phase, shooter alive, ammo; a cooldown measured on the server with a jitter allowance (`now - last < cooldown - 0.25 s` → drop); `origin` within about 4 m of the shooter's server-read position (a missing position refuses the shot: **SKILL.md** → *Server Reading Player Positions*). Store `{ origin, direction, time, used: false }` under `` `${from}:${shotId}` `` and rebroadcast it to the other clients for the visual.
+3. **On `shot`**, before storing it: `Number.isFinite` on every coordinate of `origin` and `direction` (a NaN passes every `>` check and would be rebroadcast to all clients); match phase, shooter alive, ammo; a cooldown measured on the server with a jitter allowance (`now - last < cooldown - 0.25 s` → drop); `origin` within about 4 m of the shooter's server-read position (no server position for the shooter refuses the shot). Store `{ origin, direction, time, used: false }` under `` `${from}:${shotId}` `` and rebroadcast it to the other clients for the visual.
 4. **On `hit`**: the shot exists, is unused, and is younger than a maximum age (6 s worked); the target is a valid enemy. Rebuild the path from the **stored** origin and direction, and accept only if it passes within body radius + projectile radius + tolerance of the target's position as the server sees it. Then mark the shot used: one claim per shot.
 5. **Downgrade instead of refusing.** A claimed headshot whose path misses the head counts as a body hit.
 6. **Log every refusal with its miss distance and the allowed reach.** The tolerances are tuned from those lines.
@@ -383,7 +385,7 @@ room.onMessage('shot', (data, context) => {
   if (!canShoot(from)) return // phase, alive, ammo: your game state
   const last = lastShot.get(from)
   if (last !== undefined && now - last < COOLDOWN - JITTER) return
-  const pos = serverPosition(from) // null: SKILL.md → Server Reading Player Positions
+  const pos = serverPosition(from) // null when the server has no position for the shooter: refused below
   if (!pos || Vector3.length(data.direction) < 1e-3 || Vector3.distance(pos, data.origin) > ORIGIN_TOLERANCE) {
     console.log(`[SERVER] shot from ${from} refused: ${pos ? 'origin too far' : 'no server position'}`)
     return
@@ -984,4 +986,4 @@ npx sdk-commands scene-insights tail --world WORLD_NAME.dcl.eth --for 30s --line
 
 The wallet must be in the deployed scene's root-level `logsPermissions` array, or be the World's owner or a deployment collaborator whose grant covers the whole World or every deployed parcel of the scene. For Genesis City, the owner or delegated LAND manager (`operator`, `updateOperator`, `updateManager`, or `approvedForAll`) of the deployed scene's base parcel also has access, without a `logsPermissions` change or redeploy. Rights on another parcel alone do not qualify. See [Scene Insights access](scene-insights.md#access-and-signing-in) for current-permission and retained-history behavior. Report missing permissions; leave wallet selection, permission changes and redeployment to the user unless explicitly authorized. These commands retrieve server logs, not client logs.
 
-**Bring client failures into the server log.** Errors that happen only on players' screens (an asset that failed to load, a caught exception in a system, a mobile-only fallback) never reach `scene-insights`. Send them up as a `report { text }` message: on the client, cut each line to a few hundred characters, send each distinct line once per session, hold lines until the room is ready (`room.isReady()`), and also `console.log` them. On the server, cap lines per wallet (about 20 per server run, or one per second), strip newlines, and log them with the sender's address and their party or instance, so `scene-insights tail` shows which players hit which failure. Treat the text as untrusted: it is logged, never parsed or shown to other players.
+**Bring client failures into the server log.** Errors that happen only on players' screens (an asset that failed to load, a caught exception in a system, a mobile-only fallback) never reach `scene-insights`. Send them up as a `report { text }` message: on the client, cut each line to a few hundred characters, send each distinct line once per session, hold lines until the room is ready (`room.isReady()`), and also `console.log` them. On the server, do the cutting again, since a modified client skips its own: cut each line to the same length, strip every control character (`text.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ')`, not only newlines, since `scene-insights tail` prints it in a terminal), cap lines per wallet (about 20 per server run, or one per second), and log them with the sender's address and their party or instance, so `scene-insights tail` shows which players hit which failure. Treat the text as untrusted: it is logged, never parsed or shown to other players.

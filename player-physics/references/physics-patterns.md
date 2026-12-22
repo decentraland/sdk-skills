@@ -144,17 +144,25 @@ const HOLD_MIN = 0, HOLD_MAX = 20, CAP = 30 // force limits
 const LEARN_BAND = 1 // learn only within 1 m/s of the target (anti-windup)
 const TELEPORT = 1.5 // m in one tick: a teleport, not motion
 
+const WINDOW = 0.15 // s of samples the vertical speed is measured over
+
 let hold = 10 // learned force that cancels gravity; gravity is about 10 m/s² and the player's mass is 1
-let vy = 0
-let lastY: number | null = null
+let clock = 0
+let samples: { t: number; y: number }[] = []
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
 
 /** targetVy in m/s: +1.5 climbs, 0 hangs, -1.5 descends. `mayGlide`: true while jump is held (the force is 1.5x then). */
 export function climbStep(dt: number, targetVy: number, mayGlide: boolean) {
+  clock += dt
   const y = Transform.get(engine.PlayerEntity).position.y
-  const jumped = lastY === null || Math.abs(y - lastY) > TELEPORT
-  if (!jumped && dt > 0) vy = vy * 0.5 + ((y - lastY!) / dt) * 0.5 // smoothed: the position does not advance every tick
-  lastY = y
+  const prev = samples[samples.length - 1]
+  const jumped = !prev || Math.abs(y - prev.y) > TELEPORT
+  if (jumped) samples = [] // a teleport: start a fresh window
+  samples.push({ t: clock, y })
+  while (samples.length > 2 && clock - samples[1].t >= WINDOW) samples.shift()
+  const first = samples[0]
+  const span = clock - first.t
+  const vy = span > 0 ? (y - first.y) / span : 0 // speed over the window, never per tick
   const err = targetVy - vy
   if (!jumped && !mayGlide && Math.abs(err) < LEARN_BAND) hold = clamp(hold + LEARN * err * dt, HOLD_MIN, HOLD_MAX)
   const lift = clamp(hold + GAIN * err, 0, CAP)
@@ -163,10 +171,11 @@ export function climbStep(dt: number, targetVy: number, mayGlide: boolean) {
 
 export function release() {
   Physics.removeForceFromPlayer(owner)
-  lastY = null
-  vy = 0
+  samples = []
 }
 ```
+
+The speed is measured over a short window for the reason in **player-avatar** → *Player speed*: the player's `Transform` does not advance every tick, so a per-tick speed swings between 0 and about double. The window here is 0.15 s rather than that section's 0.5 s because a control loop needs a fresh reading: 0.15 s spans several ticks, enough to even out the skipped ones, and the learned `hold` changes slowly, so what noise is left barely moves it.
 
 The same loop steers horizontally (carry the player along a rail, pull them toward a point) with a horizontal target velocity and no learned term. Pair it with a walk-only `InputModifier` so the movement keys don't fight the force (**advanced-input** → *Behavior when frozen*), and read the keys with `inputSystem.isPressed`, which keeps reporting while movement is locked.
 

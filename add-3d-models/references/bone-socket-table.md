@@ -4,7 +4,7 @@ Companion to **add-3d-models** → *RULE: Following a bone or node of an animate
 
 ## 1. Bake in Blender
 
-Run headless after every re-export of the model's animations: `blender -b model.blend --python bake_sockets.py`. It samples each socket (a bone's head or tail) in world space at every frame of every action and writes a TypeScript module the scene imports. Keep the script in the repo (in a folder `.dclignore` excludes, **deploy-scene** → `references/cleanup-pass.md`) so the table is regenerated, never hand-edited.
+Run headless on the same `.blend`, after every re-export of the model's animations: `blender -b model.blend --python bake_sockets.py`. It samples each socket (a bone's head or tail) in world space at every frame of every action and writes a TypeScript module the scene imports. Keep the script in the repo (in a folder `.dclignore` excludes, **deploy-scene** → `references/cleanup-pass.md`) so the table is regenerated, never hand-edited.
 
 ```python
 # bake_sockets.py — sockets per clip per frame, in DCL axes, model units
@@ -12,11 +12,10 @@ import bpy, json
 
 ARMATURE = 'Armature'
 SOCKETS = [('hand.R', 'tail'), ('hand.L', 'tail'), ('head', 'head')]  # bone name, which end
-FPS = 30
 OUT = '//../src/generated/sockets.ts'  # relative to the .blend
 
 scene = bpy.context.scene
-scene.render.fps = FPS
+FPS = scene.render.fps / scene.render.fps_base  # the rate the glTF exporter converts frames to seconds with; never override it here
 arm = bpy.data.objects[ARMATURE]
 ad = arm.animation_data or arm.animation_data_create()
 
@@ -46,6 +45,8 @@ with open(bpy.path.abspath(OUT), 'w', newline='\n') as f:
     f.write(f'export const socketTable: Record<string, number[][][]> = {json.dumps(table)}\n')
 ```
 
+- **Frame 0 of the table is the action's first frame.** That matches the GLB only when it is exported with *Set all glTF Animation starting at 0* (`export_anim_slide_to_zero=True`); without it, an action that starts at frame 1 is offset from the table by one frame. Export with that option on.
+- The table's rate is the `.blend`'s own frame rate (`SOCKET_FPS`), which is the rate the exporter used, so a 48-frame clip at Blender's default 24 fps lasts 2 s in both. Changing the scene's fps in the bake script instead would make the hitbox run fast or slow.
 - Key the table by the **clip names the GLB exports** (check them against the GLB's `animations`: **add-3d-models** → *RULE: Always check for animations*). Rename the actions in Blender if they differ.
 - The mapping `(-x, z, -y)` assumes the armature's root sits at the Blender origin, as exported. Verify it once: place a small box at a baked socket of the rest pose in-world and check it lands on the bone (axes and mirror: `blender-authoring.md` → *Blender ↔ Decentraland axes*).
 - Size: a few sockets × a few hundred frames is tens of kB in `bin/index.js`. Bake only the sockets the scene uses, and round to 5 decimals or fewer.
@@ -64,7 +65,7 @@ export function socketWorld(model: Entity, clip: string, seconds: number, index:
   const frames = socketTable[clip]
   const last = frames.length - 1
   let f = seconds * SOCKET_FPS
-  f = loop ? f % last : Math.min(f, last)
+  f = loop && last > 0 ? f % last : Math.min(f, last) // a one-frame clip has last = 0
   const a = Math.floor(f), b = Math.min(a + 1, last), k = f - a
   const pa = frames[a][index], pb = frames[b][index]
   const local = Vector3.create(pa[0] + (pb[0] - pa[0]) * k, pa[1] + (pb[1] - pa[1]) * k, pa[2] + (pb[2] - pa[2]) * k)
