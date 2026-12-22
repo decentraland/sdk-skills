@@ -272,6 +272,10 @@ So in per-frame code:
 
 One team's scene tick sat at about 37 of its 40 target, limited by scene JS, before they removed unchanged per-frame writes (2026-10).
 
+### Read a shared list once per tick
+
+When many call sites ask for the same derived view of synced state ("my player", "all combatants", "is X on my team"), each `engine.getEntitiesWith(...)` walk and copy adds up: one shooter called its combatant lookups from about 30 places per tick (2026-12). Build the view once per tick and serve every caller from it: a system at a priority above all others (`Number.MAX_SAFE_INTEGER - 1`) bumps a tick counter, and the lookup rebuilds its cached list and `Map` only when the counter has moved. This is safe only for components the client never writes during the tick (server-written synced state); hand callers read-only views, or copies when they sort or mutate.
+
 ### Throttle Expensive Operations
 
 ```typescript
@@ -409,6 +413,10 @@ When running the scene locally with `npm run start`:
 - **Entity count climbing**: Likely a leak — entities being created but never destroyed. Implement pooling.
 - **Draw calls above 300 (1 parcel)**: draw count is *rendered objects × their material slots*. Atlas and reduce transparency to cut slots per object, and reduce the number of rendered objects (see *Repeated Models*).
 - **Find what limits the frame before promising FPS.** Draw calls, textures and colliders cost CPU, memory and download; they do not move FPS on a frame limited elsewhere. One team cut textures 16 %, renderers 8 % and visible draw calls 6–25 % on a large scene, and FPS on a development Mac stayed within run-to-run noise at two quality settings; views with 359 and 513 draw calls ran at the same FPS (2026-10, one desktop, no phone measured).
+
+### Which system is slow (scene JS)
+
+When scene JavaScript limits the tick, time each system: wrap `engine.addSystem` / `engine.removeSystem` from `main()` so every system added later is timed, bracket the tick with two systems at `Number.MAX_SAFE_INTEGER` and `Number.MIN_SAFE_INTEGER` priority (systems run in descending priority), and every few seconds log ticks/s, average and maximum tick time, the slowest systems and the UI build time. Gate it behind a flag; on a phone read it in the mobile preview's console. Code and caveats: `{baseDir}/references/system-profiler.md`.
 
 ### Comparing two builds
 

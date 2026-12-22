@@ -14,7 +14,17 @@
 
 - The free camera is the fastest way to inspect a scene from many points of view: `set_camera_pose` places it at any absolute position, optionally aims it (`lookAt*`) and sets `fov`, auto-entering free mode. Repositioning while already free is instant (~200ms), so sweep a build cheaply — aerial plan view, each facade, eye-level details, interiors — capturing to disk between calls, instead of walking the player around. `look_at` also works in free mode (aims from the camera's own position), and the free camera stays put while the player moves, so you can even watch the avatar walk through the scene from a fixed vantage. Entering free from another mode blends over ~2-3s (the tool waits and reports `settled`).
 - **`walk` while the free camera is active moves relative to the free camera, not the avatar.** Observed 2026-10-08: after a `set_camera_pose`, a `walk` sent the player along the free camera's forward, not the direction the avatar faced — an inspection pose left over from a sweep silently redirects every later leg. Call `set_camera_mode third_person` (or `first_person`) and confirm `get_player_state` → `camera.mode` before any `walk`.
+- **On the user's own playtest window, confirm they can walk after free-camera use.** Once (2026-11, one client build, cause unverified), leaving `free` via `set_camera_mode third_person` left the user's keyboard movement dead until an Explorer restart, while `get_player_state` looked normal (third person, `modeChangeAllowed: true`). An MCP `walk` that moves the avatar goes through the automation API and proves nothing about device input: ask the user.
 - The free camera is a debug view, not what players see. To confirm the end-user experience, switch back to the real modes — `set_camera_mode` `first_person` / `third_person` / `drone_view` are exactly the cameras retail users have — and re-check framing, avatar occlusion, and interaction reach from there (e.g. verify a hover target is actually visible and clickable at player height, not just from a flattering freecam angle).
+
+## Close-range checks
+
+Clipping, gaps and z-fighting within a few metres of a wall are unreliable in third person: the camera boom collides with nearby geometry and is pulled in, so two shots "from the same spot" differ (observed 2026-11: a door-clearance check reported verified three times was wrong each time).
+
+- Park the avatar outside every proximity trigger of the object under test (a door that opens on approach, a teleport trigger `move_to` can cross).
+- Inspect with `set_camera_pose`, computing the pose from the entity's world transform, yaw included: a hand-typed pose in front of a portal rotated −45° landed inside the wall.
+- Re-list entity ids after every reload (`list_scene_entities`; they change) and look objects up by name.
+- Take the retail-camera shot last, for what a player sees.
 
 ## Camera modes
 

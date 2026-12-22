@@ -10,23 +10,27 @@ Recommended project structure: see `{baseDir}/SKILL.md` → Recommended Project 
 
 ```typescript
 import { isServer } from '@dcl/sdk/network'
-import './shared/messages' // static: registers the message schemas at module load
+// Every import is static. A module first evaluated after the engine seals throws
+// "Engine is already sealed" if it, or an SDK module first loaded with it (@dcl/sdk/react-ecs
+// defines the UI components), defines a component. Modules only define things here; nothing runs yet.
+import './shared/messages' // registers the message schemas at module load
 import { registerValidators } from './shared/schemas'
+import { initServer } from './server/server'
+import { initClient } from './client/setup'
+import { setupUi } from './client/ui'
 
 export async function main() {
   registerValidators() // first, before any await; a no-op on clients (with the deny-by-default guard, its rules move into the guard instead)
   if (isServer()) {
-    const { initServer } = await import('./server/server')
     initServer()
     return
   }
-
-  const { initClient } = await import('./client/setup')
-  const { setupUi } = await import('./client/ui')
   initClient()
   setupUi()
 }
 ```
+
+Only the *calls* branch on `isServer()`. Server and client modules must therefore keep their top-level code to definitions (components, constants, functions): a top-level system, entity or `~system` call would run on both sides (**SKILL.md** → *Server/Client Branching*).
 
 ### Shared Schemas (shared/schemas.ts)
 
@@ -297,6 +301,140 @@ room.onMessage('runEnd', (data, context) => {
 ```
 
 A client timer may still drive the on-screen clock; compare it with the server's only within the margin in **SKILL.md** → *Time runs on the server*. A leaderboard that is a local mock, or seeded with invented names, is not a leaderboard: leave it out of the build until the server path works.
+
+## Hit and projectile claims (shooters)
+
+Only the shooter's client knows what the player aimed at, so the client detects the hit (a raycast against hit volumes on enemy avatars: **add-interactivity** → *Raycasting* → hitting other players) and the server re-checks every claim against its own state. Pattern from a 5v5 snowball shooter (2026-12):
+
+1. **One shot geometry, shared.** Put the shot's path and the hit tests in `shared/` with no `@dcl/sdk/ecs` import, so client, server and Node tests run the same code (**scene-runtime** → `references/testing.md`). A hitscan shot is one segment of fixed range. A ballistic one is a list of segments stepped at a **fixed** timestep (1/30 s), never the frame `dt`, or each machine computes a different arc.
+2. **Two messages per shot.** On fire, `shot { shotId, origin, direction }` with a per-client counter as `shotId`. When the client's ray or simulated flight reaches an enemy's hit volume, `hit { shotId, target, headshot }`. The client sends no hit point and no damage.
+3. **On `shot`**, before storing it: `Number.isFinite` on every coordinate of `origin` and `direction` (a NaN passes every `>` check and would be rebroadcast to all clients); match phase, shooter alive, ammo; a cooldown measured on the server with a jitter allowance (`now - last < cooldown - 0.25 s` → drop); `origin` within about 4 m of the shooter's server-read position (a missing position refuses the shot: **SKILL.md** → *Server Reading Player Positions*). Store `{ origin, direction, time, used: false }` under `` `${from}:${shotId}` `` and rebroadcast it to the other clients for the visual.
+4. **On `hit`**: the shot exists, is unused, and is younger than a maximum age (6 s worked); the target is a valid enemy. Rebuild the path from the **stored** origin and direction, and accept only if it passes within body radius + projectile radius + tolerance of the target's position as the server sees it. Then mark the shot used: one claim per shot.
+5. **Downgrade instead of refusing.** A claimed headshot whose path misses the head counts as a body hit.
+6. **Log every refusal with its miss distance and the allowed reach.** The tolerances are tuned from those lines.
+7. **The visible projectile is cosmetic**: tween it from the hand to the hit point. No outcome depends on it.
+
+```typescript
+// shared/shots.ts: no @dcl/sdk/ecs import, so it runs on client, server and in Node tests
+import { Vector3 } from '@dcl/sdk/math'
+
+export type Vec = { x: number; y: number; z: number }
+export const RANGE = 60           // hitscan length, metres
+export const BODY = { radius: 0.6, height: 1.8 } // generous capsule; a player's Transform is at the feet
+export const SHOT_RADIUS = 0.2
+
+export function shotSegment(origin: Vec, direction: Vec): [Vec, Vec] {
+  return [origin, Vector3.add(origin, Vector3.scale(Vector3.normalize(direction), RANGE))]
+}
+
+/** Distance from segment a-b to the body axis of a player standing at `feet`. */
+export function distanceToBody(a: Vec, b: Vec, feet: Vec): number {
+  const low = Vector3.create(feet.x, feet.y + BODY.radius, feet.z)
+  const high = Vector3.create(feet.x, feet.y + BODY.height - BODY.radius, feet.z)
+  return segmentDistance(a, b, low, high)
+}
+
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
+/** Closest distance between segments p1-q1 and p2-q2 (Ericson, Real-Time Collision Detection 5.1.9). */
+export function segmentDistance(p1: Vec, q1: Vec, p2: Vec, q2: Vec): number {
+  const d1 = Vector3.subtract(q1, p1), d2 = Vector3.subtract(q2, p2), r = Vector3.subtract(p1, p2)
+  const a = Vector3.dot(d1, d1), e = Vector3.dot(d2, d2), f = Vector3.dot(d2, r)
+  let s = 0, t = 0
+  if (a < 1e-9 && e < 1e-9) return Vector3.distance(p1, p2)
+  if (a < 1e-9) t = clamp01(f / e)
+  else {
+    const c = Vector3.dot(d1, r)
+    if (e < 1e-9) s = clamp01(-c / a)
+    else {
+      const b = Vector3.dot(d1, d2), denom = a * e - b * b
+      s = denom !== 0 ? clamp01((b * f - c * e) / denom) : 0
+      t = (b * s + f) / e
+      if (t < 0) { t = 0; s = clamp01(-c / a) } else if (t > 1) { t = 1; s = clamp01((b - c) / a) }
+    }
+  }
+  return Vector3.distance(Vector3.add(p1, Vector3.scale(d1, s)), Vector3.add(p2, Vector3.scale(d2, t)))
+}
+```
+
+```typescript
+// server: inside the server branch, registered before the first await of startup
+const COOLDOWN = 0.4, JITTER = 0.25, ORIGIN_TOLERANCE = 4, MAX_AGE = 6, HIT_TOLERANCE = 2.5
+const shots = new Map<string, { origin: Vec; direction: Vec; time: number; used: boolean }>()
+const lastShot = new Map<string, number>()
+const finiteVec = (v: Vec | undefined) =>
+  !!v && Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.z)
+
+room.onMessage('shot', (data, context) => {
+  if (!context) return
+  const from = context.from.toLowerCase()
+  // NaN fails every comparison, so a NaN origin would pass the distance check below
+  if (!finiteVec(data.origin) || !finiteVec(data.direction) || !Number.isInteger(data.shotId)) return
+  if (!canShoot(from)) return // phase, alive, ammo: your game state
+  const last = lastShot.get(from)
+  if (last !== undefined && now - last < COOLDOWN - JITTER) return
+  const pos = serverPosition(from) // null: SKILL.md → Server Reading Player Positions
+  if (!pos || Vector3.length(data.direction) < 1e-3 || Vector3.distance(pos, data.origin) > ORIGIN_TOLERANCE) {
+    console.log(`[SERVER] shot from ${from} refused: ${pos ? 'origin too far' : 'no server position'}`)
+    return
+  }
+  lastShot.set(from, now)
+  shots.set(`${from}:${data.shotId}`, { origin: data.origin, direction: data.direction, time: now, used: false })
+  room.send('shotFired', { from, origin: data.origin, direction: data.direction }) // visuals only
+})
+
+room.onMessage('hit', (data, context) => {
+  if (!context) return
+  const from = context.from.toLowerCase()
+  const shot = shots.get(`${from}:${data.shotId}`)
+  const target = data.target.toLowerCase()
+  if (!shot || shot.used || now - shot.time > MAX_AGE || !isEnemy(from, target)) return
+  const [a, b] = shotSegment(shot.origin, shot.direction)
+  const reach = BODY.radius + SHOT_RADIUS + HIT_TOLERANCE
+  const candidates = positionsToTest(target, shot.time) // see Lag rewind below
+  const miss = Math.min(...candidates.map((p) => distanceToBody(a, b, p)))
+  if (!(miss <= reach)) { // also refuses an empty candidate list (Infinity)
+    console.log(`[SERVER] hit ${from} -> ${target} refused: ${miss.toFixed(2)} m from the path, reach ${reach.toFixed(2)}`)
+    return
+  }
+  shot.used = true
+  applyHit(from, target, !!data.headshot && headOnPath(a, b, target)) // a missed head counts as a body hit
+})
+```
+
+`now` is the server's clock in seconds (a `dt` accumulator in a system); `canShoot`, `isEnemy`, `serverPosition`, `headOnPath`, `applyHit` and `movingTargets` are the game's own. Clear `shots` at each round change, and wrap both handlers in try/catch (**SKILL.md** → *Running locally*).
+
+### Lag rewind for moving targets
+
+The shooter saw the target where it was one network delay ago, and the claim takes another delay to come back, so a target that keeps moving fails a check against its current server position, and a larger fixed tolerance only lets more misses through. For a target the server itself moves (a bot, an NPC), clients see each move late, and the gap is worse. Keep a short history per target and test the claim against the positions in a short window around the shot, anchored to the time the server received the `shot` message, never to the claim's arrival: a window that runs until the claim arrives grows with every second the claim takes (up to `MAX_AGE`), and every extra second of a running target's path is metres more of free reach.
+
+```typescript
+// seconds. REWIND: how far the shooter's view of the target can trail the server's when the
+// shot arrives (about one round trip; more for targets the server moves). FLIGHT: 0 for hitscan,
+// the longest flight time for a ballistic shot. Both small; widen them only from logged refusals.
+const STEP = 0.05, REWIND = 1, FLIGHT = 0
+const KEEP = MAX_AGE + REWIND // a claim may arrive MAX_AGE after its shot
+const history = new Map<string, Array<{ t: number; p: Vec }>>()
+
+function recordPositions() { // call from the server system every tick
+  for (const [id, p] of movingTargets()) {
+    let h = history.get(id)
+    if (!h) history.set(id, (h = []))
+    if (h.length > 0 && now - h[h.length - 1].t < STEP) continue
+    h.push({ t: now, p: { x: p.x, y: p.y, z: p.z } })
+    while (h.length > 0 && now - h[0].t > KEEP) h.shift()
+  }
+}
+
+function positionsToTest(id: string, shotTime: number): Vec[] {
+  const from = shotTime - REWIND, until = shotTime + FLIGHT + STEP
+  const window = (history.get(id) ?? []).filter((h) => h.t >= from && h.t <= until).map((h) => h.p)
+  if (window.length > 0) return window
+  const current = serverPosition(id) // no history (a target that is not tracked): current only
+  return current ? [current] : []
+}
+```
+
+The shooter scene rewound only its server-moved bots (6 s kept, 3 s of rewind, plus 1.5 m of extra slack on bots), testing every position from 3 s before the shot until the claim arrived, a window of up to 9 s with its 6 s claim age: too wide, since a bot running for 9 s covers most of an arena. It checked human targets against their current server position with 2.5 m of tolerance, reasoning that server and shooter both receive a player's position through comms. Rewinding players too is the same code; neither choice was measured. Server and shooter positions also lag for non-combat claims: **SKILL.md** → *Server Reading Player Positions*.
 
 ## Sizing a synced component
 
@@ -613,6 +751,31 @@ async function flush() {
 Persist on: game over, player leaves, round end, or a periodic debounced save. Never persist on: every score change, every position update, every frame/tick.
 
 **Keep a leaving player's state until its last save lands.** Deleting the in-memory record on leave and then saving it loses everything since the last checkpoint when that `set` resolves `false`: the periodic flush only walks players it still holds. Drop the record only after the save resolves `true`; otherwise keep it in `dirty` (or a retry list) for the next flush. Never save a record whose load failed (*Load-or-create* below).
+
+### Serialize multi-key read-modify-write
+
+The SDK serializes writes to **one** key, not a sequence of reads and writes across keys. An end-of-match save that reads each player's totals, adds the match, writes them, then merges the totals into the stored top-N boards interleaves with the next match's save at every `await`, and the later write wins with stale rows. Queue every such task on one promise chain:
+
+```typescript
+let queue: Promise<void> = Promise.resolve()
+function enqueue(task: () => Promise<void>) {
+  queue = queue.then(task).catch((err) => console.log('[SERVER] storage task failed', err))
+}
+
+let boardsLoadedFor = '' // set to periodKey() at the end of a successful loadBoards(), never before
+async function saveMatch(results: MatchResult[]) {
+  if (boardsLoadedFor !== periodKey()) await loadBoards() // a failed load throws here and aborts the save
+  // ...read, add and write each player's totals, then merge them into the loaded boards and write those
+}
+export function recordMatch(results: MatchResult[]) {
+  enqueue(() => saveMatch(results))
+}
+```
+
+- The `.catch` keeps one failed task from breaking every later one.
+- Merged top-N boards are written from what is in memory. **Never write them when loading them failed**: the merge of an empty list would replace the stored board. Reload first, and let a failed reload abort the save, as above.
+- Read requests that only answer a player (`myStats`) can go through the same queue, so they see the totals the save just wrote.
+- The queue orders one server's writes only. Two servers (an old deploy beside a new one: **SKILL.md** → *Version Control of Deploys*) still race, since Storage has no compare-and-set.
 
 ### Load-or-create a player save (never overwrite on join)
 

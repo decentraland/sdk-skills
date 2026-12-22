@@ -53,7 +53,7 @@ High difficulty can be deliberate; judge the intended experience, not ease or th
 The disappearance test above measures social dependence; it does not establish solo enjoyment.
 Traces from earlier visitors can help, but say what a first visitor gets before such traces exist.
 Then name what another player improves. Do not solve the gap by silently adding bots, a separate
-minigame or more systems. Preserve the author's idea: discuss the mismatch and smallest candidate
+minigame or more systems (visible bot fill that the author chooses is a different thing: *Player counts and joining*). Preserve the author's idea: discuss the mismatch and smallest candidate
 change, or leave it explicitly unresolved. In the proposal, a social-only concept gets no automatic
 exemption; in general design, an intentionally group-only game can specify its group and arrival conditions.
 Solo enjoyment stays a hypothesis until a relevant playtest; a written scene is not validation.
@@ -104,6 +104,14 @@ For general design, explore joining time and communication against the intended 
 whom to join, what role to take, how to coordinate. A late arrival contributes immediately;
 a departure or griefer must not break everyone else's round — a design where a leaver breaks the
 round fails at Decentraland's real concurrency, not just at the review.
+
+**Bot fill for team games**, when the author wants it: after a short wait for players, bots
+fill the empty slots so a match starts with whoever came, and a late arrival takes over a
+bot's slot after a visible countdown. A 5v5 shooter (2026-12) did this with bots shown as
+bots, under their own names. Present it as an option with its trade-offs, not a fix:
+it answers the arrival condition, but it does not show the game is worthwhile alone or that
+players enjoy bot opponents (a playtest question), and server-run bots need the Multiplayer
+Server, navigation and their own hit and route sync (build cost for the scope estimate).
 
 ## Visibility, invitations and stories
 

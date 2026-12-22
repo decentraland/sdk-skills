@@ -6,7 +6,7 @@ Read this when an `AvatarShape` NPC must hold a custom pose, move while emoting,
 
 The Explorer builds every scene-emote request for an `AvatarShape` with `loop: false` regardless of the clip's own flag ("looping scene emotes on SDK AvatarShapes is not supported yet", `AvatarShapeHandlerSystem` in unity-explorer). Only the embedded looping emotes (`{baseDir}/../avatar-animations/references/embedded-emotes.md`) hold a pose. Authoring an emote, looping it on the live player via `triggerSceneEmote({ loop: true })`, and triggering it on an `AvatarShape` are three different playback paths.
 
-For a sustained custom pose: author one long static clip and retrigger it shortly before it ends by bumping `expressionTriggerTimestamp`. Verify the seam in-world; the retrigger has not been checked for visible snapping.
+For a sustained custom pose: author one long clip and retrigger it shortly before it ends by bumping `expressionTriggerTimestamp`. **Each restart blends in from the idle pose**, even when the clip's first and last frames match: a 3 s arms-crossed idle re-triggered every 2.9 s visibly uncrossed and re-crossed its arms each cycle, while a 15 s clip of five identical 3 s breaths, re-triggered shortly before its end, held steady (observed in-world on desktop, 2026-12; the blend was not traced in Explorer source). So make held and idle clips 10–15 s of repeated cycles, so the blend shows once per clip instead of every few seconds.
 
 ## Moving the NPC cancels the emote
 

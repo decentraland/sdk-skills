@@ -12,8 +12,8 @@ All components are imported from `@dcl/sdk/ecs`.
 
 | Component | Key Fields | Description |
 |-----------|-----------|-------------|
-| **MeshRenderer** | Static methods: `setBox()`, `setSphere()`, `setCylinder()`, `setPlane()` | Renders primitive 3D shapes. |
-| **MeshCollider** | Static methods: `setBox()`, `setSphere()`, `setCylinder()`, `setPlane()` | Adds collision geometry for physics/pointer events. |
+| **MeshRenderer** | Static methods: `setBox()`, `setSphere()`, `setCylinder(e, radiusBottom?, radiusTop?)`, `setPlane()` | Renders primitive 3D shapes. |
+| **MeshCollider** | Static methods: `setBox(e, layers?)`, `setSphere(e, layers?)`, `setPlane(e, layers?)`, `setCylinder(e, radiusBottom?, radiusTop?, layers?)` | Adds collision geometry for physics/pointer events. Default layers `CL_POINTER \| CL_PHYSICS`. The cylinder's layer is the **4th** argument: `ColliderLayer` is a number, so `setCylinder(e, ColliderLayer.CL_CUSTOM1)` compiles and makes a radius-256 cylinder on the default layers. |
 | **Material** | Static methods: `setPbrMaterial({ albedoColor, metallic, roughness, texture })`, `setBasicMaterial()` | PBR or unlit material for meshes. |
 | **GltfContainer** | `src: string`, `visibleMeshesCollisionMask?`, `invisibleMeshesCollisionMask?` | Loads a .glb/.gltf 3D model file. |
 | **GltfContainerLoadingState** | `currentState` | Read-only loading state for GLTF models. |
