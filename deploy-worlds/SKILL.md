@@ -86,7 +86,7 @@ A World can host several independent scenes at different coordinates. It grows a
 npm run deploy -- --multi-scene --target-content https://worlds-content-server.decentraland.org
 ```
 
-**Without `--multi-scene` the CLI deletes the World's other scenes first.** It lists them and asks `Continue? (y/N)`; `--yes` answers yes, so a scripted `deploy --yes` wipes them. Use it only after the user approves deleting those scenes. A deploy cancelled or failed after that removal leaves the World without them (`DEPLOY_CANCELLED_AFTER_UNDEPLOY` when cancelled): deploy again.
+**Without `--multi-scene` the CLI deletes the World's other scenes first.** It lists them and asks `Continue? (y/N)`; `--yes` answers yes, so a scripted `deploy --yes` wipes them. Never answer `y` or pass `--yes` until the user has seen that list and approved deleting those scenes. A deploy cancelled or failed after that removal leaves the World without them (`DEPLOY_CANCELLED_AFTER_UNDEPLOY` when cancelled): deploy again.
 
 After enabling, the World Owner can:
 

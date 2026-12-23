@@ -88,7 +88,7 @@ url = "http://127.0.0.1:8123/unity-explorer-mcp"
 { "servers": { "explorer": { "type": "http", "url": "http://127.0.0.1:8123/unity-explorer-mcp" } } }
 ```
 
-If the client cannot do Streamable HTTP at all, skip registration and drive the endpoint over HTTP instead — see [`curl-fallback.md`](curl-fallback.md).
+If the client cannot do Streamable HTTP at all, skip registration. The only path left is the curl fallback: tell the user its costs and get their yes at the bind gate (`SKILL.md` Setup step 2) before opening [`curl-fallback.md`](curl-fallback.md).
 
 ## Rebinding the tools
 

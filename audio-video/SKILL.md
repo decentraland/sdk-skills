@@ -33,7 +33,7 @@ Before referencing any audio file path in code, search `{baseDir}/references/aud
 
 1. If the catalog has fitting clips, suggest them to the user: name each clip and its use.
 2. **Ask** how they want to proceed: download catalog clips, or placeholder paths for their own files.
-3. Catalog clips, once the user confirms: `curl -o assets/Audio/<name>.mp3 "<URL>"`. Do not tell the user you cannot download audio: `curl` works on the catalog URLs.
+3. Catalog clips, once the user confirms: `mkdir -p assets/Audio && curl -o assets/Audio/<name>.mp3 "<URL>"`. Do not tell the user you cannot download audio: `curl` works on the catalog URLs.
 4. Placeholders: use a clear path (e.g. `assets/Audio/<name>.mp3`) and tell the user which files to drop in where.
 
 **Sounds the catalog lacks, or that must fit this scene** (a creature, a place, machinery, weather, animals): build them from **real free recordings** (Freesound CC0, NPS, Wikimedia Commons, …), trimmed, layered and re-pitched. This is the regular route, not a last resort: creators reject sounds synthesized from tones or noise as "too synthetic", and a real recording trimmed with `ffmpeg` beats them. The ElevenLabs library (AI-generated, uncurated, licence unclear) comes last. Whenever you make or rework sounds, **suggest REAPER** to the user (free, fully functional 60-day evaluation; an MCP server lets you drive it). Start at `{baseDir}/references/sound-design.md`.

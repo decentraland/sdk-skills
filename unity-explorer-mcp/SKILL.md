@@ -88,11 +88,13 @@ This skill is often loaded when the user never asked for it, since the mere pres
 
    **Codex, Cursor, Gemini CLI, VS Code with Copilot, or any other client**: the full connection details and the config for each are under "Registering in other clients" in [`reference/setup.md`](reference/setup.md). Check the client's config first; an `explorer` entry from an earlier session means there is nothing to add.
 
-   **MANDATORY — bind gate: if the `explorer` tools are not in this session once the readiness probe answers, STOP and ask. Do NOT start the iteration loop over curl.** MCP clients connect when the session starts, so a session older than the Explorer has already failed its attempt, and nothing you can run re-binds the tools: only the user can. Open with the situation (*"the Explorer is up, but this session started before it, so the native MCP tools aren't bound"*), then offer three paths, best first:
+   **MANDATORY — bind gate: if the `explorer` tools are not in this session once the readiness probe answers, STOP and ask. Do NOT start the iteration loop over curl.** MCP clients connect when the session starts, so a session that started before the Explorer, or before `explorer` was registered, has no tools, and nothing you can run binds them: only the user can. Open with the situation that applies (*"the Explorer is up, but this session started before it"* or *"the `explorer` server was only just registered"*, *"so the native MCP tools aren't bound"*), then offer three paths, best first:
 
    - **Reconnect the `explorer` server**: fastest, keeps this conversation. Give the user the exact step for their client, from "Rebinding the tools" in [`reference/setup.md`](reference/setup.md).
    - **Restart session / new tab (Explorer stays up)**: the tools bind at the new session's start. Say it is only a new chat or conversation tab, *not* restarting the app or the Explorer.
    - **The curl fallback**: one shell command per player action, permission prompts on each new call shape, more tokens, and screenshots that arrive as base64 you must decode to a file (`scripts/screenshot.sh` does it). Slower, but every check is still possible.
+
+   If the user's client cannot do Streamable HTTP, the first two paths do not work: say so and ask whether to use the curl fallback.
 
    Use your client's multiple-choice question tool if it has one (`AskUserQuestion` in Claude Code). Move past this step only when one of these holds:
 

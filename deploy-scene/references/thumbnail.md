@@ -32,7 +32,7 @@ Run the scene in preview (**unity-explorer-mcp**), move the camera to frame a sh
 <skill-dir>/scripts/screenshot.sh --world-only --png -w 1920 -o assets/Images/thumbnail.png
 ```
 
-Launching the client windowed at 16:9 (`npm run start -- --mcp -- --windowed-mode --resolution 1920x1080`) makes the frame 16:9 natively, so no crop is needed. Otherwise normalize it:
+For a native 16:9 frame, launch the client directly with `--windowed-mode --resolution 1920x1080` (**unity-explorer-mcp** → `reference/setup.md`); the Explorer drops both flags when they go through `npm run start`. Otherwise normalize it:
 
 ```bash
 # ImageMagick: center-crop to 16:9 and resize, in one step

@@ -1,6 +1,6 @@
 # Curl JSON-RPC fallback
 
-**Open this file only after the user — told its costs first — has explicitly chosen this fallback over reconnecting the `explorer` server or starting a fresh session, or their client cannot do Streamable HTTP.** If neither has happened yet, go back to the bind gate in `SKILL.md` Setup step 2 and ask; silence or a working probe is not a choice.
+**Open this file only after the user — told its costs first — has explicitly chosen this fallback over reconnecting the `explorer` server or starting a fresh session.** A client that cannot do Streamable HTTP has no other path, but the user still has to say yes. If they have not, go back to the bind gate in `SKILL.md` Setup step 2 and ask; silence or a working probe is not a choice.
 
 ## Protocol
 
