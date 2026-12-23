@@ -1,6 +1,34 @@
-# Mode scope and game-time jobs
+# Rounds, stages, mode scope and game-time jobs
 
-Two teardown tools for scenes made of modes (levels, minigames, menu, results) and for timed gameplay events. Read **SKILL.md** → *Timers* first: `timers.setTimeout` stays the default for plain delays.
+Teardown for scenes made of modes (rounds, levels, minigames, menu, results) and for timed gameplay events. `timers.setTimeout` (**SKILL.md** → *Timers*) stays the default for plain delays.
+
+## Rounds: clear what the round started
+
+- Keep each round's timer ids in a set and clear them all on teardown: timers are not tied to entities.
+- `pointerEventsSystem` and `triggerAreaEventsSystem` drop an entity's handlers once it is removed, so only handlers on entities that outlive the round need removing.
+- Parent everything a round spawns, short-lived effects too, under one root entity and remove it with `removeEntityWithChildren`, so an effect whose removal timer was cleared does not leak.
+- A hand-rolled `dt` queue must iterate the live `Map`, as the SDK's does, or check the timer still exists before calling it: looping over a copy (`[...timers]`) calls a timer that an earlier callback in the same frame cleared, possibly after the round was torn down.
+
+**An async loop** (`await` a delay, spawn, repeat) captures a session number at the start, compares it after every `await` and returns on a mismatch; `stop()` just increments the number:
+
+```typescript
+let session = 0;
+export async function startRain() {
+  const mine = ++session;
+  for (let i = 0; i < 20; i++) {
+    spawnDrop();
+    await delay(300);              // your timers.setTimeout-based promise
+    if (mine !== session) return;  // stopped or restarted meanwhile
+  }
+}
+export function stopRain() { session++; }
+```
+
+**A game made of stages** (intro, round, results) runs as one system that calls `steps[current].update(dt)`:
+
+- Pause the whole game with a flag that system checks first (removing it from a callback skips another system that tick: **SKILL.md** → *Adding and removing systems mid-tick*).
+- Increment a generation number on every stage change and every stop; each timer or promise callback captures it at creation and does nothing if it has changed, so a timer from an earlier stage cannot act on the next one.
+- A step that finishes itself mid-update returns right after, so the rest of its update does not run on a stage that has ended.
 
 ## Mode scope: one teardown for a mode's entities, systems and cleanups
 
@@ -71,7 +99,7 @@ Avoid patching SDK exports (`Transform.create`, `engine.addEntity`) to get the s
 
 - **Pause and hit-stop** stop the game clock, so the queue freezes with it; `timers` would keep firing.
 - **Cancel with the action:** each job carries the token of the action that queued it, and a job whose action has been cancelled (the boss was staggered, the round restarted) is dropped instead of firing.
-- **Deterministic for a given run of `dt`s:** each job runs with `now` at its own due time, and a job queued from inside another is timed from its parent's due time, not from the tick. Such a job runs at the next `step` at the earliest, so it can come after a job due later in the same step: with A at 1.00 queuing B at 1.02 and C at 1.05, a 0.1 s tick runs A, C, B and a 0.01 s tick runs A, B, C. Where that order matters, step the clock at a fixed `dt` (accumulate the frame's `dt` and call `step(FIXED)` while at least `FIXED` is left), which also makes a seeded replay or a headless test fire the jobs the same way every run (`references/testing.md`).
+- **Deterministic for a given run of `dt`s:** each job runs with `now` at its own due time, and a job queued from inside another is timed from its parent's due time, not from the tick. Such a job runs at the next `step` at the earliest, even with a zero delay (so a self-requeuing job can't hang the tick), and it can come after a job due later in the same step: with A at 1.00 queuing B at 1.02 and C at 1.05, a 0.1 s tick runs A, C, B and a 0.01 s tick runs A, B, C. Where that order matters, step the clock at a fixed `dt` (accumulate the frame's `dt` and call `step(FIXED)` while at least `FIXED` is left), which also makes a seeded replay or a headless test fire the jobs the same way every run (`references/testing.md`).
 
 ```typescript
 type Job = { at: number; run: () => void; token?: number }
@@ -111,4 +139,4 @@ export class GameClock {
 }
 ```
 
-A job queued from inside another job runs at the next `step` at the earliest, even with a zero delay, so a job that re-queues itself can never hang the tick. It still runs with `now` set to its own due time, so a chain of jobs keeps exact game times however the ticks fall. Clear the queue in the mode's teardown (`scope.onUnmount(() => clock.clear())`). A job that ends the round that way stops the step too: the jobs due in the same tick are dropped with the rest of the queue instead of running on the torn-down mode. A job that pauses the clock (a hit-stop) leaves the rest of its tick's jobs queued for when it resumes.
+Clear the queue in the mode's teardown (`scope.onUnmount(() => clock.clear())`). A job that ends the round that way stops the step too: the jobs due in the same tick are dropped with the rest of the queue instead of running on the torn-down mode. A job that pauses the clock (a hit-stop) leaves the rest of its tick's jobs queued for when it resumes.

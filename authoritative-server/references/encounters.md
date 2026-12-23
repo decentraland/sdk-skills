@@ -1,6 +1,6 @@
 # Co-op encounters on the Multiplayer Server
 
-Companion to **authoritative-server** → *Co-op encounters*. Patterns for PvE fights run by the server: a boss or wave whose attacks every player sees at the same moment, a fight with a beginning and an end, and several parties at once. Design side (telegraph timing, phases, readability): **dcl-gdd** → `references/combat-design.md`.
+Patterns for PvE fights run by the server: a boss or wave whose attacks every player sees at the same moment, a fight with a beginning and an end, and several parties at once. Design side (telegraph timing, phases, readability): **dcl-gdd** → `references/combat-design.md`.
 
 ## Telegraphed attacks: the server decides once, clients draw from a seed
 
@@ -41,7 +41,7 @@ room.onMessage('hitMe', (data, context) => {
 
 Prune attacks a few seconds after `activeUntil`. A simpler form for attacks nobody joins mid-way: send `{ id, kind, windupMs, activeMs, shape }` as a message and let each client start its own timer on arrival; it needs no clock offset, but a late joiner never sees an attack already under way.
 
-**Fit:** this trusts each client to report hits on itself. A modified client can simply never send `hitMe` and become invulnerable. In co-op PvE that mostly costs nobody else, with one exception: under a roster lock, an invulnerable player who never fights and never leaves keeps the fight running and everyone else spectating. The lifecycle's fight-length cap and inactivity rule below end that case. For PvP, ranked or rewarded outcomes, decide hits on the server from its own player positions, or use shooter-style claims with lag rewind (`server-patterns.md` → *Hit and projectile claims*). Damage a player deals to others is never client-decided.
+**Fit:** this trusts each client to report hits on itself. A modified client can simply never send `hitMe` and become invulnerable. In co-op PvE that mostly costs nobody else, with one exception: under a roster lock, an invulnerable player who never fights and never leaves keeps the fight running and everyone else spectating. The lifecycle's fight-length cap and inactivity rule below end that case. For PvP, ranked or rewarded outcomes, decide hits on the server from its own player positions, or use shooter-style claims with lag rewind (`{baseDir}/references/runs-and-hit-claims.md` → *Hit and projectile claims (shooters)*). Damage a player deals to others is never client-decided.
 
 ## Encounter lifecycle
 

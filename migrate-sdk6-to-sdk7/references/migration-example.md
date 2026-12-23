@@ -1,17 +1,8 @@
 # Migration Example: 2048 Game (SDK6 → SDK7)
 
-This is a worked example of porting a real SDK6 scene to SDK7. Snippets are minimal and focus on the *essential* migration patterns. Skip stylistic differences and concentrate on the API conversions.
+Before/after snippets from porting a real SDK6 game, for the patterns a symbol table can't show. Symbol conversions: `{baseDir}/references/api-mapping.md`.
 
-## File structure
-
-| SDK6 | SDK7 |
-|------|------|
-| `src/game.ts` (entry point, declared via `scene.json` `main: bin/game.js`) | `src/index.ts` exports `main()` which calls into `src/game.ts` |
-| `src/modules/board.ts`, `gems.ts`, `openchest.ts`, `swiping.ts` (data classes + systems) | `src/components.ts` (component schemas) + `src/systems.ts` (system functions) + `src/game.ts` (entity setup) |
-| `package.json` with `decentraland-ecs` | `package.json` with `@dcl/sdk` |
-| `tsconfig.json` extending `decentraland-ecs/types/tsconfig.json` | Standalone `tsconfig.json` with `target: ES2020`, `module: ESNext`, `strict: true`, `jsx: react-jsx` |
-| `scene.json` (no `runtimeVersion`) | `scene.json` with `"runtimeVersion": "7"` added — `main` left as `bin/game.js` |
-| Top-level `models/`, `images/`, `sounds/` (or `audio/`), `textures/`, `videos/` folders at the project root | `assets/Models/`, `assets/Images/`, `assets/Audio/`, `assets/Videos/` — Creator Hub indexes under `assets/`. See "Asset paths" in `api-mapping.md`. Old top-level folders must be deleted after the move; every `src` / `audioClipUrl` / `texture.src` string in code and `.composite` files must be rewritten to the new path. |
+File layout: SDK6 kept data classes and systems together per feature (`src/modules/board.ts`, `gems.ts`, `openchest.ts`, `swiping.ts`) with `src/game.ts` as the entry point. The port has `src/index.ts` (`main()`), `src/components.ts` (schemas), `src/systems.ts` (system functions) and `src/game.ts` (entity setup).
 
 ## Components
 
@@ -32,8 +23,6 @@ export class BoardData {
 const board = new BoardData()
 board.tutorialDone = true
 ```
-
-`BoardData` was a plain JS class, NOT an ECS component (no `@Component` decorator). It existed in module scope as a singleton.
 
 **SDK7 (`components.ts`)**:
 ```typescript
@@ -62,7 +51,7 @@ const bd = BoardData.getMutable(board)
 bd.tutorialDone = true
 ```
 
-**Pattern**: globals-as-singletons in SDK6 become a single "singleton entity" carrying the component in SDK7. The data still lives in one place, but it's attached to an entity so systems can find it.
+**Pattern**: a module-scope singleton in SDK6 (`BoardData` had no `@Component`) becomes one "singleton entity" carrying the component, so systems can find it.
 
 ### @Component class with methods → defineComponent + free functions
 
@@ -112,7 +101,7 @@ export const GemData = engine.defineComponent('gemData', {
   lerp: 1, sizeLerp: 0,
   willDie: false, willUpgrade: false
 })
-// constructor and reset() are gone. Initial values are passed to .create():
+// The constructor is gone. Initial values are passed to .create():
 GemData.create(ent, {
   val: 2,
   posX: x, posY: y,
@@ -121,9 +110,16 @@ GemData.create(ent, {
   lerp: 1, sizeLerp: 0,
   willDie: false, willUpgrade: false
 })
+// reset() becomes a free function:
+export function resetGem(entity: Entity, val: number, x: number, y: number) {
+  const d = GemData.getMutable(entity)
+  d.val = val
+  d.posX = x
+  d.posY = y
+}
 ```
 
-**Note** the keep-the-name pattern: the component string ID `'gemData'` is identical to the SDK6 `@Component('gemData')` name. Preserve these IDs so multiplayer-sync, composites, and any cross-scene tooling that referenced the component by name continue to work.
+The component ID `'gemData'` is the SDK6 `@Component('gemData')` name, so composites and multiplayer sync that reference it by name keep working.
 
 ## Systems
 
@@ -164,13 +160,6 @@ export function growGemsSystem(dt: number) {
 engine.addSystem(growGemsSystem)
 ```
 
-Key changes:
-- `class X implements ISystem { update(dt) }` → `function xSystem(dt)`
-- `engine.getComponentGroup(A, B).entities` (iterable of entities) → `engine.getEntitiesWith(A, B)` (iterable of `[entity, a, b]` tuples)
-- `gem.getComponent(GemData)` → `GemData.get(entity)` (read) / `GemData.getMutable(entity)` (write)
-- `Scalar.Lerp` → `Scalar.lerp` (lowercase l)
-- `transform.scale.setAll(s)` → `mutableTransform.scale = Vector3.create(s, s, s)`
-
 ### System that captured arguments → use defineComponent or module state
 
 **SDK6**:
@@ -183,18 +172,7 @@ class MoveGems implements ISystem {
 engine.addSystem(new MoveGems(gemModels))
 ```
 
-System constructor args don't carry across cleanly. Options:
-1. Use module-level state (simplest):
-   ```typescript
-   // SDK7
-   import { gemValues } from './components'
-   export function moveGemsSystem(dt: number) {
-     // reference gemValues / models from module scope
-   }
-   ```
-2. Or store the data in a singleton component so systems read it from the ECS.
-
-The 2048 SDK7 port took option 1 — `gemValues` is exported from `components.ts` and imported by `systems.ts`.
+System constructor args don't carry across. Use module-level state (simplest, and what the 2048 port does: `gemValues` is exported from `components.ts` and imported by `systems.ts`), or store the data in a singleton component.
 
 ## Entity setup
 
@@ -224,13 +202,7 @@ Transform.create(island, {
 })
 ```
 
-Key changes:
-- `new Entity()` + `engine.addEntity(entity)` → single call `engine.addEntity()` that returns the ID
-- `entity.addComponent(new X(...))` → `X.create(entity, {...})`
-- `GLTFShape` → `GltfContainer` (renamed)
-- `Quaternion.Euler` → `Quaternion.fromEulerDegrees`
-- Explicit collision mask required if you want clicks/physics (SDK6 had `withCollisions: true` by default)
-- **Asset path moved**: SDK6 `models/Island.gltf` → SDK7 `assets/Models/Island.gltf`. See "Asset paths" in `api-mapping.md` and step 3 of the migration workflow.
+Set the collision mask explicitly if you want clicks or physics: SDK6 had `withCollisions: true` by default.
 
 ### Parented entity
 
@@ -247,15 +219,13 @@ engine.addEntity(map)
 ```typescript
 const map = engine.addEntity()
 Transform.create(map, {
-  parent: boardWrapper,                  // ← parent is a Transform field now
+  parent: boardWrapper,                  // a Transform field now
   position: Vector3.create(0, 1, 0),
   rotation: Quaternion.fromEulerDegrees(0, 180, 0),
   scale: Vector3.create(2, 2, 2)
 })
 GltfContainer.create(map, { src: 'assets/Models/Map.gltf' })
 ```
-
-The parent relationship is established by setting `parent` in the child's Transform.
 
 ### Primitive plane with a colored material
 
@@ -285,111 +255,6 @@ Material.setPbrMaterial(button, {
 })
 ```
 
-- `new PlaneShape()` → `MeshRenderer.setPlane(entity)`
-- `new Material()` + assignments → single `Material.setPbrMaterial(entity, {...})` call
-- `Color3` → `Color4`
-
-### TextShape
-
-**SDK6**:
-```typescript
-const instructions = new Entity()
-instructions.setParent(boardWrapper)
-instructions.addComponent(new TextShape('Drag gems...'))
-instructions.getComponent(TextShape).fontSize = 1
-instructions.getComponent(TextShape).shadowColor = Color3.Gray()
-instructions.getComponent(TextShape).shadowOffsetY = 1
-instructions.addComponent(new Transform({
-  position: new Vector3(0, 3, -1),
-  scale: new Vector3(4, 4, 1)
-}))
-engine.addEntity(instructions)
-```
-
-**SDK7**:
-```typescript
-const instructions = engine.addEntity()
-Transform.create(instructions, {
-  parent: boardWrapper,
-  position: Vector3.create(0, 3, -1),
-  scale: Vector3.create(4, 4, 1)
-})
-TextShape.create(instructions, {
-  text: 'Drag gems...',
-  fontSize: 1,
-  textColor: Color4.White(),
-  shadowColor: Color3.Gray(),
-  shadowOffsetY: 1
-})
-```
-
-- `shadowColor` / `shadowBlur` / `shadowOffsetX` / `shadowOffsetY` all exist on SDK7 `TextShape` — map SDK6 shadow fields across directly (`shadowColor` is a `Color3`). SDK7 also adds `outlineWidth` / `outlineColor`, which are often preferred for text legibility on varying backgrounds.
-
-## Animations
-
-**SDK6**:
-```typescript
-const chestAnimator = new Animator()
-chest.addComponent(chestAnimator)
-const chestOpen = new AnimationState('Open')
-chestOpen.looping = false
-const chestClose = new AnimationState('Close')
-chestClose.looping = false
-chestAnimator.addClip(chestOpen)
-chestAnimator.addClip(chestClose)
-
-// Later, to play:
-chestOpen.play()
-// To stop:
-chestOpen.stop()
-```
-
-**SDK7**:
-```typescript
-Animator.create(chest, {
-  states: [
-    { clip: 'Open',  playing: false, loop: false },
-    { clip: 'Close', playing: false, loop: false }
-  ]
-})
-
-// Later, to play one clip exclusively:
-Animator.playSingleAnimation(chest, 'Open')
-// To stop all:
-Animator.stopAllAnimations(chest)
-```
-
-- `new Animator()` + `new AnimationState()` + `addClip` → one `Animator.create` with the full `states` array
-- `clip.play()` → `Animator.playSingleAnimation(entity, 'clipName')`
-- `clip.stop()` → `Animator.stopAllAnimations(entity)` or mutate the specific state's `playing` field via `getMutable`
-
-See **animations-tweens** for the full Animator API.
-
-## Pointer events
-
-**SDK6** — handler attached as a component:
-```typescript
-chest.addComponent(new OnPointerDown(
-  (e) => { openChest() },
-  { button: ActionButton.POINTER, hoverText: 'Open' }
-))
-```
-
-**SDK7** — handler registered via system:
-```typescript
-pointerEventsSystem.onPointerDown(
-  {
-    entity: chest,
-    opts: { button: InputAction.IA_POINTER, hoverText: 'Open' }
-  },
-  () => { openChest() }
-)
-```
-
-**Critical**: in SDK7 the entity must have a `CL_POINTER` collider. For `GltfContainer`, set `visibleMeshesCollisionMask: 1` (or `3` for click + physics). For primitives, add `MeshCollider.setBox(entity)`.
-
-See **add-interactivity** for the full pointer/proximity/trigger event surface.
-
 ## Global input — swipe detection
 
 **SDK6** — `Input.instance.subscribe`:
@@ -404,7 +269,7 @@ input.subscribe('BUTTON_UP', ActionButton.POINTER, false, (e) => {
 })
 ```
 
-**SDK7 option A** — entity-scoped pointer events on the playing-field mesh (used in Migrated-2048):
+**SDK7**: pointer events on the playing-field mesh, which also give the world-space hit point:
 ```typescript
 let swipeStart: Vector3 | null = null
 pointerEventsSystem.onPointerDown(
@@ -422,99 +287,13 @@ pointerEventsSystem.onPointerUp(
 )
 ```
 
-**SDK7 option B** — global input polling (no entity needed):
+For global hotkeys that need no target, poll `inputSystem.isTriggered` in a system instead.
+
+## Entity pool
+
+SDK6 used `entity.alive` to track free pool entries; SDK7 has no `alive` flag. Either drop the pool (the 2048 port calls `engine.addEntity()` every time, fine for low-volume spawning) or track it with a component:
+
 ```typescript
-engine.addSystem(() => {
-  if (inputSystem.isTriggered(InputAction.IA_POINTER, PointerEventType.PET_DOWN)) {
-    /* button just pressed this frame */
-  }
-})
+const Pooled = engine.defineComponent('pooled', { inUse: Schemas.Boolean }, { inUse: false })
+// grab a free one by querying for entities where inUse === false
 ```
-
-Option A is generally preferred when the swipe must happen *on* a specific object (you also get the world-space hit point for free). Option B is for global hotkeys.
-
-## Entity pool / spawning
-
-SDK6 used `entity.alive` to track which pool entries were free. SDK7 has no `alive` flag. Two options:
-
-1. **Drop the pool** (used in Migrated-2048) — just `engine.addEntity()` every time. Acceptable for low-volume spawning.
-2. **Implement a real pool** with a custom `Pooled` component:
-   ```typescript
-   const Pooled = engine.defineComponent('pooled', { inUse: Schemas.Boolean }, { inUse: false })
-   // grab a free one by querying for entities where inUse === false
-   ```
-
-## scene.json adjustment
-
-**SDK6 `scene.json`** has no `runtimeVersion` and no `ecs7` field:
-```json
-{
-  "display": { "title": "..." },
-  "scene": { "parcels": ["0,0"], "base": "0,0" },
-  "main": "bin/game.js",
-  ...
-}
-```
-
-**SDK7 `scene.json`** adds `runtimeVersion`:
-```json
-{
-  "runtimeVersion": "7",
-  "display": { "title": "..." },
-  "scene": { "parcels": ["0,0"], "base": "0,0" },
-  "main": "bin/game.js",
-  ...
-}
-```
-
-**Keep `main` as it was** unless the user explicitly asks to change it. New SDK7 scaffolding uses `bin/index.js`, but legacy projects often build to `bin/game.js` — silently changing this breaks the scene.
-
-## package.json adjustment
-
-**SDK6**:
-```json
-{
-  "scripts": {
-    "start": "dcl start",
-    "build": "build-ecs",
-    "watch": "build-ecs --watch"
-  },
-  "dependencies": { "decentraland-ecs": "latest" }
-}
-```
-
-**SDK7**:
-```json
-{
-  "scripts": {
-    "start": "sdk-commands start",
-    "deploy": "sdk-commands deploy",
-    "build": "sdk-commands build",
-    "upgrade-sdk": "npm install --save-dev @dcl/sdk@latest"
-  },
-  "devDependencies": {
-    "@dcl/js-runtime": "7.8.21",
-    "@dcl/sdk": "latest"
-  }
-}
-```
-
-(Exact `@dcl/js-runtime` version varies — use whatever the current SDK7 template ships with. Don't hand-roll it; run `npx @dcl/sdk-commands init` in a sibling directory and copy the generated `package.json`.)
-
-## What this example does NOT cover
-
-- **UI migration** — 2048 has no SDK6 `UICanvas` UI. For scenes that do, expect a full rewrite using React-ECS. See **build-ui**.
-- **Multiplayer sync** — 2048 is single-player. For SDK6 `MessageBus` or community sync libraries → SDK7 `syncEntity` (`@dcl/sdk/network`) / `MessageBus` (`@dcl/sdk/message-bus`). See **multiplayer-sync**.
-- **Physics** — 2048 has no physics-driven entities.
-- **NFT display** — `NFTShape` → `NftShape` (lowercase 't'). See **nft-blockchain**.
-- **Smart wearables / portable experiences** — different deployment path entirely.
-
-## Verification checklist after porting
-
-- [ ] `npm install` succeeds with `@dcl/sdk` installed.
-- [ ] `sdk-commands start` runs without TypeScript errors.
-- [ ] In-world: every entity visible at the same position/rotation/scale as the SDK6 scene.
-- [ ] Clickable objects respond (chest opens, etc.) — verify colliders are set.
-- [ ] Animations play on the right triggers.
-- [ ] No `console.error` from missing components or null entity refs.
-- [ ] The `bin/` output matches what `scene.json` `main` expects (often `bin/game.js` for ported scenes).
