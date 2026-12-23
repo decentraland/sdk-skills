@@ -35,7 +35,7 @@ For any other item, look for `core-schema::Sync-Components` on the entity or `sy
 Each catalog item has a `version`. When a scene holds outdated copies, opening it in the Creator Hub shows *"{n} smart items in this scene are outdated."* with **Update**, which lists the items, the copies and what each update would lose. The creator runs it; no MCP tool does.
 
 - **Kept:** position, rotation, size, and every setting that differs from the old default. Other settings take the new defaults.
-- **Lost:** edits to files inside `assets/asset-packs/<item>/` (scripts, models, sounds), because the update replaces them. Before editing an item's script, copy the folder elsewhere and point the Script at the copy. An action the new version dropped goes too, and Admin Tools may need configuring again.
+- **Lost:** edits to files inside `assets/asset-packs/<item>/` (scripts, models, sounds), because the update replaces them. Before editing an item's script, copy it outside that folder **under a new file name** (the update matches scripts by file name, so a copy with the old name can be repointed at the item's own) and point the Script at the copy. An action the new version dropped goes too, and Admin Tools may need configuring again.
 - **Sync the new version dropped is removed**, unless the creator added components or actions to the copy: re-check shared behaviour after an update (*Which items sync*).
 - One undo restores the scene and the files. Copies inside custom items are skipped. The current Health Bar and Particle System carry version 1, so their old copies are never offered: place a new one instead.
 - `composite.json` and `composite.v<N>.json` in the item's folder are what the update compares against. Leave them there.

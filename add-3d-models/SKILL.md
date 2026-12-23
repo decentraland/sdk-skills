@@ -196,7 +196,7 @@ In a scene open in the Creator Hub, the user can also drag a `.glb` from the Loc
 5. `Animator` clip names used in code against the clips each GLB actually contains.
 6. When a CI job deploys from a checkout: every referenced file is committed. Tools that write files leave them untracked, and the deploy ships only what git holds.
 
-Before deleting a file as unused, search code as well as GLBs: a material built in code reads files no GLB references.
+Before deleting a file as unused, search code as well as GLBs: a material built in code reads files no GLB references. Models under `scatter` in `assets/terrain/terrain.json` count as used.
 
 ## RULE: New models — offer the catalog AND custom authoring in Blender
 

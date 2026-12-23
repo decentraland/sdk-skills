@@ -12,7 +12,7 @@ What it offers: presets (Flat, Rolling hills, Valley with pond, Island), sculpti
 
 ## What it leaves in the scene
 
-The result is ordinary composite entities that need neither the tool nor code to run. Never recreate them in `src/`.
+The result is ordinary composite entities that need neither the tool nor code to run. Never recreate them in `src/`. `x,y` in their names is the parcel's coordinates as in `scene.json`, not an index from the base.
 
 | Entity (locked, under `Terrain`) | One per | Collision |
 |---|---|---|
@@ -29,15 +29,15 @@ A tree or rock that must block the player is a separate entity with its own coll
 | `assets/terrain/chunks/` | Baked GLBs and textures the scene loads. Rewritten on every edit. |
 
 - **Never edit, rename or compress these files by hand.** The next edit in the tool overwrites the change, and the tool finds its entities by file path.
-- **Chunk file names change on every edit.** Code that needs a piece looks it up by entity name (`Terrain 0,0`), never by path.
+- **Chunk file names change on every edit.** Code that needs a piece looks it up by entity name (`Terrain 12,-34`), never by path.
 - `assets/terrain/src` stays out of the upload through `.dclignore`; the Hub adds the line when publishing, a CLI deploy needs it added by hand (**deploy-scene** → *.dclignore*). `chunks/` must deploy.
-- The Hub's **Remove Unused Assets** can list `terrain.json` and `src/` as unused. Leave them unticked.
+- The Hub's **Remove Unused Assets** can list as unused `terrain.json`, `src/` and the source models named under `scatter` in `terrain.json` (no entity points at them, but the tool re-bakes from them). Leave them all unticked.
 
 ## Placing things on it
 
 Items the creator drops or drags freely in the editor land on the ground. Entities placed through the MCP, the composite or code do not: at `y: 0` they can be buried. Raycast down with `ColliderLayer.CL_PHYSICS` in a running preview (**add-interactivity**) to read the height, under several points for a wide model, or ask the creator to drag the item.
 
-After a change to `layout.parcels`, the terrain panel offers **Fit to the parcels**. **Remove terrain** is in the tool's settings. By default creating terrain removes the scene's default ground.
+After parcels are added or removed, the terrain panel offers **Fit to the parcels**. Don't use it after moving the scene to other coordinates: source files are named by absolute parcel (`src/<x>_<y>.bin`), so parcels with no file of their own come back flat. **Remove terrain** is in the tool's settings. By default creating terrain removes the scene's default ground.
 
 ## Cost
 
