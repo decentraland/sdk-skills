@@ -940,7 +940,7 @@ Limits and failure modes this pattern still has (all **design** constraints, not
 
 The headless server runs each scene in a sandboxed V8 isolate with hard resource/DoS caps. Design scenes to stay well under these — several are enforced by **silently dropping** data or by **terminating the isolate** (killing the server for everyone in the scene). Numbers below are defaults; a scene cannot raise them.
 
-Limits a scene creator can realistically hit and should design around:
+Limits a scene creator can realistically hit and should design around. The concurrent requests, fetch timeout and room message rows are read from the Bevy engine that runs the Multiplayer Server; the others come from the earlier `hammurabi-headless` server. Where they disagree, the Bevy rows win:
 
 | Limit | Value | Enforcement on breach |
 |---|---|---|
@@ -950,17 +950,17 @@ Limits a scene creator can realistically hit and should design around:
 | Async turn settle | **60,000 ms** | overrun terminates & disposes the isolate |
 | Inbound messages per peer | **300** per **1,000 ms** window | excess data frames dropped |
 | Inbound packet size | **131,072 bytes** (128 KB) per packet | oversized packet dropped entirely |
-| Concurrent plain `fetch` | **32** in-flight | the next `fetch` rejects (`fetch: too many concurrent requests`), no queue; `signedFetch` and Storage have no cap of their own beyond the 40 host calls |
-| Fetch timeout | **15 s** from when the request is sent until the whole response, body included, has arrived; `fetch` and `signedFetch` alike (bevy-explorer `dcl_js/src/request_policy.rs`) | the call fails; the server never retries, so retry in scene code |
+| Concurrent requests: `fetch`, `signedFetch` and Storage together | **5** per scene (bevy-explorer `dcl_js/src/request_policy.rs`) | extra ones wait in a queue for a free slot, so a burst of slow requests delays saves |
+| Fetch timeout | **15 s** from when the request is sent until the whole response, body included, has arrived; `fetch` and `signedFetch` alike (bevy-explorer `dcl_js/src/request_policy.rs`) | the call fails and the server never retries. Retry in scene code only what is safe to repeat (a read, or a write the other side deduplicates by id), a few times at most with a growing delay. The request can have succeeded upstream before the deadline, so blindly retrying a reward `POST` can grant it twice |
 | Max fetch redirects | **5** hops | fetch fails on the 6th redirect |
 | Max fetch response body | **10 MB** | fetch fails |
 | Max open WebSockets | **32** concurrent | additional connections rejected |
 | Max WebSocket message | **1 MB** (1,048,576 bytes) | oversized send rejected locally |
 | Outbound `sendMessages` per tick | **512** | excess messages dropped |
-| Scene→comms message | **30,000 bytes** max, but **13 KB is the real limit** | over 30,000 the server skips that message and logs a limit hit; between 13 KiB and 30,000 it is sent and every Unity client drops it on receipt, with no error anywhere |
+| Room message | **13,269 bytes** | that message is not sent; logged once per scene |
 | Live entities | **100,000** max | — (very unlikely to hit) |
 
-Room messages and CRDT sync share the message limits. Why 13 KB binds rather than 30,000 bytes: SKILL.md → *Messages*. Sending also stops for the tick once the scene has sent 512 messages or made 1,000 RPC calls in it: the rest of the batch is dropped, not carried over (`binary message not sent: the scene sent 512 messages this tick`, `… the scene made 1000 RPC calls this tick`; bevy-explorer `dcl_js/src/comms.rs`).
+Room messages and CRDT sync share the message limits. Message size in detail: SKILL.md → *Messages*. Sending also stops for the tick once the scene has sent 512 messages or made 1,000 RPC calls in it: the rest of the batch is dropped, not carried over (`binary message not sent: the scene sent 512 messages this tick`, `… the scene made 1000 RPC calls this tick`; bevy-explorer `dcl_js/src/comms.rs`).
 
 The in-flight host-call cap is **isolate-wide**: one counter (`maxInflightHostCalls`, default 40, in `decentraland/hammurabi-headless`) shared by every host call the scene makes — `signedFetch`, runtime APIs, and each Storage request — not a per-Storage or storage-service queue. On breach the excess call **rejects** immediately with `Error('too many concurrent host calls')`; nothing is queued or retried. The SDK's Storage wrapper (`@dcl/sdk/server`) catches that rejection (internally `wrapSignedFetch` converts it into an error tuple), logs a `console.error`, and resolves the call to **`false`**: `Storage.set` / `Storage.player.set` never throw on a failed write, so an unchecked write fails silently and persisted state goes stale or is lost. Always check the boolean. The `delete` variants behave differently: a failed delete **throws**, and `false` only means the key did not exist.
 

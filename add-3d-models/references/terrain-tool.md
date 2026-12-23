@@ -31,7 +31,7 @@ A tree or rock that must block the player is a separate entity with its own coll
 - **Never edit, rename or compress these files by hand.** The next edit in the tool overwrites the change, and the tool finds its entities by file path.
 - **Chunk file names change on every edit.** Code that needs a piece looks it up by entity name (`Terrain 12,-34`), never by path.
 - `assets/terrain/src` stays out of the upload through `.dclignore`; the Hub adds the line when publishing, a CLI deploy needs it added by hand (**deploy-scene** → *.dclignore*). `chunks/` must deploy.
-- The Hub's **Remove Unused Assets** can list as unused `terrain.json`, `src/` and the source models named under `scatter` in `terrain.json` (no entity points at them, but the tool re-bakes from them). Leave them all unticked.
+- The Hub's **Remove Unused Assets** keeps `terrain.json`, `src/` and every file `terrain.json` names (scatter models included) while the scene shows its terrain. Terrain files it still lists then, such as old chunks, are leftovers and can go. If no entity shows the terrain, it lists all of them: leave them unticked if the creator may want the terrain back.
 
 ## Placing things on it
 

@@ -353,7 +353,7 @@ When scenery hides the player (a pillar, a crane, a fence between subject and ca
 
 ## World-to-screen projection
 
-Where a world point lands on screen, for edge arrows toward off-screen threats, auto-framing a group of players, or a UI reticle over a 3D target. It needs the camera's pose and vertical field of view, so it works for a **scene `VirtualCamera`** only: the player camera's fov is a player setting the scene cannot read.
+Where a world point lands on screen, for edge arrows toward off-screen threats, auto-framing a group of players, or a UI reticle over a 3D target. It needs the camera's pose and vertical field of view, so it works for a **scene `VirtualCamera`** only: the player camera's fov is a player setting that only the Bevy web client reports (`getCameraFov`, SKILL.md).
 
 ```typescript
 import { engine, Entity, Transform, UiCanvasInformation, VirtualCamera } from '@dcl/sdk/ecs'
