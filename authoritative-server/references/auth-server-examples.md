@@ -68,12 +68,12 @@ if (isServer()) {
     }
     adminAddresses = new Set((response ?? []).map((a) => a.admin.toLowerCase()))
   }
-  await updateAdminAddresses()
-
+  // Register the validator before awaiting the list: until it exists, any client can write the component.
   VideoPlayer.validateBeforeChange(videoEntity, (value) => {
     if (isPreview()) return true
     return adminAddresses.has(value.senderAddress.toLowerCase())
   })
+  await updateAdminAddresses()
 }
 ```
 

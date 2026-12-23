@@ -63,10 +63,13 @@ enum SyncIds {
 	SCOREBOARD = 3,
 }
 
-const door = engine.addEntity()
-Transform.create(door, { position: Vector3.create(8, 1, 8) })
-MeshRenderer.setBox(door)
-syncEntity(door, [Transform.componentId, MeshRenderer.componentId], SyncIds.DOOR)
+// call from main()
+export function setupDoor() {
+	const door = engine.addEntity()
+	Transform.create(door, { position: Vector3.create(8, 1, 8) })
+	MeshRenderer.setBox(door)
+	syncEntity(door, [Transform.componentId, MeshRenderer.componentId], SyncIds.DOOR)
+}
 ```
 
 - **Lifetime:** predefined entities (with a sync ID) persist after the creating player leaves. Player-created entities (no sync ID) are removed when that player disconnects.
@@ -82,7 +85,7 @@ Omit `syncId` only for genuinely dynamic, many-instance, create-and-forget entit
 ## Custom Synced Components
 
 ```typescript
-import { engine, Schemas } from '@dcl/sdk/ecs'
+import { engine, Entity, Schemas } from '@dcl/sdk/ecs'
 import { syncEntity } from '@dcl/sdk/network'
 
 const ScoreBoard = engine.defineComponent('scoreBoard', {
@@ -91,9 +94,14 @@ const ScoreBoard = engine.defineComponent('scoreBoard', {
 	lastUpdated: Schemas.Int64,
 })
 
-const board = engine.addEntity()
-ScoreBoard.create(board, { score: 0, playerName: '', lastUpdated: 0 })
-syncEntity(board, [ScoreBoard.componentId], SyncIds.SCOREBOARD) // a singleton: stable ID
+let board: Entity
+
+// call from main()
+export function setupScoreBoard() {
+	board = engine.addEntity()
+	ScoreBoard.create(board, { score: 0, playerName: '', lastUpdated: 0 })
+	syncEntity(board, [ScoreBoard.componentId], SyncIds.SCOREBOARD) // a singleton: stable ID
+}
 
 function addScore(points: number) {
 	const data = ScoreBoard.getMutable(board)
@@ -125,6 +133,7 @@ For synced entities, set parents with `parentEntity()` instead of `Transform.par
 ```typescript
 import { syncEntity, parentEntity, getParent, getChildren, removeParent } from '@dcl/sdk/network'
 
+// inside main() or a function it calls
 const parent = engine.addEntity()
 const child = engine.addEntity()
 syncEntity(parent, [Transform.componentId], 1)

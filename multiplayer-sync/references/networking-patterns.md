@@ -16,7 +16,6 @@ import { MessageBus } from '@dcl/sdk/message-bus'
 
 type SpawnMessage = {
 	position: { x: number; y: number; z: number }
-	entityEnumId: number
 }
 
 type ChatMessage = {
@@ -25,11 +24,18 @@ type ChatMessage = {
 	timestamp: number
 }
 
+const SCENE_SIZE = 16 // metres per side: 16 per parcel
+const MAX_HEIGHT = 20
+const MAX_CHAT_LENGTH = 200
+
+const inRange = (n: unknown, max: number) => typeof n === 'number' && n >= 0 && n <= max // NaN fails too
+
 const bus = new MessageBus()
 
 bus.on('spawn', (message: SpawnMessage) => {
 	const p = message?.position
-	if (![p?.x, p?.y, p?.z].every(Number.isFinite)) return // the payload is another client's input
+	// the payload is another client's input
+	if (!inRange(p?.x, SCENE_SIZE) || !inRange(p?.y, MAX_HEIGHT) || !inRange(p?.z, SCENE_SIZE)) return
 	const entity = engine.addEntity()
 	Transform.create(entity, {
 		position: Vector3.create(p.x, p.y, p.z),
@@ -37,6 +43,7 @@ bus.on('spawn', (message: SpawnMessage) => {
 })
 
 bus.on('chat', (msg: ChatMessage, sender: string) => {
+	if (typeof msg?.text !== 'string' || msg.text.length > MAX_CHAT_LENGTH) return
 	// Use the sender the callback receives, never an address inside the payload.
 	// Your own emit() is delivered locally with sender 'self', not your address.
 	console.log(`[${sender}]: ${msg.text}`)
@@ -100,9 +107,14 @@ enum SyncId {
 
 // Create once; "remove" = reset + mark inactive, "respawn" = reactivate.
 // `defaults`: the initial values of your own GameState component; `active` is a field of its schema.
-const gameState = engine.addEntity()
-GameState.create(gameState, defaults)
-syncEntity(gameState, [GameState.componentId], SyncId.GAME_STATE)
+let gameState: Entity
+
+// call from main()
+export function setupGameState() {
+	gameState = engine.addEntity()
+	GameState.create(gameState, defaults)
+	syncEntity(gameState, [GameState.componentId], SyncId.GAME_STATE)
+}
 
 function endRound() {
 	GameState.createOrReplace(gameState, { ...defaults, active: false })

@@ -112,10 +112,14 @@ GemData.create(ent, {
 })
 // reset() becomes a free function:
 export function resetGem(entity: Entity, val: number, x: number, y: number) {
-  const d = GemData.getMutable(entity)
-  d.val = val
-  d.posX = x
-  d.posY = y
+  GemData.createOrReplace(entity, {
+    val,
+    posX: x, posY: y,
+    nextPosX: x, nextPosY: y,
+    oldPosX: x, oldPosY: y,
+    lerp: 1, sizeLerp: 0,
+    willDie: false, willUpgrade: false
+  })
 }
 ```
 

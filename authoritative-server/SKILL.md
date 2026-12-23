@@ -131,7 +131,7 @@ room.onMessage('playerJoin', (data, context) => { /* context.from: sender's wall
 - A client's room turns ready when the server's state reply arrives, the moment `isStateSyncronized()` (SDK typo) turns true, and not-ready when the scene room disconnects.
 - Messages carry no request id and no error channel. Request/reply recipe: `{baseDir}/references/room-messages.md`.
 
-**Size limit: keep each room message and each synced component value under 13 KB.**
+**Size limits: keep each room message under 13 KB and each synced component value under 12 KB.**
 - `room.send()` does not split payloads. A message over **13,269 bytes** is lost (the tick's others still go out), with `binary message not sent: N bytes, the limit is 13269 bytes (warned once per scene)` on the first drop only. Unity players silently drop any message over 13 KiB, received or sent.
 - For synced components the SDK drops any single component update over 12 KB, with a `Message too large (N bytes)` console error.
 - Sizing a list from its schema, and splitting by UTF-8 bytes: `{baseDir}/references/room-messages.md`. Never forward an upstream response body (an HTML error page) to a client unchecked.
@@ -147,7 +147,7 @@ room.onMessage('playerJoin', (data, context) => { /* context.from: sender's wall
 **Every `room.onMessage` handler is public.** Any client can send any registered message, whatever the UI shows, and a debug panel behind a key sequence is public too. Guard each dev or test handler (`devRollCycle`, `skipTutorial`) one of three ways:
 - register it only when `isPreview()` is true;
 - check the admin list of Pattern 4 at its top;
-- check an `EnvVar` flag set only in the local `.env` (it reads `''` in production), together with the game phase the handler is meant for.
+- check an `EnvVar` flag set only in the local `.env` (it reads `''` in production unless someone sets it there), together with the game phase the handler is meant for.
 
 **Results the client computes.** A minigame won or a catch landed is a guaranteed win for a modified client: decide it on the server, or bound it (minimum plausible duration, per-wallet daily cap) and keep its reward cheap. A claim the server cannot decide ("a trap hit me") still gets every check it can make: `Number.isFinite` on each number, a per-wallet interval, the player's server-read position inside the region where it can happen, guest status from `PlayerIdentityData`, one reward per wallet. Hits in a shooter are this kind of claim: `{baseDir}/references/runs-and-hit-claims.md`.
 

@@ -31,13 +31,14 @@ Ceilings: **512 KB per value**, **10 MB per World**, shared by every scene in it
 Hold working state in memory and flush it on game over, player leaves, round end, or a periodic debounced save. A `Storage.set` per score change, event or tick fills the 5 request slots shared with `fetch`.
 
 ```typescript
-const scores: Record<string, number> = {}
+const scores: Record<string, number> = {} // filled from Storage.player.get on join, 0 for a new player: see Load-or-create below
 const dirty = new Set<string>()
 
 room.onMessage('claimPoint', (data, context) => {
   if (!context) return
   const address = context.from.toLowerCase()
-  scores[address] = (scores[address] ?? 0) + 1
+  if (scores[address] === undefined) return // not loaded yet: counting from 0 would overwrite the saved score
+  scores[address] += 1
   dirty.add(address)                    // mark for later flush, no Storage call here
 })
 

@@ -127,7 +127,7 @@ For each `new Entity()` block, replace with `engine.addEntity()` and a series of
 - Global key subscriptions (`Input.instance.subscribe`, including `BUTTON_DOWN` / `BUTTON_UP`) → `inputSystem.isTriggered(InputAction.IA_X, PointerEventType.PET_DOWN)` inside a system. See **advanced-input**.
 - SDK6 "intercepting tool" items (a key or magnet acting on whatever is clicked) have no global hit subscriber in SDK7: `{baseDir}/references/api-mapping.md` → Click interception across entities.
 
-**Done when:** `grep -rnE "new OnPointer(Down|Up)|Input\.instance|ActionButton\." src/` returns zero hits and every handler on the step-1 audit list has a `pointerEventsSystem` or `inputSystem` counterpart.
+**Done when:** `grep -rnE "\bOnPointer(Down|Up|HoverEnter|HoverExit)\b|Input\.instance|ActionButton\." src/` returns zero hits and every handler on the step-1 audit list has a `pointerEventsSystem` or `inputSystem` counterpart.
 
 ### 9. Port animations
 
