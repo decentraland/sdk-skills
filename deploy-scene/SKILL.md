@@ -5,39 +5,36 @@ description: "Deploy a Decentraland scene to Genesis City (LAND-based). Use when
 
 # Deploying to Genesis City
 
-Deploy to specific parcels you own or have permission to deploy to.
+Deploy to parcels you own or have permission to deploy to, with `npx @dcl/sdk-commands deploy` or the Creator Hub's **Publish** button. Either builds the scene, uploads it to IPFS and asks a wallet with deploy rights on the parcels to sign.
 
-Deploy with `npx @dcl/sdk-commands deploy` (or the Creator Hub's **Publish** button). It builds the scene, uploads it to IPFS and asks a wallet that owns the parcels (or has deploy permission) to sign.
+| Read | When |
+| --- | --- |
+| `{baseDir}/references/cleanup-pass.md` | Before every publish |
+| `{baseDir}/references/thumbnail.md` | Making, capturing or checking the scene's cover image |
+| `{baseDir}/references/dclignore.md` | Editing `.dclignore`, or a file is missing from the preview or the published scene |
+| `{baseDir}/references/deploy-cli.md` | Deploy flags, uploads of 50 MiB or more, CI, scripting, following or cancelling a deploy, `DEPLOY_*` error codes |
+| `{baseDir}/references/creator-hub-publish.md` | Walking a creator through **Publish** or **Manage**, or decoding a message they read to you |
 
 ## Pre-Deployment Checklist
 
-Before deploying, verify:
-
 1. **scene.json is valid**:
 
-   - `ecs7: true` and `runtimeVersion: "7"`
-   - Correct `parcels` matching your LAND (for Genesis City)
-   - Valid `base` parcel
-   - `main: "bin/index.js"`
-   - In a repo with several scene folders, no two list the same parcel. A deploy overwrites the content on its parcels, and a scene it only partly overlaps loses all of its parcels, overwritten or erased (docs: *Publishing* → overwriting), so the folder deployed last silently wins.
+   - `ecs7: true`, `runtimeVersion: "7"`, `main: "bin/index.js"`
+   - `parcels` matches your LAND, and `base` is one of them
+   - In a repo with several scene folders, no two list the same parcel. **A deploy overwrites the content on its parcels, and a scene it only partly overlaps loses all of its parcels**, so the folder deployed last silently wins.
 
-2. **Discovery metadata is complete** — these four fields decide whether anyone finds and enters the scene, and they are frequently left at template defaults. Check each one and fill in what you can infer from the scene itself; ask the user only for what you can't:
+2. **Discovery metadata is complete.** These four fields decide whether anyone finds and enters the scene, and are often left at template defaults. Fill in what you can infer from the scene; ask the user only for the rest:
 
-   - `display.title` — the scene name, shown under the minimap in-world and in the map modal
-   - `display.description` — one or two sentences on what the scene is. Aim for ~140 characters that say what the player *does* there (verb first, who with, why come back). It is the line on the Places card that earns the tap ([Foundation marketing requirements](https://app.notion.com/p/decentraland/New-Experience-Marketing-Requirements-38b5f41146a580f1bd93c86f8f1ca96d))
-   - `tags` — root-level array, 1-3 Places-dApp categories inferred from the scene's theme. Valid values: `{baseDir}/../create-scene/references/scene-json.md` → Tags (scene categories)
-   - `display.navmapThumbnail` — set, the file exists at that path (`ls` it; the CLI template points at `images/scene-thumbnail.png`), and the image passes every check in **Thumbnail image** below
+   - `display.title`: shown under the minimap in-world and in the map modal
+   - `display.description`: one or two sentences, ~140 characters, that say what the player *does* there (verb first, who with, why come back). It is the line on the Places card that earns the tap ([Foundation marketing requirements](https://app.notion.com/p/decentraland/New-Experience-Marketing-Requirements-38b5f41146a580f1bd93c86f8f1ca96d))
+   - `tags`: root-level array (not under `display`), 1-3 Places-dApp categories inferred from the scene's theme. Valid values: `{baseDir}/../create-scene/references/scene-json.md` → Tags (scene categories)
+   - `display.navmapThumbnail`: set, the file exists at that path (`ls` it; the CLI template points at `images/scene-thumbnail.png`), and the image passes *Thumbnail image* below
 
    Then clear what the templates leave behind: `{baseDir}/references/cleanup-pass.md` → *Template leftovers*.
 
-3. **Code compiles**:
+3. **Code compiles**: `npx tsc --noEmit`.
 
-   ```bash
-   npx tsc --noEmit
-   ```
-
-4. **Scene previews correctly**:
-   Run `npx @dcl/sdk-commands start` to verify the scene works in the Desktop Explorer, the client to judge it by (drive it with **unity-explorer-mcp**). `--web` opens the Bevy web client instead: use it only as a second-client compatibility check. Two clients for multiplayer: **multiplayer-sync** → *Multiplayer Testing*.
+4. **Scene previews correctly**: run `npx @dcl/sdk-commands start` and judge it in the Desktop Explorer (drive it with **unity-explorer-mcp**). `--web` opens the Bevy web client: only a second-client compatibility check. Two clients for multiplayer: **multiplayer-sync** → *Multiplayer Testing*.
 
 5. **Dependencies pinned and installed**:
 
@@ -47,7 +44,7 @@ Before deploying, verify:
 
    `@dcl/sdk` and `@dcl/js-runtime` name an exact version in `package.json`, not `latest` or a caret range (a Multiplayer Server scene: the `auth-server` tag, **authoritative-server** → Setup), and `package-lock.json` is committed, so the deploy builds what you tested: `{baseDir}/../sdk-scenes/references/sdk-versions.md` → *Pin the SDK*.
 
-6. **Assets are within limits** — see the **optimize-scene** skill for full limit formulas per parcel count (triangles, entities, materials, textures) and the height limit, which on LAND is far lower than in the preview. Keep scene load time under 15 seconds by optimizing assets.
+6. **Assets are within limits**: **optimize-scene** has the formulas per parcel count (triangles, entities, materials, textures) and the height limit, which on LAND is far lower than in the preview. Keep scene load time under 15 seconds.
 
    Then do a **size pass on what will actually upload**, before the deploy rather than after a rejection:
 
@@ -56,15 +53,18 @@ Before deploying, verify:
    npx @gltf-transform/cli inspect assets/Models/big.glb   # Textures table: each embedded map's resolution and bytes
    ```
 
-   Embedded 2048 px texture maps are the usual surprise — two generated GLBs carried 17 MB of them in a 34 MB scene. Resize them to 1024 or less (`npx @gltf-transform/cli resize in.glb out.glb --width 1024 --height 1024`, or in Blender — see **optimize-scene**): the converter downscales to 1024 anyway, and the raw file still counts in full. Estimate code size from a production build, not from the project's `bin/index.js`: the preview's dev build carries an inline source map and no minification, while the CLI `deploy` rebuilds with `--production` (minified, no map), typically a fraction of the size. The Creator Hub's **Publish** does the same.
+   - Embedded 2048 px texture maps are the usual surprise. Resize them to 1024 or less (`npx @gltf-transform/cli resize in.glb out.glb --width 1024 --height 1024`, or in Blender, see **optimize-scene**): the converter downscales to 1024 anyway, and the raw file still counts in full.
+   - Estimate code size from a production build, not from the project's `bin/index.js`: the preview's dev build is unminified with an inline source map, while CLI `deploy` and the Hub's **Publish** both rebuild with `--production`, typically a fraction of the size.
 
-7. **`.dclignore` covers all working files** — Blender/FBX sources, concept art, spreadsheets, markdown docs, etc. must not be uploaded. See the `.dclignore` section below.
+7. **`.dclignore` covers all working files** (*.dclignore* below).
 
-8. **Asset references and file names hold up outside your machine** — after moving, renaming or re-exporting assets, run the reference check in **add-3d-models** (*After any move, rename or re-export*), and check letter case (*Letter case* below).
+8. **Asset references and file names hold up outside your machine**: after moving, renaming or re-exporting assets, run the reference check in **add-3d-models** (*After any move, rename or re-export*), and check *Letter case* below.
 
 9. **Cleanup pass: ship only the experience.** Everything that deploys reaches players and is public: work through `{baseDir}/references/cleanup-pass.md` before every publish, CLI or Creator Hub.
 
 ## Deployment Process
+
+**A redeploy that keeps neither the base parcel nor the parcel set creates a new Places listing**: the old one keeps the likes, favorites, ranking and analytics, and its Multiplayer Server storage may be erased. Keep one of the two when moving or growing a published scene, or tell the creator before changing both.
 
 ### Using CLI
 
@@ -76,7 +76,7 @@ npx @dcl/sdk-commands build
 npx @dcl/sdk-commands deploy
 ```
 
-Scenes of **50 MiB or more** upload in 32 MiB batches (`@dcl/sdk-commands` 7.31.0+), printing `Uploaded X MB of Y MB (batch n/N)`; smaller ones go in one request. The linker page shows the upload progress and can cancel it. Batch rules, every flag, deploying from CI without a browser (`DCL_PRIVATE_KEY`), the `/api/deploy` API for scripting, following or cancelling a deploy, and the `DEPLOY_*` error codes: `{baseDir}/references/deploy-cli.md`.
+Scenes of **50 MiB or more** upload in batches (`@dcl/sdk-commands` 7.31.0+), printing `Uploaded X MB of Y MB (batch n/N)`. The linker page shows the upload progress and can cancel it. Deploying from CI without a browser uses `DCL_PRIVATE_KEY` from the CI secret store (`{baseDir}/references/deploy-cli.md`): never ask the user for a private key.
 
 ### Using Creator Hub
 
@@ -84,17 +84,13 @@ Scenes of **50 MiB or more** upload in 32 MiB batches (`@dcl/sdk-commands` 7.31.
 2. Pick **Publish to LAND**, then the parcel: only LAND the wallet can deploy to is listed, and the scene deploys there, not to the parcels still in `scene.json`.
 3. Check the Deploy step's `Total Size {size} / {limit}` (15 MiB per parcel; over it, Publish is disabled) and any **"Your scene will lose its Places listing"** warning, then **Publish** and sign with the wallet. Progress and **Cancel** need `@dcl/sdk` 7.31.0+.
 
-**Publish builds for production itself.** Like the CLI `deploy`, the Hub's **Publish** rebuilds `bin/index.js` with `--production` (minified, no inline source map) before collecting the files, so the Deploy step's `Total Size` counts the production bundle and no manual build is needed. The preview keeps running meanwhile: write no code or `main.composite` until that size shows, or its watcher can swap the dev bundle back in before the files are read (`references/creator-hub-publish.md`).
+**Publish builds for production itself**, so no manual build is needed. The preview keeps running meanwhile: write no code or `main.composite` until `Total Size` shows, or its watcher can swap the dev bundle back in before the files are read.
 
-Every screen, message, the Places-continuity rule and the **Manage → LANDs** pages: `{baseDir}/references/creator-hub-publish.md`.
-
-**The Hub records each accepted publish in `.editor/project.json`** under `info.deployments`, a map keyed `land:<x,y>` or `world:<name>:<x,y>` whose entries hold `publishedAt`, `deploymentHash`, `parcel` and an optional `worldName`. One entry per target — the latest publish to it. Read it to tell a published scene from an unpublished one, or to recover where a scene went; it is editor state, so never hand-write it.
-
-**A redeploy that keeps neither the base parcel nor the parcel set creates a new Places listing**: the old one keeps the likes, favorites, ranking and analytics, and its Multiplayer Server storage may be erased. Keep one of the two when moving or growing a published scene, or tell the creator before changing both.
+**The Hub records each accepted publish in `.editor/project.json`** under `info.deployments`, a map keyed `land:<x,y>` or `world:<name>:<x,y>` whose entries hold `publishedAt`, `deploymentHash`, `parcel` and an optional `worldName`: the latest publish to each target. Read it to tell a published scene from an unpublished one, or to recover where a scene went. It is editor state: never hand-write it.
 
 ### The link to share after publishing
 
-The success panel shows and copies a **web `/jump` link**, which works for players without the desktop client; its **Jump In** button opens the desktop client (`decentraland://`), or that same web link when no app on the machine handles `decentraland://`. After a World publish the link, **Jump In** and the next **Republish to <world>** all target the World. Use the same forms in anything you write for players:
+Give players the **web `/jump` link** (the one the success panel copies): it works without the desktop client. The Hub's **Jump In** button opens the desktop client, or that web link when no app on the machine handles `decentraland://`.
 
 | Target | Share link |
 | --- | --- |
@@ -102,221 +98,93 @@ The success panel shows and copies a **web `/jump` link**, which works for playe
 | World | `https://decentraland.org/jump?realm=NAME.dcl.eth` |
 | Desktop client directly | `decentraland://?position=x,y&dclenv=<env>` (or `?realm=…`) |
 
-`/jump` is canonical — the legacy `/play/...` paths only 301-redirect to it, so do not generate them.
+Do not generate the legacy `/play/...` paths, which only 301-redirect to `/jump`.
 
-## scene.json for Deployment
+## Thumbnail image
 
-```json
-{
-  "ecs7": true,
-  "runtimeVersion": "7",
-  "display": {
-    "title": "My Awesome Scene",
-    "description": "A description for the marketplace",
-    "navmapThumbnail": "assets/Images/thumbnail.png"
-  },
-  "tags": ["art", "social"],
-  "scene": {
-    "parcels": ["0,0", "0,1"],
-    "base": "0,0"
-  },
-  "main": "bin/index.js"
-}
-```
+`display.navmapThumbnail` is the image in the map modal and in the confirmation screen when another scene teleports players there. Always provide one: ask the user whether they have an image or prefer that you capture it with the **unity-explorer MCP**. Without the MCP, ask them for an image rather than shipping without one.
 
-`tags` is root-level, not under `display`. Every field: `{baseDir}/../create-scene/references/scene-json.md`.
+- `.png` or `.jpg`, **16:9** within 1 % (the Creator Hub validates this), recommended **1920x1080 px** (1344x756 for a lighter file). Anything not 16:9 is stretched.
+- **Central square safe area:** parts of the platform crop to the central **1080x1080 px**. Keep text, logos and the main subject inside it.
+- **Under 1 MB (1,048,576 bytes)**: the Worlds content server rejects anything larger at deploy time and nothing local warns you. A plain 1920x1080 PNG can exceed it; export JPEG.
+- The value is a path inside the project, matching the casing on disk exactly (*Letter case*) and not excluded by `.dclignore`, or a URL on a host that serves permissive CORS headers.
+- **Save a custom cover under its own name** (e.g. `assets/Images/cover.png`). The Creator Hub overwrites `assets/Images/autogenerated-thumbnail.png` with a viewport capture, including right before a publish.
 
-### Thumbnail image
+Checks to run on any image before using it, capture commands and crops: `{baseDir}/references/thumbnail.md`.
 
-`display.navmapThumbnail` is the image players see in the map modal when they select the scene's parcels, and in the confirmation screen when another scene teleports them there. Always provide one.
+## Letter case
 
-Spec:
+Deployed content keeps each file's on-disk casing and treats names that differ only in case as the same file. macOS and Windows resolve any casing locally, so none of this shows up in testing:
 
-- `.png` or `.jpg`, **16:9** within 1 % (the Creator Hub validates this), recommended **1920x1080 px** (1344x756 for a lighter file). Other sizes work as long as they keep 16:9 — anything else is stretched
-- **Central square safe area:** parts of the platform show a square crop of the central **1080x1080 px**, cutting ≈ 0.219 of the width off each side (x 420–1500 at 1920 wide, x 280–1000 at 1280 wide). Keep text, logos and the main subject inside it
-- **Under 1 MB (1,048,576 bytes)** — the Worlds content server rejects anything larger at deploy time (`Invalid thumbnail: size … exceeds maximum of 1048576 bytes (1MB)`), and a plain 1920x1080 PNG can exceed it. Nothing local warns you. For a generated cover (Blender render, image tool), export JPEG at high quality: `ffmpeg -i cover.png -q:v 2 cover.jpg` came out around 100 KB at 1344x756. Keep a PNG only if it stays under the cap
-- Best practice: a gameplay screenshot with a clear, distinctive logo overlaid and minimal text, still readable at phone-card size
-- Value is a path inside the project (e.g. `assets/Images/thumbnail.png`) or a URL to an externally hosted image — an external host must serve permissive CORS headers
-- Save a custom cover under its own name (e.g. `assets/Images/cover.png`). The Creator Hub overwrites `assets/Images/autogenerated-thumbnail.png` with a viewport capture whenever it auto-generates a thumbnail, including right before a publish
-
-**Check before pointing `navmapThumbnail` at an image**, whether you captured, rendered or composed it:
-
-1. Byte size and dimensions: `ls -l <path>`, then `sips -g pixelWidth -g pixelHeight <path>` (macOS) or `magick identify -format "%wx%h\n" <path>`.
-2. Crop the central square and look at that, not at the full frame (a title running edge to edge looks fine in the full frame):
-
-   ```bash
-   OUT="${TMPDIR:-/tmp}/thumb-square.png"
-   # macOS
-   H=$(sips -g pixelHeight <path> | awk '/pixelHeight/{print $2}'); sips -c $H $H <path> --out "$OUT"
-   # ImageMagick (any OS)
-   H=$(magick identify -format %h <path>); magick <path> -gravity center -crop ${H}x${H}+0+0 +repage "$OUT"
-   ```
-
-3. Read the square image. **Done when** every word of the text and the main subject are inside it, the ratio is 16:9 and the file is under 1 MB. Otherwise recapture or re-render.
-
-**Capture it yourself — ask the user if instead of providing an image they prefer you to capture it** With the **unity-explorer MCP** (see the **unity-explorer-mcp** skill), run the scene in preview, move the camera to frame a shot that shows what the scene is about — composing so the essential content sits in the middle third, inside the central square — and capture a UI-less PNG with the bundled script:
-
-```bash
-# <skill-dir> is the unity-explorer-mcp skill's base directory
-<skill-dir>/scripts/screenshot.sh --world-only --png -w 1920 -o assets/Images/thumbnail.png
-```
-
-Launching the client windowed at 16:9 (`npm run start -- --mcp -- --windowed-mode --resolution 1920x1080`) makes the frame 16:9 natively, so no crop is needed. Otherwise normalize it:
-
-```bash
-# ImageMagick: center-crop to 16:9 and resize, in one step
-magick assets/Images/thumbnail.png -resize 1920x1080^ -gravity center -extent 1920x1080 assets/Images/thumbnail.png
-
-# macOS, no extra tooling: -c takes HEIGHT then WIDTH, both centered
-sips -g pixelWidth -g pixelHeight assets/Images/thumbnail.png   # read the source size first
-sips -c 1080 1920 assets/Images/thumbnail.png --out assets/Images/thumbnail.png   # center-crop a larger frame
-sips -z 1080 1920 assets/Images/thumbnail.png                              # then resample to exactly 1920x1080
-```
-
-Point `display.navmapThumbnail` at the resulting path. Only if the MCP is unavailable, ask the user for an image rather than shipping the scene without one. Make sure `.dclignore` doesn't exclude the thumbnail — it must be uploaded with the scene.
-
-**Letter case matters** for this path: it must match the folder on disk exactly (*Letter case* below).
-
-### Spawn Points
-
-Spawn points: `{baseDir}/../create-scene/references/scene-json.md` → Spawn Points.
-
-### Letter case
-
-Deployed content keeps each file's on-disk casing, treats names that differ only in case as the same file, and checks one path case-sensitively. macOS and Windows resolve any casing locally, so none of this shows up in testing:
-
-- **Two files whose paths differ only in case fail the deploy before upload** (`Decentraland's file system is case insensitive, the file "…" is repeated`, from catalyst-client `DeploymentBuilder`, which `sdk-commands deploy` uses), whatever folders they sit in: `assets/Images/a.png` beside `assets/images/a.png` is enough. The preview fails on the same pair with `PROJECT_FILES_DUPLICATE_FILE` ("exists with a different casing"). Keep one folder per case-insensitive name.
-- **`display.navmapThumbnail` must match the casing on disk exactly**: the Catalyst checks it case-sensitively against the deployed file list, so a mismatch publishes as `Scene thumbnail '…' must be a file included in the deployment`. In a Creator Hub project the standard folder is **`assets/Images/`** (capital I), where the Hub also writes its autogenerated capture.
-- **Paths in code and in GLBs** resolve case-insensitively in the preview (content paths are lowercased) and in the desktop Explorer (`SceneHashedContent`, `OrdinalIgnoreCase`). Other clients were not checked, so write them with the on-disk casing anyway.
+- **Two files whose paths differ only in case fail the deploy before upload** (`Decentraland's file system is case insensitive, the file "…" is repeated`): `assets/Images/a.png` beside `assets/images/a.png` is enough. The preview fails on the same pair with `PROJECT_FILES_DUPLICATE_FILE` ("exists with a different casing"). Keep one folder per case-insensitive name.
+- **`display.navmapThumbnail` must match the casing on disk exactly**, or the publish fails with `Scene thumbnail '…' must be a file included in the deployment`. In a Creator Hub project the standard folder is **`assets/Images/`** (capital I).
+- **Paths in code and in GLBs** resolve case-insensitively in the preview and the desktop Explorer. Other clients were not checked, so write them with the on-disk casing anyway.
 - **Check casing from a listing** (`ls`, `git ls-files`), never from a file-exists test, which succeeds for any casing on macOS.
-- **On macOS, git does not record a case-only rename made with `mv` or Finder** (`core.ignorecase=true`), so a CI checkout keeps the old casing. Rename through git: `git mv Old.png old.png` (on old git versions, via a temporary name).
+- **On macOS, git does not record a case-only rename made with `mv` or Finder** (`core.ignorecase=true`), so a CI checkout keeps the old casing. Use `git mv Old.png old.png` (on old git versions, via a temporary name).
 
 ## .dclignore — Exclude Files from Upload
 
-The `.dclignore` file, always at the **project root**, lists files and patterns that are **NOT uploaded** to the content server when deploying, and **not served by the local preview** either (see *`.dclignore` also filters the preview* below). Everything in the project folder that isn't matched by `.dclignore` gets uploaded, and the uploaded total counts against the per-parcel MB limits — so only files the running scene actually needs should be deployed.
+`.dclignore`, always at the **project root**, lists what is **NOT uploaded**. Everything else in the project folder uploads and counts against the per-parcel MB limits.
 
-Format: one pattern per line, gitignore rules, **case-insensitive** (sdk-commands uses the `ignore` package). A pattern with no slash, or only a trailing one, matches at any depth: `wearables` and `wearables/` both also exclude `assets/Wearables/…`. Anchor a root-only folder with a leading slash (`/wearables`, or `/wearables/` for folders only). The default from scene templates:
+- **Format:** one pattern per line, gitignore rules, **case-insensitive**. A pattern with no slash, or only a trailing one, matches at any depth: `wearables` and `wearables/` both also exclude `assets/Wearables/…`. Anchor a root-only folder with a leading slash (`/wearables`).
+- **Keep it up to date as the project grows**: add working files (Blender and other 3D sources, draft models, concept art, PSDs, spreadsheets, notes, reference photos) proactively, by extension or folder. A deploy that fails with "Scene is too large" is first a `.dclignore` check.
+- **An excluded file is missing from the preview too, with no 404 and no log line.** When an asset silently fails to load or play, check for a pattern that matches it before debugging anything else.
+- **Exclude by pattern; never whitelist** (`*` plus `!` re-includes): a whitelist drops each new asset until someone edits the list.
+- **Some defaults always apply and `!` cannot re-include them**: anything starting with a dot, and any folder named `export`, `dist` or `thumbnails` at any depth (`assets/Thumbnails/…` included). Name asset folders accordingly.
+- **Keep these uploaded:** `bin/index.js`, `scene.json`, `assets/` (composites, .glb models, textures, sounds, video), the thumbnail referenced in `scene.json`, and any file path referenced in code.
 
-```
-.*
-package-lock.json
-yarn-lock.json
-build.json
-export
-tsconfig.json
-tslint.json
-node_modules
-*.ts
-*.tsx
-.vscode
-Dockerfile
-dist
-README.md
-*.blend
-*.fbx
-*.zip
-*.rar
-*.md
-src
-```
-
-The Creator Hub also adds `cursor.config` and `cursorignore` (editor files the scene templates ship) and `assets/terrain/src` (the terrain tool's editing data) to the scene's `.dclignore` when it creates a scene and before each publish, and clears a leftover *Empty Scene Template* description before publishing. For a CLI deploy of a scene with terrain, add `assets/terrain/src` yourself. In the Hub, the creator can edit the list from Local Assets: files left out are greyed, and right-click offers **Leave out when publishing** / **Include when publishing**.
-
-**Some patterns apply whatever `.dclignore` says.** `sdk-commands` appends its defaults after the file's own lines (`logic/dcl-ignore.ts`), so a `!` line cannot re-include them, and patterns without a slash match at any depth: `.*`, `node_modules`, `node_modules/**`, `package.json`, `package-lock.json`, `yarn-lock.json`, `build.json`, `tsconfig.json`, `tslint.json`, `export`, `dist`, `thumbnails`, `dclcontext`, `**/*.ts`, `**/*.tsx`, `*.md`, `*.map`, `*.blend`, `*.fbx`, `*.zip`, `*.rar`, `README.md`, `Dockerfile`. A file or folder whose name starts with a dot is never uploaded or served, and neither is an asset folder named `export`, `dist` or `thumbnails` anywhere in the tree (`assets/Thumbnails/…` included). Name generated asset folders accordingly.
-
-**Ignore folders and globs, not long file lists.** The preview re-walks the project and tests every file against every pattern on each content request. One team's `.dclignore` listing about 1,330 single files took that from about 0.5 s to 6 s, and with asset bundles on, every wearable and emote lookup then timed out with a 502 (observed 2026-09).
-
-A JSON file that code `import`s is bundled into `bin/index.js`, so the file itself can be ignored. The import needs `"resolveJsonModule": true` in `tsconfig.json`'s `compilerOptions`: the template doesn't set it, and the build's type check then fails with `TS2732`, which stops build, deploy and the Creator Hub's Publish (`start --watch` only prints it).
-
-**Keep it up to date as the project grows.** Whenever working files exist in the project — Blender or other 3D source files, draft models, concept art, PSDs, spreadsheets, markdown notes, reference photos — add them (or their extensions) to `.dclignore` so the deployed scene stays as light as possible. When creating or editing a scene, add these patterns proactively; don't wait for the deploy to fail. Common additions:
-
-```
-*.blend
-*.blend1
-*.fbx
-*.psd
-*.kra
-*.xcf
-*.md
-*.csv
-*.xlsx
-/drafts
-/concept-art
-/reference
-```
-
-Folder names are anchored to the root, so an asset folder deeper in the tree with the same name (`assets/reference/`) still uploads.
-
-If a deploy fails with **"Scene is too large"**, checking `.dclignore` is the first step: working files are often the bulk of the excess, and excluding them reduces upload size with zero impact on the scene.
-
-### `.dclignore` also filters the preview
-
-`npm run start` builds the preview's scene content list from the same publishable-file set as deploy (`getProjectPublishableFilesWithHashes` in `@dcl/sdk-commands`, verified in source), so an excluded asset does not exist for the running scene. The client never requests it: no 404, no log line. An excluded `_emote.glb` makes `triggerSceneEmote` resolve `false` and the emote simply does not play (observed twice, 2026-11, with a whitelist-style `.dclignore` that re-included only some files under `assets/animations/`).
-
-- Exclude by pattern — working-file extensions and folders, as above — and let every asset folder upload by default. A whitelist (`*` plus `!` re-includes) drops each new asset until someone edits the list.
-- When an asset silently fails to load or play in preview and `.dclignore` has `!` lines, grep it for the asset's path before debugging anything else.
-- To confirm a file is served, with the preview running: `curl -s -X POST http://127.0.0.1:8000/content/entities/active -H 'Content-Type: application/json' -d '{"pointers":["0,0"]}' | grep -i <file name>` (put the scene's base parcel in `pointers`). `sdk-commands start` takes the first free port from 8000 up, so a second preview, or the Creator Hub's while one is already running, sits on 8001 or higher: use the port from the preview URL it printed.
-
-**Keep these uploaded:** `bin/index.js`, `scene.json`, `assets/` (composites, .glb models, textures, sounds, video), the thumbnail referenced in `scene.json`, and any file path referenced in code. The default ignores `*.ts`/`src` because only the compiled `bin/index.js` runs.
+Full default list, common additions, the terrain tool's `assets/terrain/src`, imported JSON files, and how to confirm a file is served: `{baseDir}/references/dclignore.md`.
 
 ## Post-Publish: Asset Bundle Conversion
 
-After every publish, the content servers compress all `.gltf`/`.glb` models to asset bundles — a significantly lighter format. The conversion starts immediately but is queued per platform (Windows, Mac). While it runs, players are deliberately served the **last fully-working version** of the scene.
+After every publish, the content servers convert all `.gltf`/`.glb` models to asset bundles, queued per platform (Windows, Mac). Meanwhile players are deliberately served the **last fully-working version** of the scene.
 
-- **Typical time:** **seconds.** Longer for very large scenes or when the conversion servers are busy.
-- **A conversion running more than a couple of minutes is a failure signal**, not normal queuing — check the status endpoint rather than continuing to wait.
-- **The Jump In button appears as soon as the scene is playable**, once upload and conversion are done.
-- **Before a live event:** publish your final version **at least one hour** in advance, to leave room for anything unexpected. Avoid republishing while waiting — each publish restarts the queue.
-- **Check conversion status** in a browser, on the **abgen** registry. Conversion moved from the Unity converters to the abgen generator, and each one publishes to its own registry.
-  - `https://asset-bundle-registry-abgen.decentraland.org/entities/status/<pointer>`: replace `<pointer>` with a scene coordinate (e.g. `20,-34`) or the deployment entity ID. It shows per-platform status under `assetBundles` and LOD status under `lods`. For a World, append `?world_name=myname.dcl.eth`. Conversion is done when `complete` is `true` and `entityId` is the deployment you just made.
-  - `https://asset-bundle-registry-abgen.decentraland.org/queues/status`: lists every scene currently queued for conversion, per platform.
-  - **Not** `asset-bundle-registry.decentraland.org` (without `-abgen`). That is the older Unity converters' registry, and its status and queue no longer match what players get. Observed 2026-11 on a World deploy: the old registry showed both platforms `pending`, about 1,100th in a 1,600-job queue, while the abgen registry already showed both `complete` with an empty queue.
-  - The two registries number bundle versions in separate series (abgen in the `v1000`s, Unity in the `v40`s), so don't compare versions across them.
-- **`/detectabs` chat command:** in-world, tints models green (converted) or red (not yet converted).
-- **Reloading the scene is not enough** to pick up a new version — reload restarts the scene's code but doesn't fetch newly published content. **Any player who already loaded the scene this session keeps seeing the cached version until they fully close and re-enter Decentraland.** That includes you: after conversion completes, quit and relaunch, then re-enter via jump link or `/goto`.
-- **Show which build is running.** Before each build, have a script write the commit hash, the build time and a dirty-tree flag into a generated module (for example `src/build-stamp.ts`), log it at startup and show it small in a corner of the UI. Then a screenshot or a tester's message says which version they ran, and "my fix didn't work" can be told apart from the cache above or a deploy that never landed. At runtime, `getSceneInformation()`'s `urn` also names the deployed entity. Five of 25 Creator Fund scenes added one after testing a stale build (2026-12).
+- **Typical time: seconds**, longer for very large scenes or busy servers. More than a couple of minutes is a failure signal, not normal queuing: check the status instead of waiting.
+- **Before a live event:** publish the final version **at least one hour** in advance. Avoid republishing while waiting: each publish restarts the queue.
+- **Status:** `https://asset-bundle-registry-abgen.decentraland.org/entities/status/<pointer>`, where `<pointer>` is a scene coordinate (e.g. `20,-34`) or the deployment entity ID; for a World, append `?world_name=myname.dcl.eth`. Per-platform status is under `assetBundles`, LOD status under `lods`. Conversion is done when `complete` is `true` and `entityId` is the deployment you just made.
+- **Queue:** `https://asset-bundle-registry-abgen.decentraland.org/queues/status` lists every queued scene, per platform.
+- **Not** `asset-bundle-registry.decentraland.org` (without `-abgen`): that older registry no longer matches what players get, and can show `pending` for a scene that is ready. Its bundle versions (`v40`s) are a separate series from abgen's (`v1000`s).
+- **`/detectabs`** in the in-world chat tints models green (converted) or red (not yet).
+- **Reloading the scene does not fetch a new version.** Any player who already loaded it this session, you included, sees the cached one until they fully close Decentraland and re-enter via jump link or `/goto`.
+- **Show which build is running.** Before each build, have a script write the commit hash, build time and a dirty-tree flag into a generated module (for example `src/build-stamp.ts`), log it at startup and show it small in a corner of the UI. It tells "my fix didn't work" apart from a cached version or a deploy that never landed. At runtime, `getSceneInformation()`'s `urn` also names the deployed entity.
 
-The desktop preview already runs the same conversion locally, so catch conversion issues **before** publishing in its AB panel — see the **optimize-scene** skill ("Local Asset Bundle Preview").
+The desktop preview runs the same conversion locally, so catch conversion issues **before** publishing in its AB panel: **optimize-scene** ("Local Asset Bundle Preview").
 
 ## Troubleshooting
 
-| Error                                                | Cause                                                                | Solution                                                                                                                                                                                                                                                                                           |
-| ---------------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| "You don't have permission to deploy"                | Wallet doesn't own the target LAND/parcels                           | Verify LAND ownership on the marketplace, or get deployment permissions from the LAND owner                                                                                                                                                                                                        |
-| "Scene is too large"                                 | Assets exceed parcel size limits                                     | First add all working files (Blender/FBX sources, concept art, docs) to `.dclignore` — see the `.dclignore` section above. Then check triangle count, file sizes, and texture counts against the limits. See **optimize-scene** skill                                                              |
-| Wallet connection fails                              | Browser popup blocked or MetaMask locked                             | Allow popups, unlock MetaMask, refresh and try again                                                                                                                                                                                                                                               |
-| "Invalid scene.json"                                 | Missing required fields or malformed JSON                            | Verify `ecs7: true`, `runtimeVersion: "7"`, valid `parcels` array, and `main: "bin/index.js"`                                                                                                                                                                                                      |
-| Deploy succeeds but scene is empty                   | `main` field doesn't point to compiled output                        | Ensure `main` is `"bin/index.js"` and run `npx @dcl/sdk-commands build` first                                                                                                                                                                                                                      |
-| Catalyst rejection                                   | Content violates Decentraland content policies                       | Review content guidelines at docs.decentraland.org                                                                                                                                                                                                                                                 |
-| Scene looks broken right after deploy                | Asset bundle conversion not done yet                                 | Type `/detectabs` in chat — red-tinted models are not yet converted. Check conversion status (see above) and wait                                                                                                                                                                                  |
-| Some players see old version, others see new         | Per-platform conversion finishes at different times + client caching | Check both `windows` and `mac` under `assetBundles` in the conversion status endpoint. Once both are `complete`, affected players must fully restart Decentraland                                                                                                                                  |
-| Publication stuck on Converting stage                | Conversion failed, or the scene is queued behind others              | Conversion normally takes seconds, so more than a couple of minutes points at a failure rather than a queue. Check the queue status URL for your entity ID. If not queued, check conversion status — if a platform shows `failed`, republish. If it fails again, report the bug with the entity ID |
-| 3D models missing, black, or untextured after deploy | Conversion still in progress, or textures exceed the conversion cap  | `/detectabs` to check; textures in 3D models are capped to **1024x1024** during conversion                                                                                                                                                              |
-| Scene looks fine up close but broken from a distance | LOD generation (final publish stage) not done yet                    | Check the `lods` values in the conversion status endpoint; LODs don't block close-range testing                                                                                                                                                                                                    |
-| "Scene thumbnail '…' must be a file included in the deployment" (the file plainly exists) | Letter-case mismatch between `display.navmapThumbnail` and the folder on disk (e.g. `assets/images/` vs `assets/Images/`) | `ls assets` and make the path match the folder exactly — see *Letter case* |
-| "Decentraland's file system is case insensitive, the file … is repeated" | Two files whose paths differ only in letter case | Keep one of them, under one folder name — see *Letter case* |
-| "Invalid thumbnail: size … exceeds maximum of 1048576 bytes" | Thumbnail over 1 MB (a plain 1920x1080 PNG can be) | Export JPEG or shrink to 1344x756 — see **Thumbnail image** |
-| `DEPLOY_PARTIAL_NOT_SUPPORTED` | The server can't take batched uploads and the content it is missing is over 200 MB | Shrink the scene (`.dclignore`, texture sizes) or deploy to a server that supports batches — `{baseDir}/references/deploy-cli.md` |
-| `DEPLOY_CANCEL_OUTCOME_UNCERTAIN` | A cancel landed mid-upload and the CLI couldn't tell whether the server published it | Check the scene (conversion status URL above) before deploying again |
-| "Couldn't fetch content file with hash …" | The entity lists a file the server neither received in this deploy nor already stores (`@dcl/content-validator` deployment-size check; the Worlds server has the same message). Not a corrupt file: re-saving it only moves the error to the new hash. Observed 2026-11 on a batched upload with 110+ new files; why a file went missing is not established | Check the hash: `https://peer.decentraland.org/content/available-content?cid=<hash>` (Worlds: `https://worlds-content-server.decentraland.org/available-content?cid=<hash>`). Retry the deploy; if it repeats, report it with the hash and the `sdk-commands` version (**report-sdk-issue**) rather than editing assets |
-| `tsc`/deploy build fails on `node_modules/@dcl/js-runtime/sdk.d.ts` importing a script file that no longer exists | The bundler rewrites that file's `~sdk/script-utils` declaration only while the composite still has at least one script; removing the last Creator Hub script asset leaves the old declaration pointing at the deleted `.tsx` | Delete the `declare module '~sdk/script-utils'` block at the end of `sdk.d.ts` (or `rm -rf node_modules/@dcl/js-runtime && npm install`), then build again. Keeping one script in the scene avoids it |
+`DEPLOY_*` codes: `{baseDir}/references/deploy-cli.md` → *Error codes*.
+
+| Error | Cause | Solution |
+| --- | --- | --- |
+| "You don't have permission to deploy" | Wallet doesn't own the target LAND/parcels | Verify LAND ownership on the marketplace, or get deployment permissions from the LAND owner |
+| "Scene is too large" | Assets exceed parcel size limits | First add all working files to `.dclignore`. Then check triangle count, file sizes and texture counts (**optimize-scene**) |
+| Wallet connection fails | Browser popup blocked or MetaMask locked | Allow popups, unlock MetaMask, refresh and try again |
+| "Invalid scene.json", or the deploy succeeds but the scene is empty | Missing or malformed fields; `main` doesn't point to compiled output | Checklist item 1; run `npx @dcl/sdk-commands build` first |
+| Catalyst rejection | Content violates Decentraland content policies | Review content guidelines at docs.decentraland.org |
+| Models broken, missing, black or untextured right after deploy | Conversion not done yet, or textures exceed the conversion cap | `/detectabs`, then the status URL. Textures in 3D models are capped to **1024x1024** during conversion |
+| Some players see the old version, others the new | Platforms finish at different times, plus client caching | Once both `windows` and `mac` under `assetBundles` are `complete`, affected players must fully restart Decentraland |
+| Publication stuck on Converting | Conversion failed, or the scene is queued behind others | Look for your entity ID in the queue. If not queued and a platform shows `failed`, republish. If it fails again, report the bug with the entity ID |
+| Scene looks fine up close but broken from a distance | LOD generation (final publish stage) not done yet | Check the `lods` values in the status endpoint; LODs don't block close-range testing |
+| "Scene thumbnail '…' must be a file included in the deployment" (the file plainly exists), "… the file … is repeated" | Letter-case mismatch | *Letter case* |
+| "Invalid thumbnail: size … exceeds maximum of 1048576 bytes (1MB)" | Thumbnail over 1 MB | Export JPEG or shrink to 1344x756 |
+| "Couldn't fetch content file with hash …" | The entity lists a file the server neither received in this deploy nor already stores. Not a corrupt file: re-saving it only moves the error to the new hash. Seen on a batched upload with 110+ new files; why a file goes missing is not established | Check the hash: `https://peer.decentraland.org/content/available-content?cid=<hash>` (Worlds: `https://worlds-content-server.decentraland.org/available-content?cid=<hash>`). Retry the deploy; if it repeats, report it with the hash and the `sdk-commands` version (**report-sdk-issue**) rather than editing assets |
+| `tsc`/deploy build fails on `node_modules/@dcl/js-runtime/sdk.d.ts` importing a script file that no longer exists | The bundler rewrites that file's `~sdk/script-utils` declaration only while the composite has at least one script; removing the last Creator Hub script leaves the old declaration behind | Delete the `declare module '~sdk/script-utils'` block at the end of `sdk.d.ts` (or `rm -rf node_modules/@dcl/js-runtime && npm install`), then build again. Keeping one script in the scene avoids it |
 
 ### Genesis City vs Worlds
 
-|                   | Genesis City                                  | Worlds                                                            |
-| ----------------- | --------------------------------------------- | ----------------------------------------------------------------- |
-| **Requirement**   | Own LAND parcels                              | Own DCL NAME or ENS domain                                        |
-| **Parcel limits** | Enforced (entity/triangle budgets per parcel) | Not constrained by LAND                                           |
-| **Max size**      | 100×100 parcels (**sdk-scenes** → *Size cap*) | 100×100 parcels (**sdk-scenes** → *Size cap*)                     |
-| **Visibility**    | Shown on the Genesis City map                 | Listed on Places page (opt-out available)                         |
-| **Sky image**     | Up to 1024x512                                | Up to 4096x2048 with a `*_skybox` file name (**lighting-environment** → `references/sky-sun-fog.md`) |
-| **Deploy target** | Default Catalyst network                      | `--target-content https://worlds-content-server.decentraland.org` |
-| **Best for**      | Permanent installations, high-traffic scenes  | Testing, personal spaces, events                                  |
-
 To deploy to a World, use **deploy-worlds**.
+
+| | Genesis City | Worlds |
+| --- | --- | --- |
+| **Requirement** | Own LAND parcels | Own DCL NAME or ENS domain |
+| **Parcel limits** | Enforced (entity/triangle budgets per parcel) | Not constrained by LAND |
+| **Max size** | 100×100 parcels (**sdk-scenes** → *Size cap*) | 100×100 parcels |
+| **Visibility** | Shown on the Genesis City map | Listed on Places page (opt-out available) |
+| **Sky image** | Up to 1024x512 | Up to 4096x2048 with a `*_skybox` file name (**lighting-environment** → `references/sky-sun-fog.md`) |
+| **Deploy target** | Default Catalyst network | `--target-content https://worlds-content-server.decentraland.org` |
+| **Best for** | Permanent installations, high-traffic scenes | Testing, personal spaces, events |
 
 ## Earning from the published scene
 
-**Tipping:** to let visitors tip the scene creator in MANA, set the root-level `creator` wallet address in `scene.json`: `{baseDir}/../create-scene/references/scene-json.md` → Fields.
-
-**Creator Fund:** a published scene can be enrolled for USDC rewards based on the new players, playtime and return visits it generates. Publishing is the prerequisite; the creator opts in from the **Earn** tab in Creator Hub, signing with the wallet that owns the LAND, NAME or World. Program facts, eligibility and the current Season: `{baseDir}/../dcl-gdd/references/funding-and-scope.md` → Creator Fund.
+- **Tipping:** set the root-level `creator` wallet address in `scene.json` so visitors can tip the creator in MANA: `{baseDir}/../create-scene/references/scene-json.md` → Fields.
+- **Creator Fund:** a published scene can be enrolled for USDC rewards based on the new players, playtime and return visits it generates. The creator opts in from the **Earn** tab in Creator Hub, signing with the wallet that owns the LAND, NAME or World. Program facts, eligibility and the current Season: `{baseDir}/../dcl-gdd/references/funding-and-scope.md` → Creator Fund.

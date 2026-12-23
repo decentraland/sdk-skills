@@ -1,6 +1,6 @@
 # Reporting service contract
 
-`scripts/report.mjs` sends reports to `POST <endpoint>/reports`. The service turns each report into an issue in a private GitHub repository the SDK team triages. This file is the contract the service implements; change both together.
+`scripts/report.mjs` sends reports to `POST <endpoint>/reports`. The service turns each report into an issue in a private GitHub repository the SDK team triages. Change this contract and the service together.
 
 The endpoint is the `DEFAULT_ENDPOINT` constant in `scripts/report.mjs` (`https://sdk-issue-reports.decentraland.org`), overridable with `DCL_SDK_ISSUE_REPORTS_URL`. The override must be an https URL (http only on `localhost` or `127.0.0.1`). Setting it to `none`, `off` or empty, or to anything else, keeps reports validated and queued in the ledger as `pending` without sending them.
 
@@ -22,7 +22,7 @@ The endpoint is the `DEFAULT_ENDPOINT` constant in `scripts/report.mjs` (`https:
 
 The script has already redacted paths, addresses, emails, keys, credential pairs and tokens. The service applies its own redaction too, with the same patterns. `fingerprint` and `skill` are never redacted, because they become the issue footer and labels, so both sides refuse a slug whose hex-only segments add up to 32 or more characters (a key or hash, even split up) or that has more than 10 segments (a seed phrase).
 
-The script never sends while the agent waits. `submit` queues the report and starts a detached background process that sends it; `check` starts that process only when reports are already queued. One process per scene sends at a time, least recently tried report first, until the queue is empty. It waits up to 30 seconds per request, above the service's 20-second budget for GitHub calls, so it does not give up on, and later resend, a report the service is still filing.
+The script never sends while the agent waits. `submit` queues the report and starts a detached background process that sends it; `check` starts that process only when reports are already queued. One process per scene sends at a time, least recently tried report first, until the queue is empty. It waits up to 30 seconds per request, above the service's 20-second budget for GitHub calls, so it never resends a report the service is still filing.
 
 Before sending, the script fits the payload to the limits above after redaction (which can lengthen text): each field is cut to its limit, then the description and workaround are shortened until the JSON body is under 30,000 bytes. `sdkVersion` is sent only when it looks like a version or range (`1.2.3`, `^7.8.1`), never a `file:` path, URL or tarball.
 
