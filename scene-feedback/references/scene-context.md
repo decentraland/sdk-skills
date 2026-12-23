@@ -32,6 +32,5 @@ surface only the rationale and assumptions needed for the creator's decision.
 
 Distinguish verified setup requirements/blockers from compatibility hypotheses. Useful
 question/timing planning can continue under stated assumptions while dependent implementation
-waits for resolution. Keep technical decisions separate from the three planning paths;
-investigate setup or alternative architectures only within the requested integration/debug
-scope. A setup uncertainty need not turn content review into unrelated solution choices.
+waits for resolution. Investigate setup or alternative architectures only within the requested
+integration/debug scope.

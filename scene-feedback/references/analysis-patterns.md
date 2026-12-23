@@ -1,8 +1,7 @@
 # Investigative patterns
 
-Use these as possible lines of inquiry when interpreting collected responses, in any output
-format. Select those relevant to the goal and available evidence. Report unsupported or
-small-group observations as questions to investigate rather than established patterns.
+Lines of inquiry for collected responses, in any output format. Report unsupported or
+small-group observations as questions to investigate, not established patterns.
 
 - **Concentrated friction:** check whether a theme clusters by platform, scene version, or
   trigger. Show the relevant group sizes and account for different question wording or
@@ -35,5 +34,4 @@ unique respondents supporting a theme within the relevant cohort, and state the 
 Report spontaneous praise as mentions within that cohort; it does not establish overall
 enjoyment or rule out problems in gameplay that was not assessed.
 Use “most” or “a majority” only when that count supports it; frequency alone does not measure
-severity. Surface a rare serious issue separately when warranted. Treat proposed fixes as
-hypotheses rather than facts established by complaints.
+severity.

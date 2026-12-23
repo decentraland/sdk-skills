@@ -4,13 +4,11 @@ This section order and template contract belong to the [Creator Success route](c
 General design can use the optional core-lens exploration below without adopting these stages,
 fields or the Retention/Social sequence.
 
-The interview order, which is **not** the document order. Sections are ordered by dependency: each
-answer constrains the ones below it. Apply hard rule 4's write-before-reply sequence after
-each answer that changes content, including a partial seed. Keep template order on disk while asking in this order.
-A plausible detail needed to fill a cell is still a new decision: hard rule 1 applies.
-The template supplies **all fields, table cells and caps** — the step's own
-block is `assets/gdd-template/s<N>.md`; this map supplies sequencing, dependencies and
-section-specific moves — it is not a second field checklist.
+The interview order, which is **not** the document order: sections are ordered by dependency, each answer
+constraining the ones below it. Keep template order on disk. A plausible detail needed to fill a cell is
+still a new decision (hard rule 1), and every answer is saved before the next question (hard rule 4). The
+template supplies **all fields, table cells and caps**: the step's own block is
+`assets/gdd-template/s<N>.md`. This map adds sequencing and section-specific moves.
 
 Section numbers follow the template: §0 TL;DR · §1 Player Promise · §2 First Minutes & How to Play ·
 §3 Core Loop · §4 Why Players Come Back · §5 Social by Design · §6 Mobile-First · §7 World, Look &
@@ -21,25 +19,18 @@ that sounds resolved but is not. **Load** = the knowledge reference to read when
 **Park** = what in this section is *always* a claim rather than a decision, and therefore belongs in
 the Hypothesis Log ([parking.md](hypothesis-log/parking.md)).
 
-**Load is per step:** the section's knowledge reference, named in the step's file — shapes, smells,
-probes, deck excerpts and the provenance of every number (hard rule 5). [playbook.md](playbook.md)
-(standing rules, platform fit, success criteria, voice) is read once, at the first step. A reference
-is read once per session: a later Load line naming a file already in context is a pointer, not a
-re-read.
+**Load** each step's reference once per session, when the step begins; [playbook.md](playbook.md) (standing
+rules, platform fit, success criteria, voice) at the first step. Cluster related table rows into one decision
+(Step G shows the §5 clusters). After roughly 2–5 exchanges, notice whether the exploration is productive; if
+it stalls, offer once: keep exploring, or hear a concrete proposal from you? Never interrupt fruitful
+brainstorming to meet a count.
 
-Cluster related table rows into one decision per hard rule 2 (Step G shows the §5 clusters).
-After roughly 2–5 exchanges, notice whether the exploration is productive; this is not a limit.
-If it stalls, offer once: keep exploring, or hear a concrete proposal from you? Follow their
-choice. Do not interrupt fruitful brainstorming to meet a count or force a yes/no decision.
-
-**On the Harvest route (1E):** fill every step from the repo first — scene code, experiment files,
-`ideas.md`, `decisions.md` — and interview only the holes. The map's order still applies to the
-holes; the steps filled from the repo are announced, not asked. Reading the code needs no
-procedure, but it has a hard edge: a repo shows **what was built**, never why, never whether it is
-fun, never who it is for. Readable: the verbs, the loop steps, cycle length, player counts, what
-already runs on mobile. Not readable: the promise, the pillars, the audience, the return hooks, and
-every *why* — infer one of those and it is `[agent-decided]` until the owner says otherwise. Say in
-one line which fields came from the repo.
+**On the Harvest route (1E):** fill every step from the repo first (scene code, experiment files, `ideas.md`,
+`decisions.md`), announce those steps, and interview only the holes, in map order. A repo shows **what was
+built**, never why, whether it is fun, or who it is for. Readable: the verbs, the loop steps, cycle length,
+player counts, what already runs on mobile. Not readable: the promise, the pillars, the audience, the return
+hooks, and every *why* — infer one of those and it is `[agent-decided]` until the owner says otherwise. Say
+in one line which fields came from the repo.
 
 ---
 
@@ -58,26 +49,18 @@ measurements or the experimental gate. For example: *"The loop is taking shape. 
 what feels good in the action, what could keep repetition ten interesting, or how the player
 reads what is happening? We might find a new angle or something small to try."* Adapt to this game.
 
-On acceptance, use the **Current question** table in [topic-index.md](topic-index.md) to read the relevant playbook blocks
-(unless already loaded), then select two or three useful lenses. Start with one: connect it to
-a concrete game moment through a question, imagined episode or small experiment. Follow the
-owner's response rather than presenting a lecture or completing a fixed list. Do not load all
-five files by default. Lenses are compatible views, not mutually exclusive game directions:
-movement, composition and familiar repetition can coexist. Ask for a trade-off only when this
-game has a concrete conflict. Keep alternative explanations and uncertainty; a suggestion is not an
-owner decision and a word run is not a playtest.
+On acceptance, use the **Current question** table in [topic-index.md](topic-index.md) to read the relevant
+blocks, then select two or three useful lenses. Start with one: connect it to a concrete game moment through a
+question, imagined episode or small experiment, and follow the owner's response. Lenses are compatible views;
+ask for a trade-off only when this game has a concrete conflict. A suggestion is not an owner decision and a
+word run is not a playtest.
 
-This is an optional interview move, also in doc-only; build invitations still follow that mode.
-If an equivalent exploration already happened naturally, do not repeat the offer. Record the
-offer/answer briefly in decisions.md so Resume does not repeat it. Declining or skipping delays
-nothing. Do not stack it with the HTML offer or pilot review; respect a request to stop.
-Pilot review checks the record; this move explores the game. Acceptance here is not required
-for ordinary question-driven reference loading or the agent's own factual checks.
+It is optional, also in doc-only, and declining delays nothing. Do not repeat the offer if an equivalent
+exploration already happened or `decisions.md` records an answer, and do not stack it with the HTML offer or
+pilot review.
 
-**The steps live one per file** in [section-map/](section-map/), `a.md`–`k.md`, in the order
-below — load a step's file the moment the step begins (with its Load), never the whole set up
-front. Steps out of the current stage's scope are never
-loaded at all.
+**The steps live one per file,** in the order below. Load a step's file the moment the step begins, never the
+whole set; steps out of the current stage's scope are not loaded at all.
 
 - **Step A — The seed (feeds §1):** [section-map/a.md](section-map/a.md)
 - **Step B — §3 Core Loop:** [section-map/b.md](section-map/b.md)

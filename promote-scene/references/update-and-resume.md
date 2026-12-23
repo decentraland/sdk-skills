@@ -8,7 +8,7 @@ cp {baseDir}/scripts/build_kit.py promote/tools/build_kit.py     # always first:
 python3 promote/tools/build_kit.py --skill {baseDir}/scripts     # WARNING = broken or stale, NOTE = the kit's state
 ```
 
-Copy the builder before running it. A kit made before the stale-tool check has a `build_kit.py` that ignores `--skill` and prints no notes, so the kit would look current. The new builder stops on an option it does not know.
+Copy the builder before running it. An old kit's `build_kit.py` may ignore `--skill` and print no notes, so the kit would look current.
 
 - Outputs are missing (`kit-data.js`, `images/keyart/`, `images/social/`, `copy.md`) → **Resume**: a run stopped mid-way.
 - The kit is complete and the scene has moved on (deployed, renamed, redesigned, an event passed) → **Update**.

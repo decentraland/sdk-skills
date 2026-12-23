@@ -4,7 +4,7 @@ Two separate concerns: how the kit may refer to Decentraland (optional, with rul
 
 ## Mentioning Decentraland is optional
 
-A game on the platform does not have to name Decentraland or show its logo. The kit promotes the **creator's** game under the **creator's** brand. Mention Decentraland where it helps the reader (the jump-in link is on decentraland.org anyway, "free, in your browser, on Decentraland" earns the tap), and leave it out where the post is about the game's world and voice. Never make the Decentraland logo the hero of a post image.
+A game on the platform does not have to name Decentraland or show its logo. The kit promotes the **creator's** game under the **creator's** brand. Mention Decentraland where it helps the reader ("free, in your browser, on Decentraland" earns the tap), and leave it out where the post is about the game's world and voice. Never make the Decentraland logo the hero of a post image.
 
 ## Name usage ("How to Talk About Decentraland", brand guidelines p. 30)
 
@@ -35,15 +35,15 @@ Rules when a logo does go on a kit image (key art corner, X header, "available o
 Source: https://decentraland.org/content (read 2026-10-19). Promo material is public content about content on the platform, and the same policy applies to what it shows. The relevant points:
 
 - The creator must own, or hold a licence for, everything in the scene and in the kit: the title, the logo, the 3D models, textures, music, voice lines and any image the posts use (section 6). Third-party IP without a licence is prohibited content (2.2), and using the platform grants no licence to other creators' content (section 8).
-- Content must not be false or misleading (2.4) and the creator warrants it is accurate (6b). This is the policy reason behind **RULE: No invented facts**: a post that claims a feature the game lacks, or shows a render of something not in the scene, is a policy problem, not only a taste one.
+- Content must not be false or misleading (2.4) and the creator warrants it is accurate (6b). A post that claims a feature the game lacks, or shows a render of something not in the scene, is a policy problem.
 - Restricted content (intensely violent or graphic, gambling, sexually explicit) is 18+ and needs clear warnings (section 5). If the game is in that territory, the posts and images must carry the same warning and must not be aimed at a general audience; say so in the README. Gambling content additionally needs licensing and geo-blocking (section 3), which is out of this skill's scope: flag it.
 - No personal information in content (section 6): no real names with contact details, no addresses, in copy or in screenshots.
 
 What this skill does:
 
-- **Title**: flag a known franchise, an existing game's name, a brand or a celebrity in the title. Say "possible conflict: …" and leave it to the creator. Never write that a check passed (same rule as the marketing checklist).
+- **Title**: flag a known franchise, an existing game's name, a brand or a celebrity in the title. Say "possible conflict: …" and leave it to the creator. Never write that a check passed.
 - **Logo and key art**: the generated wordmark uses a system font and the game's colours, so it is the creator's. Do not imitate a known logo's lettering or a franchise's trade dress even when the creator asks for "something like X".
 - **Models and audio**: a scene built from Creator Hub asset packs or the creator's own GLBs is fine to render. If `design/references.md` or the asset folder names third-party models, fonts or music (CC BY, store assets, ripped game assets), check the licence allows promotional use and attribution is in place. Credits for the scene's assets go in the scene description, not in posts; list the gap in the README. Music added to a post video is the exception: its credit goes with the video (`video-posts.md` > Audio).
 - **Inspirations** (another game, film, meme): they stay out of the copy unless the owner opts in, and even then as "inspired by", never as a comparison that implies affiliation. Never use another property's characters, names, art or quotes in posts or images.
 - **Avatars and people**: screenshots with other players' avatars or names should be used only with their consent; prefer footage of the creator's own avatar. Wearables shown in footage are fine.
-- **README**: a short "Rights" note listing what was flagged (title, third-party assets, restricted-content warnings), with the two links above, so the creator can resolve them before posting. When a post video was made, add the tool's own terms: Remotion is free for individuals, non-profits and for-profit companies with up to three employees, and larger for-profit organisations need a company licence (https://www.remotion.dev/docs/license).
+- **README**: a short "Rights" note listing what was flagged (title, third-party assets, restricted-content warnings), with the two links above, so the creator can resolve them before posting. When a post video was made, add Remotion's licence line (`video-posts.md` > Setup).

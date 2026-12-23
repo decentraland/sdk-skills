@@ -41,7 +41,7 @@ Name the claim, explain the conflicting or insufficient evidence, and propose th
 
 ### Appendix: skill use
 
-A small table: skill, bucket (invoked/loaded, partial read, located only, installed with no evidence of use, relevant in hindsight), when it was consulted relative to the failure, access method, and a local evidence reference (transcript file relative to its transcript root, with line or timestamp; commit hash). No absolute home paths. No full transcript excerpts.
+A small table: skill, bucket (invoked/loaded, partial read, located only, installed with no evidence of use, relevant in hindsight), when it was consulted relative to the failure, access method, and a local evidence reference (transcript file relative to its transcript root, with line or timestamp; commit hash).
 
 ## Entry format
 
@@ -56,7 +56,7 @@ Each substantive finding makes these six points clear, in prose or as a short li
 
 Add the classification next to the title, using the same names as the skill: incorrect skill guidance, missing guidance, discoverability or workflow weakness, agent error, SDK/Explorer/Creator Hub defect, unverified hypothesis.
 
-Illustrative entry. It shows only the format, not a real gap: the scenario is hypothetical, and the current `add-interactivity` skill already documents this behaviour ("What the outline draws"). Don't copy it into a report or treat it as a known issue.
+Illustrative entry, for the format only (hypothetical: `add-interactivity` already documents this). Don't copy it into a report.
 
 > **Hover outline lit up the whole parent model** (missing guidance, in a hypothetical skill that omitted it)
 > 1. Skill: `add-interactivity`, section on pointer events.

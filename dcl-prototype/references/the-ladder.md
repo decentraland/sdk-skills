@@ -4,10 +4,9 @@ Two build rungs, plus an optional check before any build. The rung is chosen in 
 recorded in `Tested on` when the experiment closes.
 
 > **Escalation discipline.** Try the cheapest method that can actually answer the question.
-> Arithmetic can settle rule-based quantities and bounds before a build, when its inputs suffice.
-> Apply [arithmetic evidence](../../dcl-gdd/references/hypothesis-log/arithmetic.md); a conditional
-> scenario is not a measured behavioural result. Missing inputs call for a focused check, not an
-> automatic build or a forced verdict.
+> [Arithmetic](../../dcl-gdd/references/hypothesis-log/arithmetic.md) can settle rule-based quantities and
+> bounds before a build, when its inputs suffice; missing inputs call for a focused check, not an automatic
+> build or a forced verdict.
 
 ## 0 · Before a build: audience check
 
@@ -48,12 +47,10 @@ multiplayer, with real people in the scene. Unless the brief argues otherwise, a
 (kill-check held) or `failed` — `validated` takes measured evidence, arithmetic or an
 agent-instrumented run.
 
-> **Runtime facts are checked, not assumed.** Before claiming anything about what is running — which
-> client the preview launched, whether an MCP server is up, whether a restart is needed after a
-> config change — check the live thing itself. The preview port varies (Creator Hub has served 8000
-> *and* 8001): find it by probing `/scene.json`, never by trusting a number from any doc, including
-> this one. Hot-reload is broader than it looks — it has survived a `scene.json` parcel change — so
-> "restart required" is a claim to verify, not to issue.
+> **Runtime facts are checked, not assumed:** which client the preview launched, whether an MCP server is
+> up, whether a restart is needed. The preview port varies: find it by probing `/scene.json`, never from a
+> number in a doc. Hot-reload can survive a `scene.json` parcel change, so verify "restart required" before
+> saying it.
 
 **Who launches — ask first.** The owner may prefer to launch the scene themselves from Creator Hub
 (their everyday workflow, their client), or want you to run the preview server and push the
@@ -75,7 +72,7 @@ Record in the Brief **who runs the sessions**, as a question to the owner with a
 - **The skill itself, via MCP** — mechanical validation only: the scene runs, the metric records,
   the physics does what the brief says. **Never a fun verdict** — fun is felt by a human.
 - **The creator, by hand** — the only source of a *feel* verdict, and in an early experiment usually the only tester
-  available. For Creator Success testing, use the program's external-player protocol when supplied.
+  available.
 - **Both** (*recommended default*): the skill smoke-tests through MCP first, so the creator's first
   session is spent feeling the mechanic — not discovering that it doesn't compile.
 
@@ -92,11 +89,9 @@ Mobile** → point the phone camera at it. Phone and machine must share
 one Wi-Fi — a personal hotspot beats corporate isolation. Hot-reload reaches the phone, so you
 iterate without re-scanning.
 
-A **mobile-sensitive** hypothesis under the chosen target scope still closes with a terminal
-suffix at the verdict (`_validated` / `_survived` /
-`_failed`); the index renders *… — mobile pending* from `Mobile-sensitive: yes` + `Tested on:
-desktop` while that is true. Offer the mobile check when relevant to the chosen target, including
-at core-loop stage close when using stages; record the answer and never force it.
+A **mobile-sensitive** hypothesis still closes at its desktop verdict and shows as *mobile pending*; when to
+offer the mobile check: [parking](../../dcl-gdd/references/hypothesis-log/parking.md#writing-a-hypothesis-worth-parking).
+Record the answer and never force it.
 
 Cheap proxies still come before the pass: one screenshot on one phone answers "is this readable at
 arm's length"; thumb-reach and tap-target questions are answerable on a still image; asset-weight
@@ -115,10 +110,9 @@ arithmetic precedes any frame-rate measurement.
 
 ## Numbers
 
-> **Never quote numeric scene budgets from memory.** Triangle, entity, texture and file-size limits are
-> deliberately absent from this file. Look them up in the current SDK7 documentation before a number
-> goes into a brief or a verdict, and cite where it came from. A wrong budget carried into a proposal
-> is worse than a `TBD:` with a plan to check it.
+> **Never quote numeric scene budgets from memory.** Look up triangle, entity, texture and file-size limits
+> in the current SDK7 documentation before a number goes into a brief or a verdict, and cite the source. A
+> wrong budget is worse than a `TBD:` with a plan to check it.
 
 For Creator Success work, the program's performance bar (frame-rate targets, player counts) lives in the program doc and in
 `dcl-gdd`'s `references/mobile-first.md` — read it there rather than restating it here.

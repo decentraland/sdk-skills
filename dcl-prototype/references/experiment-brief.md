@@ -1,37 +1,28 @@
 # The Brief — Pre-Registering the Verdict
 
 The brief exists so the experiment can fail. It is written **before** the build, because the criterion
-is what shapes the build: what to fake, what to observe, what not to make. An exploratory build
-can discover a useful question; do not retroactively call it a pre-registered test.
+shapes the build: what to fake, what to observe, what not to make.
 
 ## Exploratory try
 
-For an early toy or a sound/movement/look trial, agree only the playable interaction or impression to explore
-and the build boundary, reusing the owner's request. No metric, numeric threshold or H-file is required.
-Save the intent and build location in an existing dated note under `design/`; create one only if
-needed and resume from it. No fixed headings or Hypothesis Log index is needed for this note.
-Use [Build](../SKILL.md#2--build) for SDK sources and relevant playbooks, and
-[minimal-build guidance](greybox-build.md) for the selected action. Record a smoke check before
-offering a pass; if the owner asks to try immediately, hand it over and record smoke as skipped.
-Neither requires a `## Sessions` section. Record actual human observations separately from smoke.
+For an early toy or a sound/movement/look trial, agree only the playable interaction or impression to explore and the
+build boundary, reusing the owner's request. No metric, threshold, H-file, `## Sessions` or index is required.
 
-Build, let the owner try, then adjust what they choose. Changes to layout, light, sound, density
-or an asset can be normal exploration, not a breach of a fixed brief. Keep the current intent and
-build changes in the note; park the previous direction if they switch. Do not require a new
-invocation or an H-file for each revision. Clarify a real ambiguity, not every already-requested edit.
-A preference after several changes can guide the next version without proving which change caused
-it. For a causal question, offer a narrower comparison; do not impose it on creative iteration.
-Keep the question, build/change, conditions, observations and limits together in this note.
-Save before a break. Do not suggest the expected feeling before they try it.
-
-End with what they noticed and what remains unknown, not validated/survived/failed. Save taste
-decisions with attribution; any GDD summary remains an observation, not proof. Apply the shared
-[write-back and pilot review](../../dcl-gdd/references/hypothesis-log/verdicts.md#ownership)
-to changed document claims. A later experiment earns its H-file under the parking contract,
-with an agreed criterion before its test; earlier exploration stays separate evidence.
-Close with the current build, what remains unknown and the owner's chosen next step: another
-adjustment, a pause, or a return to design. No next H-ID or GDD handoff is compulsory. When a
-handoff is useful, reuse the established chat/path; ask about the destination only if unclear.
+- **Note:** save the intent and build location in an existing dated note under `design/`, creating one only if needed.
+  Keep the question, build/change, conditions, observations and limits together there, and save before a break.
+- **Build** from [the build phase](../SKILL.md#2--build) and [minimal-build guidance](greybox-build.md). Record a smoke
+  check before offering a pass, separate from human observations; if the owner asks to try immediately, hand it over and
+  record smoke as skipped.
+- **Adjust what the owner chooses.** Changes to layout, light, sound, density or an asset are normal exploration and need
+  no new H-file. Park the previous direction if they switch. Clarify a real ambiguity, not every requested edit.
+- **A preference after several changes** guides the next version without proving which change caused it. Offer a narrower
+  comparison for a causal question; do not impose it.
+- **End** with what they noticed and what remains unknown, not validated/survived/failed, and the owner's chosen next step:
+  another adjustment, a pause, or a return to design. Save taste decisions with attribution; a GDD summary remains an
+  observation. Apply the shared
+  [write-back and pilot review](../../dcl-gdd/references/hypothesis-log/verdicts.md#ownership) to changed document claims.
+- A later experiment earns its H-file under the parking contract, with a criterion agreed before its test; the earlier
+  exploration stays separate evidence.
 
 ## The pre-registered pair
 
@@ -44,9 +35,6 @@ The Brief pre-registers **two lines**, judged unchanged at the end:
   owner's impression is evidence about this pass, not about every player's response or the cause.
   A kill-check that holds writes `survived`; one that fails can write a failure of that check only,
   under the shared verdict limits.
-
-For Creator Success testing, use the program's separate external-player protocol when supplied;
-it is not bundled here or required for a standalone experiment.
 
 > **If you cannot describe what failure looks like, it is still an assumption, not a hypothesis.**
 
@@ -112,16 +100,13 @@ it feels through cannot be a stand-in.
 number, economy as arithmetic on paper, other players as a second window or a scripted entity, art as
 primitives, persistence as nothing at all.
 
-**Not building** is the section that saves the week. Write down what you are tempted by — the menu,
-the score screen, the second mechanic, the nicer model — so that hour four has something to lose an
-argument to.
+**Not building** saves the week. Write down what you are tempted by: the menu, the score screen, the
+second mechanic, the nicer model.
 
 ## When the brief changes mid-experiment
 
-The build is expected to change between passes — fix the instrument between owner passes and log
-what changed; that is the method, not a violation. The criterion is different: it is fixed. If a change to the
-build genuinely invalidates it — the fix altered the very thing the number measured — that is a
-**return to the Brief step**: append the new pre-registration to `## Sessions`, marking from which
-session it applies — the original criterion in `## Brief` stays untouched, so what was promised is
-never rewritten — and count the earlier sessions separately. Recorded openly it is good science. Done
-quietly it is why nobody trusts playtest numbers.
+The build is expected to change between passes: fix the instrument and log what changed. The criterion is
+fixed. If a build change genuinely invalidates it (the fix altered the very thing the number measured),
+**return to the Brief step**: append the new pre-registration to `## Sessions`, marking from which session
+it applies, leave the original criterion in `## Brief` untouched, and count the earlier sessions
+separately.

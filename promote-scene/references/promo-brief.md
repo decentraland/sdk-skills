@@ -1,6 +1,6 @@
 # Promo brief: when the scene has no design docs
 
-Use this when the scene has no `design/gdd.md` and no `design/` notes (common for older scenes). Do not write posts from guesses. A repo shows **what was built**: the verbs, the spaces, the strings, the player count. It never shows the promise, the audience, what is worth showing or what must stay secret. Those come from the creator.
+Use this when the scene has no `design/gdd.md` and no `design/` notes. A repo shows **what was built**: the verbs, the spaces, the strings, the player count. It never shows the promise, the audience, what is worth showing or what must stay secret. Those come from the creator.
 
 ## Step 1: harvest what the repo proves (before asking anything)
 
@@ -69,7 +69,3 @@ Creator: <endings, solutions, twists>
 ## Harvested from the repo
 - <fact> (<file>)
 ```
-
-## Allowed sources for every claim
-
-`design/` (GDD, decisions, ideas, references, the promo brief), the repo (code, scene, assets), or the creator's answer in this session. Anything else is `[CHECK: …]` or stays out of the copy.

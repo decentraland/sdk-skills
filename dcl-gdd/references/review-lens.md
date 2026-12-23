@@ -1,49 +1,34 @@
 # The Review Lens — Used Openly
 
-For general design, review the owner's intended experience, actual decisions and evidence. Use
-the shared principles below, Action readability, and relevant Pressure tests. A solo, one-shot
-or desktop design does not acquire social, retention or mobile goals from this review.
-Creator Success sections below adapt the programme's review criteria for its proposal
-route. The programme decides submissions; an unproven promise is what a proposal *is*.
+Load for a design review or targeted revision. For general design, review the owner's intended experience,
+decisions and evidence with the shared principles below, Action readability and relevant Pressure tests. A
+solo, one-shot or desktop design does not acquire social, retention or mobile goals from this review. The
+sections marked *Proposal only* adapt the programme's criteria for Creator Success: phase 3 uses the full
+audit, phase 0 ordinarily only [preflight.md](preflight.md). The programme decides submissions; an unproven
+promise is what a proposal *is*.
 
-When audience or first-player arrival matters to the request, use [acquisition](acquisition.md):
-compare the promise with the available first experience and the relevant entry path. Read a
-linked acquisition document before calling evidence missing; it need not be copied into the GDD.
-When an invitation or promotion feedback exposes a gap, use acquisition's
-[design check](acquisition.md#let-reaching-players-inform-the-game) to distinguish presentation,
-audience/route fit and a missing playable benefit. An absent commercial plan is not a defect
-for an owner who has not chosen that goal.
+When audience or first-player arrival matters, use [acquisition](acquisition.md) and its
+[design check](acquisition.md#let-reaching-players-inform-the-game) to separate presentation, audience/route fit
+and a missing playable benefit. Read a linked acquisition document before calling evidence missing. An absent
+commercial plan is not a defect for an owner who has not chosen that goal.
 
 - **No totals, no thresholds, no predicted verdict.** Report what is weak and what would lift it.
-- **Review the supplied design, not a completed version you imagined.** Before delivering strengths
-  and weaknesses, compare their premises with the source, including known benefits and costs.
-  Label your inferences where they appear; a general disclaimer does not qualify later factual claims.
-  Distinguish a rule explicitly
-  absent from one not specified. Preserve relative claims as relative. Before asserting a defect,
-  consider whether another outcome fits the same facts; if so, state the dependency instead of
-  the verdict. Check relevant saved sections; an empty later section does not erase an answer elsewhere.
-  Reconcile findings shared by several checks: one consequence for the same
-  unresolved issue. Choosing to leave it open does not remove its consequence. A design
-  weakness is not an official eligibility rule; name which kind of gap the evidence supports.
-  A paper pressure-test pass establishes coherence, not player comprehension or enjoyment.
+- **Review the supplied design, not a completed version you imagined.** Compare the premises of strengths and
+  weaknesses with the source, including known benefits and costs, and label your inferences where they appear.
+  - Distinguish a rule explicitly absent from one not specified, and preserve relative claims as relative. An
+    empty later section does not erase an answer elsewhere.
+  - Before asserting a defect, consider whether another outcome fits the same facts; if so, state the
+    dependency instead of the verdict.
+  - Report one consequence for one unresolved issue, even when several checks find it. Choosing to leave it
+    open does not remove its consequence.
+  - A design weakness is not an official eligibility rule: name which kind of gap the evidence supports.
+  - A paper pressure-test pass establishes coherence, not player comprehension or enjoyment.
 - "P4", "preflight", "status" are your words, never the owner's (hard rule 7) — to them it is *"Why
   Players Come Back is the thin one"*.
 
-Load for a design review or targeted revision. In the proposal route, phase 3 uses the full
-audit; phase 0 ordinarily needs only [preflight.md](preflight.md).
-
----
-
-## Preflight — P1–P9
-
-Proposal only: the entry checks live in [preflight.md](preflight.md); repeat all nine during its audit.
-
----
-
 ## Review areas — the acceptance lens
 
-Proposal only: one status per area, never averaged, never totalled. This is the merged checklist's decision record,
-used on yourself before a reviewer uses it on the document.
+Proposal only: one status per area, never averaged, never totalled.
 
 - **Clear** — specific, internally consistent, scoped, and supported by suitable evidence or a
   credible test plan.
@@ -111,8 +96,7 @@ design-facing sentence where the template has a home for it.
 
 ## The audit checks
 
-The proposal phase-3 audit runs these five checks over the whole draft; creator-success.md keeps their names, this is
-the prose.
+Proposal only: phase 3 runs these five checks over the whole draft.
 
 1. The template's own **submit self-check** — its criteria table is the program's assessment frame,
    so read it as the acceptance lens, not as one more checklist.
@@ -122,9 +106,7 @@ the prose.
    "accepted, and here is why".
 3. The **P1–P9 preflight again** ([preflight.md](preflight.md)), now over the draft rather than over the input — a design
    can walk into a hit during the interview.
-4. The **conformance count** — mechanical, no judgement, straight against the template: the full
-   cap list, the presence check and the overflow rule are in **Conformance count** above (hard
-   rule 3 on overflow).
+4. The **Conformance count** above, including its presence check and overflow rule.
 5. An honest read of the **review areas** as the acceptance lens
    (above) — one status each, **no total and no
    predicted verdict**. Assess every area internally; the recap names material findings once,
@@ -155,8 +137,7 @@ a fix, an open question or an accepted trade-off; it need not create another int
 
 ## Probe questions — proposal examples
 
-Use these questions when they help the current conversation; the answer examples illustrate
-what to look for, not a required response format:
+The answer examples illustrate what to look for, not a required response format:
 
 1. *"What does the player repeatedly do, how long is one cycle, and why is the 10th repetition still
    fun?"* — good: one verb, 30–90 s, a concrete repeat-play appeal. Bad: a feature list or “exploring” without an action and response.
@@ -177,10 +158,8 @@ what to look for, not a required response format:
 8. *"Name a feature you already rejected because it did not serve a pillar."*
 9. *"Which two comparables did you actually play, and what did not fit your audience in each?"*
 
-These examples use the proposal's targets. For general design, adapt a relevant question to the
-owner's actual goals rather than importing those targets. The good-answer examples are drawn
-from the reviewer's guidance: agreeing to one decides nothing —
-see rubric cosplay in [interview-moves.md](interview-moves.md).
+For general design, adapt a question to the owner's goals rather than importing these targets. An owner
+agreeing to a good-answer example decides nothing: see rubric cosplay in [interview-moves.md](interview-moves.md).
 
 ---
 
@@ -189,11 +168,7 @@ see rubric cosplay in [interview-moves.md](interview-moves.md).
 Proposal review calibration only; these weights, targets and funding judgements do not grade a
 general design. Useful social or return questions remain available when those goals matter.
 
-- **Retention numbers.** First-week return — the share of eligible new players back at least once
-  in days 1–7: v1 floor **>10%**, programme target **>20%**, *insufficient evidence* below ten
-  eligible users — and **never set against mobile-F2P "D7"**, which counts players active *on* day 7
-  and runs mechanically lower. Definitions, comparison class and provenance:
-  [retention.md](retention.md#benchmarks), the canon — read it before quoting any number beyond these.
+- **Retention numbers:** read [retention.md](retention.md#benchmarks), the canon, before quoting or comparing any.
 - **Return fit:** apply [the no-reminder test](retention.md#the-no-reminder-test). Judge the
   concrete next experience and how the player anticipates it, not the presence of a timer,
   reset or genre label. Discuss a mismatch with the return goal without prescribing a system.
