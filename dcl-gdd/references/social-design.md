@@ -107,8 +107,8 @@ round fails at Decentraland's real concurrency, not just at the review.
 
 **Bot fill for team games**, when the author wants it: after a short wait for players, bots
 fill the empty slots so a match starts with whoever came, and a late arrival takes over a
-bot's slot after a visible countdown. A 5v5 shooter (2026-12) did this with bots shown as
-bots, under their own names. Present it as an option with its trade-offs, not a fix:
+bot's slot after a visible countdown. Show bots as bots, under their own names.
+Present it as an option with its trade-offs, not a fix:
 it answers the arrival condition, but it does not show the game is worthwhile alone or that
 players enjoy bot opponents (a playtest question), and server-run bots need the Multiplayer
 Server, navigation and their own hit and route sync (build cost for the scope estimate).

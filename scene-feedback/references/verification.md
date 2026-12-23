@@ -1,8 +1,8 @@
 # Verify or debug an existing integration
 
-Inspect configuration and actual event wiring first. Select checks for the requested issue,
-changed behavior, and target devices; read optional sections below only when relevant.
-A verification request does not require reinstalling or replanning a working module.
+Inspect configuration and actual event wiring first. Do not reinstall or replan a working module.
+Done means: each trigger in scope was exercised, and a known answer was found in the CSV by its
+question and trigger, or each of these is reported as untested.
 
 ## Project and runtime checks
 

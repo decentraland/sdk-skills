@@ -1,8 +1,7 @@
 # Design lenses — questions, alternatives, experiments
 
-Use during design conversation as well as before a difficult decision or during an audit. These are working
-questions for this skill, not universal laws or a scoring system. Pick what helps the author's
-idea; do not turn the list into an interview script or add document fields.
+Working questions for a design conversation, a difficult decision or an audit, not universal laws or a
+scoring system. Pick what helps the author's idea; add no document fields.
 
 For a concrete move, load only what fits: [core-experiments.md](core-experiments.md) for finding
 an interesting action, choices or repetition; [feel-experiments.md](feel-experiments.md) for

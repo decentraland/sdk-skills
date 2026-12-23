@@ -34,5 +34,5 @@ rounds simply because the section carries weight.
   only when [parking requirements](../hypothesis-log/parking.md) are met; otherwise preserve the
   intended hook and open test in the section without demanding a criterion now.
 
-- **Before moving on:** apply the [HTML update rules](../stages-and-gates.md#the-html-render)
-  at this section close, including in doc-only. An existing core page is not a reason to skip it.
+- **Before moving on:** apply the [HTML update rules](../stages-and-gates.md#the-html-render), including in
+  doc-only or when a core page exists.

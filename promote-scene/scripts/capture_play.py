@@ -56,7 +56,7 @@ app and its path. `swift -e 'import CoreGraphics; print(CGRequestScreenCaptureAc
 running app and has macOS prompt for it (swift needs the Xcode Command Line Tools: `xcode-select -p`);
 references/video-capture.md has the walkthrough.
 WINDOW AND UI: launch the client yourself with --disable-hud (Decentraland's UI hidden, the scene's kept) and
---windowed-mode --resolution 1920x1080, placed with Unity's prefs (video-capture.md, rung 2 step 3); the MCP
+--windowed-mode --resolution 1920x1080, placed with Unity's prefs (screen-recording-macos.md, step 3); the MCP
 server is then on 8123; for another port pass --mcp-port <port> to the client and set MCP_PORT=<port> here.
 Nametags are hidden by set_nametags (above), in the window the agent drives.
 PRIVACY: everything on that display is recorded. Before recording, turn on Do Not Disturb (Focus) and move

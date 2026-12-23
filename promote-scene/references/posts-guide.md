@@ -22,8 +22,8 @@
 | `quote_cards` | `[{id, render, line}]` | compose | `line` uses `\n` for breaks (~28 characters per line at 1080 px). `id` becomes `images/social/<id>.png`. |
 | `images` | `{key: {file, alt}}` | page, copy.md | Every image a post can reference. `file` is relative to `promote/`. `alt` is the accessibility text on the mockup image. |
 | `shotlist_tips` | string[] | page, shot list | 4–7 practical recording tips specific to this scene. |
-| `audience` | object | page, copy.md | Who the kit is for and where they are, every row with its source. Written **before** the posts. Schema below; method in `{baseDir}/references/audience-and-venues.md`. |
-| `plan` | object | page, copy.md | The first experiment, the 20 by hand, the five checks, the stop rule, the seven days. Schema below. |
+| `audience` | object | page, copy.md | Who the kit is for and where they are. Written **before** the posts. Shape below; what goes in each field: `{baseDir}/references/audience-and-venues.md`. |
+| `plan` | object | page, copy.md | The first experiment and its stop rule. Shape below, meaning in the same reference. |
 | `posts` | Post[] | page, copy.md | See below. |
 
 ### `audience`
@@ -43,18 +43,18 @@
 }
 ```
 
-- `source` is one of `gdd` (confirmed audience lines), `brief` (`design/promo-brief.md`), `repo`, `creator` (said this session), `research` (found this session; `url` required), `assumed` (your guess; the page highlights it for correction). `[agent-decided]` and `TBD` GDD lines are `assumed`.
-- `venues[].kind`: `subreddit` · `discord` · `forum` · `community` (a Decentraland Community, a newsletter, a Steam group) · `meetup` · `creator` (a small streamer or channel). `post` is the id of the post written for it, or `null` when its rules allow comments only. `rules` is what the sidebar or pinned post says, read this session. `lang` (optional) is the language the venue writes in, when it is not the kit's.
-- `assumptions`: plain sentences printed at the top of the Audience panel ("We assumed the first players come from the jam showcase, not from a horror community. Correct this before posting.").
+- `source` is one of `gdd`, `brief`, `repo`, `creator`, `research` (`url` required), `assumed` (the page highlights it for correction).
+- `venues[].kind`: `subreddit` · `discord` · `forum` · `community` (a Decentraland Community, a newsletter, a Steam group) · `meetup` · `creator` (a small streamer or channel). `post`: a post id or `null`. `lang` (optional): the venue's language, when it is not the kit's.
+- `assumptions`: plain sentences ("We assumed the first players come from the jam showcase, not from a horror community. Correct this before posting.").
 
 ### `plan`
 
 ```json
 "plan": {
-  "experiment": "…the one small cheap thing to run first, venue named…",
-  "first_20":   "…how to find and message 20 of the 100 by hand…",
+  "experiment": "…",
+  "first_20":   "…",
   "got_it":     "…what 'got it' means in this game (finished the first room)…",
-  "stop_rule":  "…written before the test…",
+  "stop_rule":  "…",
   "days":       ["optional: seven entries overriding the default assignment"]
 }
 ```
@@ -70,7 +70,7 @@ Post: `{id, kind, title, text, image, ig_image?, footage?, cta?, platform?, lang
 - `footage`: **required on `footage` posts**. It is a concrete "what to show" note (see recipe).
 - `platform`: `"ig"` or `"x"` marks a post written for one platform (e.g. a long Instagram caption).
 - Placeholders in `text`: `{LINK}` (filled from `link`), `{WHEN}` (filled from `event.when`), `{N}`, `{DATE}` (the creator fills these), `[FOOTAGE]` (where the clip goes).
-- `video` (optional): `"videos/<file>.mp4"` relative to `promote/`. Normally unnecessary: `build_kit.py` finds `videos/<id>.mp4` and `videos/<id>-9x16.mp4` by the post id. Videos exist only when the creator asked for that post's video (`{baseDir}/references/video-posts.md`); the first run writes none. A `videos/<id>.rendering` marker (written while that video is being made) shows a spinner on the card.
+- `video` (optional): `"videos/<file>.mp4"` relative to `promote/`. Normally unnecessary: `build_kit.py` finds `videos/<id>.mp4` and `videos/<id>-9x16.mp4` by the post id (`{baseDir}/references/video-posts.md`).
 
 Reddit post (`kind: "reddit"`), extra keys: `subreddit` ("r/…", must match a `venues[].name`), `post_title` (≤ 300 characters, the thing Reddit judges), `text` (the body), `flair?`, `link_in` (`"body"` · `"comment"` · `"none"`, per the venue's rules), `why_here` (one line), `rules_note` (frequency, flair, link rule, from the venue), `modelled_on` (`[{title, url, note?}]`, 2–3 posts that worked in that sub, found this session). `image` is the attached image; a `footage` note makes it a video post (the Short's or a footage post's file can be reused).
 
@@ -78,10 +78,9 @@ Short (`kind: "short"`), extra keys: `hook` (on-screen text for seconds 0–2), 
 
 ## Scene description (`listing`)
 
-The Foundation's marketing package asks for exactly two descriptions of the scene (see `{baseDir}/references/marketing-package.md`); the short one is the proposed `display.description` from SKILL.md step 3. `build_kit.py` puts them at the top of `copy.md` (and the README quotes the short one) and warns when `short` is missing or over 160 characters. They are not posts and do not appear on the page: the creator applies them in `scene.json` or the Creator Hub scene settings. The creator's other social handles go in the README's marketing-package section (SKILL.md step 4), not here; the only handle `posts.json` holds is the top-level `handle` shown on the mockups.
-- **`short`**: ~140 characters, 1–3 sentences. Verb first: what you *do*, then who with or why come back. It doubles as the proposed `display.description`. Eeireport: "Walk an empty airport, search abandoned bags and satisfy a protocol-obsessed officer to reach gate 13 before the final boarding call." (133 characters; the scene's own description, "A strangely empty airport. Find gate 13 before the final boarding call.", only sets a mood.)
+The Foundation's marketing package asks for exactly two descriptions of the scene (see `{baseDir}/references/marketing-package.md`); the short one is the proposed `display.description` from SKILL.md step 3. `build_kit.py` puts them at the top of `copy.md` (and the README quotes the short one) and warns when `short` is missing or over 160 characters. They are not posts and do not appear on the page: the creator applies them in `scene.json` or the Creator Hub scene settings.
+- **`short`**: ~140 characters, 1–3 sentences. Verb first: what you *do*, then who with or why come back. Eeireport: "Walk an empty airport, search abandoned bags and satisfy a protocol-obsessed officer to reach gate 13 before the final boarding call." (133 characters; the scene's own description, "A strangely empty airport. Find gate 13 before the final boarding call.", only sets a mood.)
 - **`long`**: at most two short paragraphs. Lead with the activity and the people, then recurring moments and why come back. A one-time story says so honestly. Do not invent replay hooks.
-- Same sourcing rules as the posts: every claim traces to `design/`, the repo or the creator's answer.
 
 ## The kinds (default counts)
 
@@ -96,13 +95,12 @@ The Foundation's marketing package asks for exactly two descriptions of the scen
 
 ## Writing rules
 
-- Sound like the game, not like an ad. Use the game's own voice: an intercom, a sign, a character. No "immersive experience", "epic adventure", "don't miss out". **The voice comes from this game's own lines**, never from the examples below: they are one horror game and one cosy one, to show how far apart two kits should sound.
+- Sound like the game, not like an ad. Use the game's own voice: an intercom, a sign, a character. No "immersive experience", "epic adventure", "don't miss out". **The voice comes from this game's own lines**, never from the examples below.
 - Short lines, white space, one idea per post. Keep X posts under 280 characters with the link counted as 23 (the page shows the count).
-- Use real lines verbatim from `src/` and the design docs. Voiced lines (announcer or intercom audio) often exist only as `.ogg` files, with their wording written in the design notes. Look there too, and never transcribe audio you have not seen written down. Every factual claim must trace to `design/` (GDD or `promo-brief.md`), the repo, or the creator's answer in this session. Use `[CHECK: …]` when unsure.
+- Use real lines verbatim from `src/` and the design docs. Voiced lines (announcer or intercom audio) often exist only as `.ogg` files, with their wording written in the design notes. Never transcribe audio you have not seen written down.
 - Name the game consistently (Eeireport used ALL CAPS in copy, matching the wordmark).
-- No spoilers: not the ending, not the solution, not the final card.
-- Inspirations and comparisons only if the owner opted in.
-- Decentraland is optional in the copy. When named: "Decentraland" in full (not "DCL" outside insider channels), "Decentraland World" / "Genesis City", capitalised Wearables / Emotes / LAND / NAMEs / MANA, and never phrased as an official or partnered release. See `{baseDir}/references/brand-and-ip.md`.
+- Sourcing, spoilers, inspirations: SKILL.md > RULE: No invented facts, no spoilers.
+- Decentraland is optional in the copy. When you name it, follow `{baseDir}/references/brand-and-ip.md` > Name usage.
 - Emoji: at most one per post, and only where it adds to the line. Many posts need none.
 
 ## Languages
@@ -124,24 +122,16 @@ Where to start (prefer a window of an existing real playthrough, with its file a
 {"id": "launch-03", "kind": "launch", "title": "Launch: gate 13", "cta": true,
  "text": "Eight passengers are waiting at gate 13.\nAll of them are you.\nOne of them is exactly you.\n\nPoint them out. Three mistakes and you go back to arrivals.\n\nPlay EEIREPORT: {LINK}",
  "image": "gate13"}
-{"id": "soon-04", "kind": "soon", "title": "Coming soon: still breathing",
- "text": "\"Would the passenger who is still breathing please proceed to gate thirteen.\"\n\nComing soon to Decentraland Worlds.",
- "image": "quote_breathing"}
 {"id": "footage-02", "kind": "footage", "title": "Footage: the carousel",
  "text": "Nobody pressed the button.\n\n[FOOTAGE]", "image": "carousel",
  "footage": "Approach the west carousel in the baggage hall from the corridor. It starts by itself and the lone suitcase begins to circle. Hold the shot for one full lap. 8 to 12 seconds; works as a loop."}
-{"id": "quote-02", "kind": "quote", "title": "Quote: luggage",
- "text": "\"Unattended luggage will be attended.\"", "image": "quote_luggage"}
-{"id": "bts-02", "kind": "bts", "title": "Behind the scenes: the copies",
- "text": "The passengers at gate 13 are dressed from YOUR avatar, live, when you arrive. Each copy gets one difference drawn from a pool: white hair, a bandana, sunglasses, a beard, greenish skin, an earring, taller, shorter.\n\nIf you already wear a hat, the hat difference is skipped. Protocol is protocol.\n\n#gamedev #SDK7",
- "image": "gate13"}
 ```
 
-What makes these work: the quotes are real intercom lines, some as code strings (`src/quest/*.ts`) and some only as voiced audio (`assets/Audio/ambience/announce_*.ogg`) whose wording is recorded in the design notes; the gate-13 copies are AvatarShapes, so they appear as text and footage, never as renders; the gate-13 footage note stops before the correct pick.
+The gate-13 copies are AvatarShapes, so they appear as text and footage, never as Blender renders, and any footage note there stops before the correct pick. More Eeireport posts, of every kind but `event`: `{baseDir}/scripts/posts.example.json`.
 
 ## Example 2: a cosy social game (invented for contrast)
 
-Not a real kit: SLOW TIDE CAFÉ and its lines are made up here, to show the same rules in the opposite voice. Players run a beach café together: one brews, one serves, the tide decides when you close. Its text is chalkboard signs and a kettle that complains.
+Not a real kit: SLOW TIDE CAFÉ is made up here, to show the same rules in the opposite voice. Players run a beach café together: one brews, one serves, the tide decides when you close.
 
 ```json
 {"id": "launch-02", "kind": "launch", "title": "Launch: the kettle", "cta": true,
@@ -167,4 +157,4 @@ Not a real kit: SLOW TIDE CAFÉ and its lines are made up here, to show the same
  "image": "counter"}
 ```
 
-What differs from example 1, on purpose: warm and a little silly where Eeireport is flat and procedural; other people are in every post, because playing together is the promise; the footage note asks for a real session first and for two avatars in frame; the recap is all placeholders until the night has happened; the Portuguese post is written as a Brazilian would say it (*a gente*, *briga pela playlist*), carries a gloss, and says the game itself is in English.
+What differs from example 1, on purpose: other people are in every post, because playing together is the promise; the footage note asks for a real session first and for two avatars in frame; the recap is all placeholders until the night has happened; the Portuguese post is written as a Brazilian would say it, carries a gloss, and says the game itself is in English.

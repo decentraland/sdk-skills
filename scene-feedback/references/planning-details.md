@@ -1,15 +1,11 @@
 # Refine or prepare a playtest plan
 
-Use for the chosen adaptation or focus-interview path, requested detailed refinement, or
-implementation preparation. Follow [Planning](planning.md) and reuse supplied priorities,
-constraints, and approved choices.
+Reuse supplied priorities, constraints, and approved choices.
 
 ## Adapt a starter
 
 Ask a few clarifying questions about the creator's priorities or constraints that would
-change the starter. For example, a mobile-control concern may change the relevant questions
-and exposure moments. Revise those parts and explain the change; retain choices outside
-that scope. Use priorities already supplied rather than reopening them.
+change the starter. Revise the affected parts and explain the change; retain the rest.
 
 When the creator proposes more questions or moments, revisit priorities and total burden
 across the journey. Offer which items to replace, combine, or defer as well as what to add;
@@ -17,7 +13,6 @@ keep changes tied to the goal, audience, formats, and moments that matter for th
 
 ## Determine the focus
 
-Enter this conversation when the creator chooses it or asks for help defining what to test.
 Begin with an easy scene-grounded question about what they want to learn from players.
 Use their answer to explore the decision the feedback could inform and the relevant player
 experience or exposure. If they are unsure, offer directions grounded in this scene, such
@@ -25,8 +20,8 @@ as finding a starting point, abandoning an activity, or wanting to return.
 
 Let each answer determine the next useful question. Reuse known context and stop when you
 can name a useful learning goal, the decision it informs, and an experience players can
-answer about. A general first-visit overview remains valid. Then propose adapted questions,
-plain answer formats, and moments for review using the guidance below.
+answer about. A general first-visit overview remains valid. Then propose questions, formats,
+and moments using the guidance below.
 
 ## Refine questions, formats, and timing
 
@@ -57,28 +52,14 @@ the invitation and question timing; present those choices to the creator.
 
 ## Invite participation
 
-Use this branch when planning invitation wording, recruitment, or incentives.
-If the creator needs help finding playtesters or organizing a session, suggest
-[Decentraland's Playtests guide][playtests]. Read its relevant sections when helping
-plan recruitment, observation, or test rounds. Its deltas that shape a Scene Feedback plan:
-
-- Two formats: a **live session** (everyone at once, observed; can be listed on Decentraland
-  Events) or a **multi-day asynchronous run** where testers come when they can and Scene
-  Feedback collects the answers. The async run leans entirely on the in-scene questions.
-- Testers new to Decentraland enter through the web `/jump` link the Creator Hub shows after
-  publishing (`https://decentraland.org/jump?realm=<world>.dcl.eth` or `?position=x,y`); it
-  opens in a browser before the client is installed. Note where they struggle before reaching
-  the scene separately from feedback on the game.
-- Thank-you gifts beyond the in-client **Gift**: transfer an owned item from the Marketplace
-  to a wallet address, mint straight to a wallet from the Builder when the creator owns the
-  collection, or Marketplace Credits (gifting in beta, invited studios only).
+Use this branch when planning invitation wording or incentives. Recruitment, session formats
+and thank-you gifts: [Run test rounds](#run-test-rounds).
 
 Treat motivation to keep playing and willingness to give feedback as separate questions.
 A useful playtest can reveal why players stop. Follow the guide's exposure and timing rules;
 an engaging game is not a prerequisite for useful feedback.
 
-Use the module Intro as a starting point. Within the requested scope, adapt its greeting,
-team voice, purpose, timing, and participation terms to this scene/playtest. Review its exact
+Start from the module Intro and adapt it to this scene and playtest. Review its exact
 proposed wording with the creator when Intro changes are part of the plan.
 
 Give the Intro a neutral, concrete purpose tied to the creator's decision and an honest
@@ -105,7 +86,8 @@ Choose a recipe that fits the scene and verify its prerequisites before promisin
 Use this branch when the creator asks how to organize playtests: who to invite, how many
 rounds, live or asynchronous. Deploy to a **test World**, never the live LAND or main World,
 and walk through it first. Watch players without explaining the game — if you have to
-explain something, that is the design feedback.
+explain something, that is the design feedback. [Decentraland's Playtests guide][playtests]
+covers recruitment and observation in more depth.
 
 Match the question to how finished the game is; a question the build cannot answer yet, or
 one already settled, wastes the session. Pick one or two goals per round.
@@ -129,28 +111,28 @@ issue list.
 - **Log every round**: build, who played, what you saw, what you changed.
 - **Live or asynchronous**: a live session (everyone at once, observed, optionally listed on
   [Decentraland Events](https://decentraland.org/events/)), or a run over several days where
-  testers come when they can and Scene Feedback collects the answers while the creator is away.
+  testers come when they can. The asynchronous run leans entirely on the in-scene questions.
 - **Finding testers**: the `#playtesters` channel on the Decentraland Discord, or people from
-  outside Decentraland when the thing under test is the first-time experience. Newcomers enter
-  through the web `/jump` link (works before the client is installed); log where they struggle
-  *before* reaching the scene separately from feedback on the game. A small thank-you raises
-  turnout — gift an owned wearable or emote in-client (right-click the player → **Gift**),
-  transfer one from the Marketplace or mint one from the Builder to a wallet address — and say
-  plainly that you want criticism, not praise.
+  outside Decentraland when the thing under test is the first-time experience.
+- **Newcomers** enter through the web `/jump` link the Creator Hub shows after publishing
+  (`https://decentraland.org/jump?realm=<world>.dcl.eth` or `?position=x,y`); it opens in a
+  browser before the client is installed. Log where they struggle *before* reaching the scene
+  separately from feedback on the game.
+- **A small thank-you raises turnout**: gift an owned wearable or emote in-client (right-click
+  the player → **Gift**), transfer one from the Marketplace to a wallet address, mint one
+  straight to a wallet from the Builder when the creator owns the collection, or Marketplace
+  Credits (gifting in beta, invited studios only). Say plainly that you want criticism, not praise.
 - **Close the loop**: post a "you said / we learned / we changed" update to the same thread.
   Testers who see their feedback land come back for the next round.
 
 ## Prepare the chosen plan for implementation
 
-Review outstanding content, timing, or Intro choices that materially change the chosen
-plan before applying them. Retain existing choices outside the requested scope.
-
 When preparing an integration or setup change, read the relevant [installation requirements][install].
 For an existing installation, inspect what is configured and propose only needed changes.
 For a planning-only request, stop at the proposal.
 
-A general installation request does not settle agent-chosen content and timing choices.
-Apply an already approved concrete plan without asking again; keep unresolved choices visible.
+The [approved-plan gate](../SKILL.md#required-gate-approved-plan) still applies: keep unresolved
+choices visible, and apply an already approved concrete plan without asking again.
 
 [guide]: https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/0,-1-scene-feedback/QUESTION_GUIDE.md
 [bank]: https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/0,-1-scene-feedback/QUESTION_BANK.md

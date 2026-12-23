@@ -1,9 +1,8 @@
 # Adaptive HTML feedback readout
 
 Use after the CSV reference and interpretation guide linked from [Analysis](analysis.md).
-Follow the creator's goal and requested output. Choose the presentation after inspecting
-the data; a report may need mostly grouped answers rather than charts. Keep the analysis
-logic in the agent's work, without requiring a fixed generator or dashboard template.
+Choose the presentation after inspecting the data; a report may need mostly grouped answers
+rather than charts.
 
 Apply [shared theme synthesis](analysis-patterns.md#find-patterns-without-losing-the-answers)
 for grouping, coverage, counts, and traceability before choosing the HTML views.
@@ -22,9 +21,6 @@ Show scope, exclusions, and limits near the conclusions. Adapt the rest to the d
 - **Long collections:** searchable or filterable answer lists and expandable details can
   preserve access to evidence while keeping the main page short. Clearly distinguish a
   quote from a paraphrase; retain the original language or label translations.
-
-Choose only the views that help this dataset. The creator need not specify every chart;
-their goal and the evidence guide the presentation.
 
 ## Deliver and verify
 
