@@ -38,7 +38,7 @@ AvatarModifierType.AMT_DISABLE_PASSPORTS // Disable clicking on avatars to see p
 AvatarModifierType.AMT_HIDE_NAMETAGS // Hide the name tag above avatars in the area
 ```
 
-`AMT_HIDE_AVATARS` hides both avatars AND nametags, so combining it with `AMT_HIDE_NAMETAGS` is redundant. Both modifiers also hide any `AvatarNametag` plate; there is no way to hide the native tag while keeping the plate. Use `AMT_HIDE_NAMETAGS` alone to hide nametags while keeping avatars visible (stages, presentations, clean visual experiences). `AMT_HIDE_NAMETAGS` combines with `AMT_DISABLE_PASSPORTS`.
+`AMT_HIDE_AVATARS` hides both avatars AND nametags, so combining it with `AMT_HIDE_NAMETAGS` is redundant. Both modifiers also hide any `AvatarNametag` plate; there is no way to hide the native tag while keeping the plate. Use `AMT_HIDE_NAMETAGS` alone to keep avatars visible (stages, presentations).
 
 **Nametag hiding is head/torso based:** the nametag is hidden only while the player's head or torso is inside the area. If the area is too short, a player who double-jumps above it has their nametag briefly reappear. Make the area tall enough to cover the expected range of movement.
 
@@ -46,15 +46,14 @@ To disable jumping in an area, use `InputModifier`'s `disableJump` flag (**advan
 
 ## GOTCHA — overlapping areas and runtime changes
 
-Verified in the desktop Explorer's `AvatarModifierAreaHandlerSystem` (unity-explorer `dev`, 2026-11-04) and observed in a scene 2026-11:
+Desktop client:
 
-- **Each avatar holds one flag per effect, not a count of areas.** Every area writes the same per-avatar "hidden" and "nametag hidden" booleans, and the last write wins. An area whose `excludeIds` lists a player writes *visible* for that player when they enter it, for each effect that area itself lists (`AMT_HIDE_AVATARS` for the body, `AMT_HIDE_NAMETAGS` for the nametag), overriding a hide-all area they are also in; leaving any area writes *visible* even while the avatar is still inside another hiding area. Observed: a scene-wide area excluding the local player plus a tower area hiding everyone showed the player's own body when turning around. Give each avatar one area at a time, or overlapping areas that agree.
-- **Dropping a modifier in place leaves its effect on.** On any field change the client re-applies only the modifiers now listed to the avatars inside; nothing restores an effect whose modifier was removed. `getMutable(area).modifiers = []`, or swapping `AMT_HIDE_AVATARS` for `AMT_HIDE_NAMETAGS`, leaves the avatars hidden. Adding a modifier in place does apply.
-- Observed with the same in-place pattern: a nametag kept showing during a camera-locked killcam until the area was deleted and recreated.
+- **Each avatar holds one flag per effect, not a count of areas.** Every area writes the same per-avatar "hidden" and "nametag hidden" booleans, and the last write wins. An area whose `excludeIds` lists a player writes *visible* for that player when they enter it, for each effect that area itself lists (`AMT_HIDE_AVATARS` for the body, `AMT_HIDE_NAMETAGS` for the nametag), overriding a hide-all area they are also in; leaving any area writes *visible* even while the avatar is still inside another hiding area. Example: a scene-wide area that excludes the local player defeats a smaller area hiding everyone. Give each avatar one area at a time, or overlapping areas that agree.
+- **Dropping a modifier in place leaves its effect on.** On any field change the client re-applies only the modifiers now listed to the avatars inside; nothing restores an effect whose modifier was removed. `getMutable(area).modifiers = []`, or swapping `AMT_HIDE_AVATARS` for `AMT_HIDE_NAMETAGS`, leaves the avatars hidden. Adding a modifier in place does apply. A nametag has also kept showing after an in-place change until the area was deleted and recreated.
 
 **Pattern that works:** one scene-wide area hiding everyone. To switch mode, `engine.removeEntity` it and create the replacement in the same frame: deleting an area re-shows every avatar inside it, and the replacement applies its own modifiers as its trigger registers them. Whether that leaves avatars visible for a frame was not measured.
 
-**Switching one area off and on:** move its entity out of reach (e.g. `Transform.getMutable(area).position.y = -50`) and back, keeping the component. Avatars that end up outside it are re-shown as they leave, like any exit. A production team found removing and recreating the component the less reliable of the two for this (observed 2026, cause not established).
+**Switching one area off and on:** move its entity out of reach (e.g. `Transform.getMutable(area).position.y = -50`) and back, keeping the component. Avatars that end up outside it are re-shown as they leave, like any exit. Removing and recreating the component was the less reliable way in one production scene (cause not established).
 
 **One area entity per feature.** A shared hide area that several features move about gets pulled out from under whichever feature is using it. Give each feature its own entity, and keep overlapping areas in agreement (above).
 
@@ -66,15 +65,15 @@ Verified in the desktop Explorer's `AvatarModifierAreaHandlerSystem` (unity-expl
 
 ## GOTCHA — an explicit `area` wins over `Transform.scale` for the life of the component
 
-You cannot resize the region by scaling. The inverse world scale is re-applied every frame: scaling the area entity (or any of its **parents**; it compensates `lossyScale`) afterwards leaves the region exactly the `area` size, and the player's experience does not change. An axis scaled to **0** still collapses the region on that axis. Consequences:
+You cannot resize the region by scaling: scaling the area entity, or any of its **parents**, leaves the region exactly the `area` size. An axis scaled to **0** still collapses the region on that axis. Consequences:
 
 - **Do not animate or tween the scale of an area entity to grow or shrink the region**: nothing happens. Write `AvatarModifierArea.getMutable(entity).area` instead, and mirror it into `scale`. The mobile app keeps the first size: delete and re-create the component there.
 - **Do not parent an area under a group you scale**, e.g. a prop rig that scales up on activation: the region stays put while the visuals grow, and the mismatch is invisible in-world because there is no API to read whether an avatar is hidden.
-- **Keep `Transform.scale` equal to `area` anyway.** The Creator Hub draws the placeholder cube from the scale and writes the gizmo scale into `area` whenever the entity is edited, so a mismatch shows the user a misleading box and the next editor save silently resizes the region to the scale. That mirroring is an editor-time write, not a runtime binding.
+- **Keep `Transform.scale` equal to `area` anyway.** The Creator Hub draws the placeholder cube from the scale and writes the gizmo scale into `area` whenever the entity is edited, so a mismatch shows the user a misleading box and the next editor save silently resizes the region to the scale.
 - To *visualise* the region, use a **separate** box entity sized from the same numbers. A visible box on the area entity itself lies the moment either value changes.
-- `TriggerArea` is the exact opposite: `PBTriggerArea` has **no size field at all** (only `mesh` and `collision_mask`), so its volume is the entity's `Transform`; scale it and the trigger follows, including later scale changes. Two sibling components, opposite sizing rules (**add-interactivity**). `CameraModeArea` follows the `AvatarModifierArea` rule (**camera-control**).
+- `TriggerArea` is the exact opposite: it has **no size field**, so its volume is the entity's `Transform` and follows later scale changes (**add-interactivity**). `CameraModeArea` follows the `AvatarModifierArea` rule (**camera-control**).
 
-Regression coverage: [`9,99-modifier-areas`](https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/9,99-modifier-areas) (`src/areaScaleDrift.ts`) scales a 2x2x2 `CameraModeArea` entity to 2.5 and asserts the camera still releases 2 m from the centre. It scales the entity itself only; the parent case follows from the code (inverse `lossyScale`), not from a test.
+Example: [`9,99-modifier-areas`](https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/9,99-modifier-areas) (`src/areaScaleDrift.ts`). It tests scaling the entity itself; the parent case comes from the client source, not from a test.
 
 ## Creator Hub
 

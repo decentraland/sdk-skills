@@ -6,7 +6,7 @@ Use the matching module design/NPC guides when a failure crosses domain and host
 
 1. **Capture before changing.** Record observed versus expected behaviour, version, facts, running action,
    replan reason and any available trace. For live trace/history setup, follow
-   [HOW-TO: inspect a decision](https://github.com/decentraland/sdk7-test-scenes/blob/122a3ff2e87b7e89a6c6ea415eb140dd51716125/scenes/96,-11-htn-planner/src/htn-planner/HOW-TO.md#4-inspect-a-decision-optionally):
+   `src/htn-planner/HOW-TO.md#4-inspect-a-decision-optionally`:
    use a recorder per NPC and bounded history while debugging. Compile the domain; run source lint when available.
    Keep the exact diagnostic, source location and failing input; compare actual state/API definitions with a
    working example when bindings or representations disagree. A compiler failure can skip execution.

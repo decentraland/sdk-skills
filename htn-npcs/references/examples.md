@@ -4,7 +4,7 @@ Use these as optional source references at the installed module revision. Resolv
 (`reference/htn` if installed), otherwise through [module-reference.md](module-reference.md).
 Paths below are relative to the source scene's `src/examples/`; `test/` paths are relative to the source scene.
 A creator's game need not copy the catalogue. Promote selected code into game-owned folders, preserving notices.
-Each canonical header records source, licence, deviations and omitted host features.
+Each canonical header records source, licence and deviations.
 Source-only discovery: `npm run htn:run -- --list`, then `--world <stem>/<scenario>` or `--story <stem>/<story>`.
 Use installed `htn:check` for game-owned manifests instead.
 For a new character variant or a task shared across goals/roles, start with [composition.md](composition.md),
@@ -77,5 +77,4 @@ then load the matching examples below.
 ## World consistency before planning
 
 - `canon/soup_kitchen/soup_kitchen.invariants.domain`: one content value per holder, with no global uniqueness rule
-  for food types. [World checks](https://github.com/decentraland/sdk7-test-scenes/blob/122a3ff2e87b7e89a6c6ea415eb140dd51716125/scenes/96,-11-htn-planner/docs/htn-world-invariants.md) explains CLI discovery and host-story boundaries.
-  This supplements independent expected plans; it does not derive them.
+  for food types. `docs/htn-world-invariants.md` explains CLI discovery and host-story boundaries.

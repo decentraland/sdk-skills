@@ -1,21 +1,8 @@
 # AvatarNametag Reference
 
-Companion to the `AvatarNametag` section in `player-avatar/SKILL.md`. Read that first — this file
-is the single source of truth for the field table, the `label` edge cases, the valid targets, the
-multiplayer roster pattern, and interactions with other components. Other skills point here rather
-than repeating it.
+Companion to **player-avatar** → *Custom Nametag Plates*; read that first (valid targets, mobile support, write rules). Other skills point here for the field table, the `label` edge cases and the multiplayer roster pattern.
 
-## Component
-
-```typescript
-import { AvatarNametag, engine } from '@dcl/sdk/ecs'
-import type { PBAvatarNametag } from '@dcl/sdk/ecs'
-```
-
-- `AvatarNametag: LastWriteWinElementSetComponentDefinition<PBAvatarNametag>` — a plain LWW component.
-  No helper functions, no `createOrReplace` wrapper API beyond the standard component methods.
-- Component accessor name for composites / `engine.getComponent`: `"core::AvatarNametag"`.
-- Protocol `ecs_component_id`: `1221` (`proto/decentraland/sdk/components/avatar_nametag.proto`).
+`AvatarNametag` is a plain LWW component from `@dcl/sdk/ecs` (type `PBAvatarNametag`, SDK 7.28.0+) with only the standard component methods. In composites and `engine.getComponent` its name is `"core::AvatarNametag"` (component id `1221`).
 
 ## Fields
 
@@ -27,6 +14,7 @@ import type { PBAvatarNametag } from '@dcl/sdk/ecs'
 | `borderColor`     | `Color3 \| undefined` | no       | `backgroundColor` — i.e. the plate has no visible border |
 
 ```typescript
+import { AvatarNametag, engine } from '@dcl/sdk/ecs'
 import { Color3 } from '@dcl/sdk/math'
 
 AvatarNametag.createOrReplace(engine.PlayerEntity, {
@@ -37,34 +25,29 @@ AvatarNametag.createOrReplace(engine.PlayerEntity, {
 })
 ```
 
-Colors are `decentraland.common.Color3` (`r`/`g`/`b` floats, 0–1). There is no alpha channel and no
-opacity field.
+Colors are `Color3` (`r`/`g`/`b` floats, 0–1): no alpha channel and no opacity field.
 
 ## `label` behaviors
 
 | Input                              | Result                                                                     |
 | ---------------------------------- | -------------------------------------------------------------------------- |
-| Normal text                        | Single line. No wrapping.                                                    |
-| Very long text                     | Truncated with an ellipsis.                                                  |
+| Any text                           | Single line, no wrapping; very long text is truncated with an ellipsis.      |
 | `''` (empty)                       | The plate is drawn with no text — a minimal bare colored pill.                |
 | `'    '` (spaces only)             | Spaces are preserved, so the bare plate is **widened** to that width. **This is the way to show a colored plate with no text** (team badge, status marker) — pick the number of spaces to set the width. |
 | Any text, `labelColor === backgroundColor` | Plate sized to the word, but the word is **not** hidden — the rendered text color is not a 1:1 match to the plate color, so it stays faintly visible. Do not rely on this; use a spaces-only label instead. |
 
-`label` is required (typed `string`, not optional) but may be whitespace-only, as above.
+## Tagging other players
 
-## Valid target entities
+```typescript
+import { onEnterScene } from '@dcl/sdk/src/players'
+import { AvatarNametag } from '@dcl/sdk/ecs'
 
-| Entity                                  | Result                     |
-| --------------------------------------- | -------------------------- |
-| `engine.PlayerEntity` (local player)     | plate rendered              |
-| A remote player's entity (has `PlayerIdentityData`) | plate rendered   |
-| An entity with `AvatarShape` (NPC)       | plate rendered              |
-| Anything else                            | **write silently ignored**  |
+onEnterScene((player) => {
+	AvatarNametag.createOrReplace(player.entity, { label: rankFor(player.userId) })
+})
+```
 
-## Platform support
-
-- Desktop Explorer: `@dcl/sdk` 7.28.0+.
-- **Mobile: local player and `AvatarShape` NPCs only, app 1.16.5+.** What to do instead: SKILL.md → *Custom Nametag Plates* → Gotchas.
+`player.entity` is fresh on every call, so it never touches a stale entity id. For labels derived from data every client shares, use the roster below.
 
 ## Multiplayer roster pattern
 
@@ -128,32 +111,13 @@ engine.addSystem((dt: number) => {
 })
 ```
 
-Notes on the pattern:
+- The periodic re-scan handles late joiners (no `onEnterScene` needed) and recycled entity ids. Never cache a player `Entity` for a later write.
+- Key per-player state by `PlayerIdentityData.address`, never by `Entity`.
 
-- The periodic re-scan is what handles late joiners — no `onEnterScene` needed, and no bookkeeping
-  of which entity belonged to which address.
-- The `nametagsEqual` diff matters: without it the scene writes a CRDT message per player per pass.
-- Because the entity list is re-read every pass, recycled entity ids are never a problem. Never cache
-  a player `Entity` for a later write.
-- Do not store per-player state keyed by `Entity`; key it by `PlayerIdentityData.address`.
+Source: [`4,24-avatar-nametag`](https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/4,24-avatar-nametag), `src/modules/multiplayerRoster.ts`.
 
-Adapted from sdk7-test-scenes [`4,24-avatar-nametag`](https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/4,24-avatar-nametag),
-`src/modules/multiplayerRoster.ts`.
+## Removing, resetting and NPCs
 
-For the simpler per-player idiom (`onEnterScene` → `createOrReplace(player.entity, …)`), see the
-"Attaching to other players" subsection in `player-avatar/SKILL.md`. `player.entity` is fresh on every
-call, so it never touches a stale entity id.
-
-## Interaction with other components
-
-- `AvatarModifierArea` with `AMT_HIDE_NAMETAGS` or `AMT_HIDE_AVATARS` hides the plate together with
-  the native nametag. There is no way to keep the plate while hiding the native tag.
-- `AvatarShape` with `name: ''` on an NPC: only the plate renders, with no empty native name box
-  beneath it. Use this to label an NPC with a title alone (see the **npcs** skill).
-- `AvatarNametag.deleteFrom(entity)` removes the plate immediately. The native nametag is untouched.
-
-## Sources
-
-- Protocol: `proto/decentraland/sdk/components/avatar_nametag.proto` (`ecs_component_id 1221`).
-- SDK: `@dcl/sdk` 7.28.0+.
-- Test scene: sdk7-test-scenes [`scenes/4,24-avatar-nametag`](https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/4,24-avatar-nametag).
+- `AvatarNametag.deleteFrom(entity)` removes the plate immediately; the native nametag is untouched.
+- To revert a color to its native default, use `createOrReplace` and omit the field: it clears fields you leave out, whereas `getMutable` keeps them.
+- `AvatarShape` with `name: ''` on an NPC: only the plate renders, with no empty native name box beneath it. Use this to label an NPC with a title alone (**npcs**).

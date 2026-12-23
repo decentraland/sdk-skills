@@ -125,8 +125,8 @@ Raw force components — most scenes should use the `Physics.*` helper functions
 
 | Component | Key Fields | Description |
 |-----------|-----------|-------------|
-| **PhysicsCombinedForce** | `vector?: Vector3`, `vector2?: Vector3` | Continuous force applied to the player each frame. `vector` is a Physics 1 push, `vector2` a Physics 2 push (Bevy web client only): **player-physics** → *Physics 1 and Physics 2 pushes*. |
-| **PhysicsCombinedImpulse** | `vector?: Vector3`, `eventId: number`, `vector2?: Vector3` | One-shot impulse applied to the player (`vector2`: Physics 2, as above). Write it through `Physics.applyImpulseToPlayer` (**player-physics**), which increments `eventId` (a monotonic counter that tells impulses apart) and merges same-frame calls. |
+| **PhysicsCombinedForce** | `vector?: Vector3` | Continuous force applied to the player each frame (**player-physics**). |
+| **PhysicsCombinedImpulse** | `vector?: Vector3`, `eventId: number` | One-shot impulse applied to the player. Write it through `Physics.applyImpulseToPlayer` (**player-physics**), which increments `eventId` (a monotonic counter that tells impulses apart) and merges same-frame calls. |
 
 ## Multiplayer / Networking (from `@dcl/sdk/network`)
 

@@ -3,20 +3,19 @@
 ## Own the move
 
 Decisions select a goal, navigation returns a route, and the movement action owns execution.
-Give one system permission to write NPC position and rotation at a time. Coordinate
-path-following, tweens, the NPC Smart Item's `turnToPlayer`, physics and any custom follower. Check the position and rotation
-the controller actually accepted after collision and support checks. A planned waypoint,
-animation frame or issued Transform change is insufficient
-evidence of arrival. For a chase, keep the target identity stable and refresh its position at a
-cadence suited to the game.
+Give one system at a time permission to write NPC position and rotation: coordinate
+path-following, tweens, the NPC Smart Item's `turnToPlayer`, physics and any custom follower.
 
-Pass destination identity and scene-local XYZ through nearest-poly projection, corridor and
-waypoint extraction. For pointer selection, pass the hit entity or zone through to the intended
-floor. Bound projection tolerances by the level. Require a completed corridor, the requested
-destination in the extracted route, and arrival within tolerance on the intended supported floor.
-Treat a partial corridor, truncation, invalid start and invalid end as distinct outcomes. A
-clear horizontal ray below an upstairs target gives no support for a shortcut to that target.
-[Floor and shortcut controls](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/practices.md#keep-the-floor-and-destination-through-the-whole-query)
+- **Judge arrival by the pose the controller actually accepted** after collision and support checks,
+  not by a planned waypoint, animation frame or issued Transform change.
+- For a chase, keep the target identity stable and refresh its position at a cadence suited to the game.
+- Pass destination identity and scene-local XYZ through nearest-poly projection, corridor and waypoint
+  extraction. For pointer selection, pass the hit entity or zone through to the intended floor.
+- Bound projection tolerances by the level. Require a completed corridor, the requested destination in
+  the extracted route, and arrival within tolerance on the intended supported floor.
+- Treat a partial corridor, truncation, invalid start and invalid end as distinct outcomes.
+- A clear horizontal ray below an upstairs target gives no support for a shortcut to that target.
+  [Floor and shortcut controls](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/practices.md#keep-the-floor-and-destination-through-the-whole-query)
 
 For an existing HTN NPC, inspect `src/htn-planner/npc/actions.ts` at its installed revision.
 Keep or replace the move executor behind the primitive so only one follower applies movement.
@@ -112,8 +111,8 @@ validate with a server and a separate client.
 
 ### Server-moved `AvatarShape` NPCs: sync routes, not positions
 
-A 5v5 shooter (2026-12) ran its bots on the server and synced each bot's **route** instead
-of a per-frame position. One synced component per bot, written only by the server:
+For bots that run on the server, sync each bot's **route** instead of a per-frame position.
+One synced component per bot, written only by the server:
 
 - `path: Schemas.Array(Schemas.Vector3)` (waypoints; `path[0]` is where the bot stood when
   the route was planned), `pathId: Schemas.Int` (bumped on every new route), `speed`
@@ -136,17 +135,15 @@ Each client, on a new `pathId`:
   walls) and walk the result faster: `speed × min(2.5, 1 + gap / routeLength)`.
 - **Snaps only when `teleportId` changes**, plus a gap over about 30 m treated as a lost
   update. A distance threshold alone misfires under latency: a 2 m threshold made bots
-  "keep teleporting". Snap by creating a new `AvatarShape` at `path[0]` with a fresh `id`
+  keep teleporting. Snap by creating a new `AvatarShape` at `path[0]` with a fresh `id`
   and re-parenting its children before removing the old one: moving the old one makes it
   walk there.
 - Hang everything that follows the bot (hit volumes, ring, label) as **children** of the
   avatar entity, so the tween carries them.
 - Log snaps and gaps over a few metres on both sides while tuning.
 
-With catch-up and the 2 m threshold, the owner still saw "large teleportation distances"
-in-world. The `teleportId` counter that replaced the threshold was type-checked but its
-in-world effect is unconfirmed: treat it as unverified and count snap log lines in a real
-match before relying on it.
+**The `teleportId` counter is type-checked, but its in-world effect is unconfirmed:** count snap log
+lines in a real match before relying on it.
 
 If the Lab demo prepared with `pnpm preview:prepare-authoritative` fails before the NPC
 moves, use a short absolute output path for `room name length exceeds limits`. For

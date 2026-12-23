@@ -6,7 +6,7 @@ For game-owned cases use the consumer testing guide through [module-reference.md
 A canonical example is a published HTN example re-expressed as a scripted executor model (paper prototype) under
 `scenes/96,-11-htn-planner/src/examples/canon/`: a domain, scenarios, stories, one small TS file, nothing to
 register for the scenarios. The format and its commands:
-[htn-examples-catalog.md, "Canonical examples"](https://github.com/decentraland/sdk7-test-scenes/blob/122a3ff2e87b7e89a6c6ea415eb140dd51716125/scenes/96,-11-htn-planner/docs/htn-examples-catalog.md#canonical-examples--srcexamplescanon).
+`docs/htn-examples-catalog.md#canonical-examples--srcexamplescanon`.
 Write the domain with the steps of [SKILL.md](../SKILL.md); these steps add what the canon needs.
 
 1. **The domain**: `src/examples/canon/<example>/<stem>.domain`, `<stem>` a unique catalogue id
@@ -39,7 +39,7 @@ Write the domain with the steps of [SKILL.md](../SKILL.md); these steps add what
    placeholder from it. Then run `npm run -s htn:run -- --world <stem>/<scenario>`.
    Done when every required entry/near-miss/re-entry case compares against an independent expectation and passes;
    `expected: same` alone does not establish that the expectation was correct. Add applicable host consistency
-   rules as `<stem>.invariants.domain` ([format](https://github.com/decentraland/sdk7-test-scenes/blob/122a3ff2e87b7e89a6c6ea415eb140dd51716125/scenes/96,-11-htn-planner/docs/htn-world-invariants.md)); the catalogue and stories discover
+   rules as `<stem>.invariants.domain` (format: `docs/htn-world-invariants.md`); the catalogue and stories discover
    it automatically. Include its header fields, an empty primitive list and check names in the lint profile
    (`checkMethods`); no unconditional fallback. Test both accepted and rejected worlds.
 4. **The stories**: `src/examples/canon/<example>/stories.ts` with the scripted host (a `PaperHost`: the facts each
