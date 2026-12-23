@@ -88,6 +88,7 @@ pointerEventsSystem.onProximityDown(
       button: InputAction.IA_PRIMARY,
       hoverText: "Press E",
       maxDistance: 3,
+      maxPlayerDistance: 3, // the mobile app reads only this one
     },
   },
   function () {
@@ -102,6 +103,7 @@ pointerEventsSystem.onProximityUp(
       button: InputAction.IA_PRIMARY,
       hoverText: "Release E",
       maxDistance: 3,
+      maxPlayerDistance: 3, // the mobile app reads only this one
     },
   },
   function () {
@@ -114,7 +116,7 @@ pointerEventsSystem.onProximityUp(
 
 ### onProximityEnter / onProximityLeave
 
-Fires when the player walks into or out of an entity's proximity range. SDK 7.22.2+ (unity-explorer since v0.131.0, 2026-03); an older client never emits them, so a callback the scene depends on needs a distance-check fallback. Use this to play sounds, trigger animations, or show hints when the player approaches.
+Fires when the player walks into or out of an entity's proximity range, on desktop only: the mobile app never emits these events, so use a `TriggerArea` for anything a mobile player needs. SDK 7.22.2+ (unity-explorer since v0.131.0, 2026-03); an older client never emits them, so a callback the scene depends on needs a distance-check fallback. Use this to play sounds, trigger animations, or show hints when the player approaches.
 
 ```typescript
 pointerEventsSystem.onProximityEnter(
@@ -152,7 +154,7 @@ pointerEventsSystem.onProximityLeave(
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | `button`            | Which button to listen for (`InputAction.IA_PRIMARY`, `IA_SECONDARY`, `IA_POINTER`, etc.)                                |
 | `maxDistance`       | Max distance from the player's **avatar** to the entity (meters). Default `10` for cursor events; proximity events on desktop use 3 m, default and ceiling. This is the range option for both cursor and proximity events. |
-| `maxPlayerDistance` | `[DEPRECATED]` alias of `maxDistance` (same meaning). If both are set, the **larger** wins.                              |
+| `maxPlayerDistance` | `[DEPRECATED]` alias of `maxDistance` (same meaning). If both are set, the **larger** wins. Set it on proximity events: the mobile app reads only this one there (0 when unset). |
 | `maxCameraDistance` | Max distance from the **active camera** origin (meters). Default: unset. Combines with `maxDistance` as an **OR**. **Ignored on the proximity path.** Requires `@dcl/sdk` 7.28.0+. |
 | `hoverText`         | Text shown in the UI when the player is in range.                                                                        |
 | `showHighlight`     | Show an edge highlight on the entity when player is in range. Default: `true`.                                           |
@@ -174,6 +176,7 @@ pointerEventsSystem.onProximityDown(
       button: InputAction.IA_PRIMARY,
       hoverText: "Open door",
       maxDistance: 3,
+      maxPlayerDistance: 3, // the mobile app reads only this one
       priority: 2,
     },
   },
@@ -189,6 +192,7 @@ pointerEventsSystem.onProximityDown(
       button: InputAction.IA_PRIMARY,
       hoverText: "Step here",
       maxDistance: 3,
+      maxPlayerDistance: 3, // the mobile app reads only this one
       priority: 1,
     },
   },
@@ -213,7 +217,7 @@ For the system-based approach, use `PET_PROXIMITY_ENTER` and `PET_PROXIMITY_LEAV
 
 > **Warning:** `interactionType` is a field of the pointer event entry — a sibling of `eventType` and `eventInfo`, NOT a field inside `eventInfo`. Placing it inside `eventInfo` is silently ignored and the event defaults to `InteractionType.CURSOR`.
 >
-> For range use `maxDistance` — it is **avatar distance** on both the cursor and the proximity path, not a camera/ray range. `maxPlayerDistance` is a `[DEPRECATED]` alias of it. `maxCameraDistance` is camera-origin distance and is ignored on the proximity path.
+> For range use `maxDistance` — it is **avatar distance** on both the cursor and the proximity path, not a camera/ray range. `maxPlayerDistance` is a `[DEPRECATED]` alias of it. On the proximity path also set `maxPlayerDistance` to the same value: the mobile app reads only that one there and treats it as 0 when unset. `maxCameraDistance` is camera-origin distance and is ignored on the proximity path.
 
 ```typescript
 import { PointerEvents, PointerEventType, InteractionType, InputAction } from "@dcl/sdk/ecs";
@@ -241,7 +245,7 @@ PointerEvents.create(myEntity, {
 });
 ```
 
-Then read results in a system using `inputSystem.getInputCommand()` with `PET_PROXIMITY_ENTER` / `PET_PROXIMITY_LEAVE`, or `PET_DOWN` / `PET_UP` for the button.
+Then read results in a system using `inputSystem.getInputCommand()` with `PET_PROXIMITY_ENTER` / `PET_PROXIMITY_LEAVE` (desktop only), or `PET_DOWN` / `PET_UP` for the button.
 
 ### Example: Proximity Door
 

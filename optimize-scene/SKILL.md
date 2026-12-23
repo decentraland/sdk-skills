@@ -414,7 +414,7 @@ Pitfalls with no section of their own above (pooling, LOD, textures, throttling,
 When running the scene locally with `npm run start`:
 
 - The stats icon (top right) opens the scene's counts against its limits; a value close to its limit turns orange.
-- The bug icon opens the debug panel with FPS and memory. In a published scene, type `/showfps` in the chat.
+- The bug icon opens the debug panel with FPS and memory.
 
 ### What to Watch
 
@@ -478,5 +478,5 @@ Engine-team stress-test scenes (treat as ground truth for API shape):
 
 - **deploy-scene** — post-publish asset bundle conversion timing, troubleshooting, `/detectabs` command
 - **add-3d-models** — model loading, colliders, file organization, and driving Blender to fix or author models (`references/blender-authoring.md`)
-- **advanced-rendering** — texture modes, material reuse, and LOD with VisibilityComponent
+- **advanced-rendering** — texture modes, material reuse and `VisibilityComponent`
 - **scene-runtime** — `EngineInfo.sceneHidden` to pause expensive systems while the loading screen covers the scene

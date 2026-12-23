@@ -87,7 +87,7 @@ Render text directly in 3D space:
 
 ```typescript
 import { engine, Transform, TextShape, TextAlignMode } from '@dcl/sdk/ecs'
-import { Vector3, Color4 } from '@dcl/sdk/math'
+import { Vector3, Color3, Color4 } from '@dcl/sdk/math'
 
 const label = engine.addEntity()
 Transform.create(label, { position: Vector3.create(8, 3, 8) })
@@ -288,7 +288,7 @@ visibility.visible = !visibility.visible
 - **The mobile client ignores `propagateToChildren`**: its `VisibilityComponent` hides only the entity's own visuals (godot-explorer `visibility.rs`), so the children of a hidden parent stay on screen there. For a rig that must hide on every client, give each mesh child its own `VisibilityComponent`, or set the root's `scale` to `Vector3.Zero()` on all three axes, which every client passes down to children.
 - **The desktop client does not hide a `ParticleSystem`** with `VisibilityComponent`: no visibility system handles particles (unity-explorer `Visibility/Systems`), while the mobile client does hide them. Stop an emitter with `active` / `playbackState` (**particle-system** → *Playback control*).
 
-For a distance-based LOD (Level of Detail) system that toggles `VisibilityComponent` per frame, see the **LOD via VisibilityComponent** section in `{baseDir}/references/rendering-patterns.md`.
+For distance-based LOD: **optimize-scene** → *Use LOD (Level of Detail)*.
 
 ### propagateToChildren
 

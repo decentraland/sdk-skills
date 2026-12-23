@@ -140,7 +140,7 @@ MainCamera.getMutable(engine.CameraEntity).virtualCameraEntity = undefined
 ### Transition Modes
 
 ```typescript
-VirtualCamera.Transition.Speed(5) // metres per second: duration = distance / speed, 60 s at most
+VirtualCamera.Transition.Speed(5) // metres per second: duration = distance / speed
 VirtualCamera.Transition.Time(2) // Time-based transition (2 seconds)
 ```
 

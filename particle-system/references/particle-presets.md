@@ -1,6 +1,6 @@
 # ParticleSystem Presets
 
-17 production-ready presets ported verbatim from the official SDK7 test scene
+17 production-ready presets based on the official SDK7 test scene
 (`https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/0,7-particle-system`).
 Each is a complete `ParticleSystem.create(...)` payload — drop in next to a `Transform` and it works. Most of these work best with a texture image or sprite, many of these examples are minimal to not rely on extra files.
 
@@ -557,7 +557,7 @@ TweenSequence.create(entity, {
 | Magic glow / aura           | 2, 12     | Sphere, `PSB_ALPHA`, slow rotation                                    |
 | Falling weather (snow/rain) | 3, 9      | Cone or flat Box, parent rotated downward, gravity > 0                |
 | Sparks / streaks            | 8, 11     | Short lifetime, high speed, `PSB_ADD`, optional `faceTravelDirection` |
-| Fountain                    | 5         | Spherical spread, high upward speed, gravity > 0                      |
+| Fountain                    | 5         | Cone aimed up, gravity > 0                                            |
 | Swarms (animated sprites)   | 6, 13     | Sphere, sprite-sheet texture, `PSB_ALPHA`                             |
 | One-shot pickup / explosion | 10        | `loop: false`, `rate: 0`, single burst                                |
 | Looping fireworks           | 14        | `rate: 0`, multiple staggered bursts, gravity < 0                     |

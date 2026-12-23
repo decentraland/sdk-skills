@@ -56,9 +56,9 @@ Design context: [services and publishing](dcl-platform-facts.md#public-state-pri
 The documented server starts
 when visitors arrive and sleeps after they leave; production startup differs from instant local
 preview. The guide describes roughly two minutes before shutdown and about 15 seconds for a
-production cold start; these are dated guidance, not a service guarantee. A fresh server heartbeat
-or ready message helps distinguish transport synchronization from initialized game logic. Provide
-an arrival state, then retry initial requests. For elapsed-time progression, store timestamps
+production cold start; these are dated guidance, not a service guarantee. `isStateSyncronized()`
+turning true proves the server is up; a heartbeat only helps notice a server that dies later
+(**authoritative-server**). Provide an arrival state until then. For elapsed-time progression, store timestamps
 and reconcile them on return rather than assuming continuous simulation. Source:
 [Multiplayer Server](https://github.com/decentraland/docs/blob/5a25e287f0440486196afa2bb3067608249547a8/creator/sdk7/networking/authoritative-servers.md).
 

@@ -90,6 +90,7 @@ pointerEventsSystem.onProximityDown(
       button: InputAction.IA_PRIMARY,
       hoverText: 'Press E',
       maxDistance: 3,
+      maxPlayerDistance: 3, // the mobile app reads only this one
     },
   },
   () => { console.log('Player pressed button near entity') }
@@ -102,6 +103,7 @@ pointerEventsSystem.onProximityUp(
       button: InputAction.IA_PRIMARY,
       hoverText: 'Release E',
       maxDistance: 3,
+      maxPlayerDistance: 3, // the mobile app reads only this one
     },
   },
   () => { console.log('Player released button near entity') }
@@ -109,6 +111,9 @@ pointerEventsSystem.onProximityUp(
 ```
 
 ### Proximity Enter and Leave
+
+Desktop only: the mobile app never fires these. Use a `TriggerArea` for anything a mobile player needs.
+
 ```typescript
 pointerEventsSystem.onProximityEnter(
   {
@@ -132,7 +137,7 @@ pointerEventsSystem.onProximityLeave(
 pointerEventsSystem.onProximityDown(
   {
     entity: doorEntity,
-    opts: { button: InputAction.IA_PRIMARY, hoverText: 'Open door', maxDistance: 3, priority: 2 },
+    opts: { button: InputAction.IA_PRIMARY, hoverText: 'Open door', maxDistance: 3, maxPlayerDistance: 3, priority: 2 },
   },
   () => { console.log('Door activated') }
 )
@@ -140,7 +145,7 @@ pointerEventsSystem.onProximityDown(
 pointerEventsSystem.onProximityDown(
   {
     entity: floorEntity,
-    opts: { button: InputAction.IA_PRIMARY, hoverText: 'Step here', maxDistance: 3, priority: 1 },
+    opts: { button: InputAction.IA_PRIMARY, hoverText: 'Step here', maxDistance: 3, maxPlayerDistance: 3, priority: 1 },
   },
   () => { console.log('Floor activated') }
 )
@@ -170,7 +175,7 @@ const openRot = Quaternion.fromEulerDegrees(0, 90, 0)
 pointerEventsSystem.onProximityDown(
   {
     entity: door,
-    opts: { button: InputAction.IA_PRIMARY, hoverText: 'Open / Close', maxDistance: 3, priority: 1 },
+    opts: { button: InputAction.IA_PRIMARY, hoverText: 'Open / Close', maxDistance: 3, maxPlayerDistance: 3, priority: 1 },
   },
   () => {
     if (isDoorOpen) {
@@ -190,7 +195,7 @@ For more control, use the system-based approach with `InteractionType.PROXIMITY`
 
 > **Warning:** `interactionType` is a field of the pointer event entry — a sibling of `eventType` and `eventInfo`, NOT a field inside `eventInfo`. Placing it inside `eventInfo` is silently ignored and the event defaults to `InteractionType.CURSOR`.
 >
-> For range, set `maxDistance` inside `eventInfo`: it is **avatar distance** (default `10`) on both the cursor and the proximity path. `maxPlayerDistance` is a `[DEPRECATED]` alias of it (larger of the two wins if both are set). `maxCameraDistance` measures from the active camera and is **ignored entirely on the proximity path**. See `add-interactivity/SKILL.md` > "Distance rules".
+> For range, set `maxDistance` inside `eventInfo`: it is **avatar distance** on both paths (default `10` for the cursor; for proximity, 3 m on desktop, default and ceiling). `maxPlayerDistance` is a `[DEPRECATED]` alias of it (larger of the two wins if both are set). On the proximity path also set `maxPlayerDistance` to the same value: the mobile app reads only that one there and treats it as 0 when unset. `maxCameraDistance` measures from the active camera and is **ignored entirely on the proximity path**. See `add-interactivity/SKILL.md` > "Distance rules".
 
 ```typescript
 import { PointerEvents, InteractionType, inputSystem, PointerEventType } from '@dcl/sdk/ecs'
@@ -204,6 +209,7 @@ PointerEvents.create(myEntity, {
         button: InputAction.IA_PRIMARY,
         hoverText: 'Press E',
         maxDistance: 3,
+        maxPlayerDistance: 3, // the mobile app reads only this one
       },
     },
   ],
@@ -229,7 +235,7 @@ PointerEvents.create(myEntity, {
     {
       eventType: PointerEventType.PET_DOWN,
       interactionType: InteractionType.PROXIMITY,
-      eventInfo: { button: InputAction.IA_SECONDARY, hoverText: 'Press F nearby', maxDistance: 3 },
+      eventInfo: { button: InputAction.IA_SECONDARY, hoverText: 'Press F nearby', maxDistance: 3, maxPlayerDistance: 3 },
     },
   ],
 })
@@ -365,7 +371,7 @@ raycastSystem.removeRaycasterEntity(myEntity)
 
 ### Component-Based Raycasting
 ```typescript
-import { engine, Raycast, RaycastResult, RaycastQueryType } from '@dcl/sdk/ecs'
+import { ColliderLayer, engine, Raycast, RaycastResult, RaycastQueryType } from '@dcl/sdk/ecs'
 import { Vector3 } from '@dcl/sdk/math'
 
 const rayEntity = engine.addEntity()
@@ -373,6 +379,7 @@ Raycast.create(rayEntity, {
   direction: { $case: 'localDirection', localDirection: Vector3.Forward() },
   maxDistance: 16,
   queryType: RaycastQueryType.RQT_HIT_FIRST,
+  collisionMask: ColliderLayer.CL_POINTER | ColliderLayer.CL_PHYSICS, // the default differs per client
   continuous: false
 })
 
