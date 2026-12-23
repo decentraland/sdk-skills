@@ -105,7 +105,7 @@ function myInputSystem() {
   )
 
   if (clickData) {
-    console.log('Entity clicked via system:', clickData.hit.entityId)
+    console.log('Entity clicked via system:', clickData.hit?.entityId)
   }
 }
 
@@ -388,7 +388,7 @@ For the button priority stack and the "+" overflow rules, custom icons, the raw 
 - **On-screen controls are scene-configurable** (SDK 7.26.0+) through `TouchScreenControls` above; their positions are fixed. The joystick floats: it starts wherever the thumb lands in the lower-left part of the screen, not only on its resting spot.
 - **Under the player camera a tap on the world fires no pointer event.** A free tap only turns the camera; pointer events come from tapping the interaction prompt, an action button or a bound UI element, and hit what the crosshair is over (screen centre in first person; above the head and to one side in third person). Only while a scene `VirtualCamera` is active does a tap hit what is under the finger (dragging then stops turning the camera, and pinch stops switching mode). Picking among several on-screen targets by tapping (spots on a character, pieces on a board) needs a scene camera; otherwise have the player aim the crosshair at the target and tap its prompt or an action button, or use walk-up triggers or UI buttons. Mechanism and sources: `{baseDir}/../sdk-scenes/references/mobile-parity.md` → *Behaves differently*.
 - **Camera gestures are not `InputAction`s.** Under the player camera, dragging rotates the camera; pinching switches first/third person (also **Settings** > **Gameplay**). `inputSystem` sees neither, and a scene that forces the camera mode (`CameraModeArea`) blocks both switches (**camera-control** → *CameraModeArea*).
-- **`InputModifier` on mobile:** app version floors and the `disableAll` caveat are under *InputModifier* → **Clients**.
+- **`InputModifier` on mobile:** app version floors and the `disableAll` caveat: `{baseDir}/../sdk-scenes/references/mobile-parity.md`.
 - Mobile UI sizing, safe area and borders: **build-ui**. Every other mobile gap (`Animator` blending, Draco GLBs, `AvatarNametag`, colliders, movement) and what each app version supports: `{baseDir}/../sdk-scenes/references/mobile-parity.md`. Flat mobile scene limits: **optimize-scene** → *Mobile Scene Limits*.
 
 ## Example scenes

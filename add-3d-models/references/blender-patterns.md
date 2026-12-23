@@ -223,6 +223,6 @@ Mirrored bones placed by hand with roll 0 have opposite local X axes (one points
 
 Verified traps when converting downloaded assets through Blender:
 
-- **FBX transparency quirk**: FBX materials can import with Principled Alpha = 0 — the exported GLB gets `alphaMode: MASK` with baseColor alpha 0 and the model is invisible in the engine while logs look healthy. Force Alpha = 1 and `mat.blend_method = 'OPAQUE'` before export.
+- **FBX transparency quirk**: FBX materials can import with Principled Alpha = 0 — the exported GLB gets `alphaMode: MASK` with baseColor alpha 0 and the model is invisible in the engine while logs look healthy. Unlink the Alpha input and set it to 1 before export (the exporter ignores `blend_method`).
 - **Animation leaking**: the exporter's default animation mode exports every action in the .blend that fits an armature — clips from other imported models leak into each GLB. Use `export_animation_mode='ACTIVE_ACTIONS'` with the right action active.
 - **ASCII FBX**: some asset kits ship ASCII FBX, which Blender refuses to import — check with `file *.fbx` and fall back to the kit's OBJ files.

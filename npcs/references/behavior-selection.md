@@ -7,7 +7,7 @@ Use the game's actual tasks and a likely next change to explain the choice.
 
 | Shape of the behavior | Useful starting point | What would justify another choice |
 |---|---|---|
-| Fixed path, click response or short scripted sequence | SDK system or NPC Toolkit callbacks | Growing transition or recovery logic needs an explicit controller. |
+| Fixed path, click response or short scripted sequence | SDK system, or the NPC Smart Item for dialogue | Growing transition or recovery logic needs an explicit controller. |
 | Named modes with clear transitions; quest or dialogue progress | FSM; HFSM when modes share transitions or actions | Repeated multi-step methods and related choices become easier to maintain as reusable tasks. |
 | Shared multi-step goals with alternative methods, bound targets/items or resource coordination | HTN for reusable task decomposition | A reusable HFSM can also fit when its transitions stay clear; check tooling and host integration costs. |
 | Durable game lifecycle plus flexible task execution | Hybrid: often HTN for goals, FSMs/executors for local actions | Keep one decision owner for each scope and define the events between them. |
@@ -55,9 +55,9 @@ If that skill is unavailable, identify the missing dependency and offer to insta
 
 Map semantic requests such as walk, carry or greet to the actual asset's clips and SDK operations. Keep playback progress when
 the same loop is requested again. Respect [AvatarShape limits](avatar-shape-npcs.md) when choosing the body.
-Toolkit and AvatarShape need game-owned adapters for HTN; integration is not automatic.
+AvatarShape needs game-owned adapters for HTN; integration is not automatic.
 
-Give Transform movement/rotation one owner at a time; coordinate Toolkit paths, tweens and `faceUser`.
+Give Transform movement/rotation one owner at a time; coordinate path-following, tweens and the NPC Smart Item's `turnToPlayer`.
 Bind a stable target identity when the intent is to follow that target, and read its current position in
 the movement executor. A moving target need not become a new task each frame. Define arrival, loss of
 target and blocked movement from actual observations; refreshing failure/eligibility knowledge can enable

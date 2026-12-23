@@ -30,7 +30,8 @@ not built-in genre modes. A side view also needs suitable movement bounds and in
 For a **nearly orthographic look**, try a narrow FOV with a more distant camera to retain the
 framing and reduce perspective differences across a shallow play area. This is a perspective
 approximation, not a verified orthographic SDK mode. Check framing and depth readability within
-the scene's camera bounds; moving the camera farther away is not unlimited.
+the scene's camera bounds; moving the camera farther away is not unlimited. Older mobile apps
+ignore the FOV ([mobile parity](../../../sdk-scenes/references/mobile-parity.md)).
 
 Only one virtual camera is active. A strictly vertical view makes movement direction ambiguous;
 tilt it slightly. GLTF cameras do not become SDK cameras. The chosen view still needs occlusion,
@@ -120,7 +121,7 @@ route cue or avoid a searchlight. Scene time and `SkyboxTime` can change global 
 is not equivalent. An emissive cue can remain useful even when dynamic lighting is reduced.
 Sources: [skybox](https://docs.decentraland.org/creator/scenes-sdk7/interactivity/skybox-control),
 [lights](https://docs.decentraland.org/creator/scenes-sdk7/3d-content-essentials/lights).
-`Skybox`, `Sun` and `EnvironmentFog` (SDK 7.32.0+, desktop only) set sky colours or a sky image, sunlight and
+`Skybox`, `Sun` and `EnvironmentFog` (SDK 7.32.0+; desktop, and mobile app 1.16.5+) set sky colours or a sky image, sunlight and
 fog; a creator working in the Creator Hub can tune them without code through the **Skybox** smart
 item. A sky image shows fine horizon detail only in a World (`dcl-platform-facts.md` →
 *Publishing, access and population*).
@@ -163,18 +164,18 @@ Choose an attachment that stays readable during the intended movement and gestur
 
 **NPCs:** players can meet a greeter, serve a customer or react to an enemy with dialogue,
 movement and authored behavior. An avatar-style character or a custom model offers different
-visual and animation options. The toolkit supplies building blocks; the game still defines
+visual and animation options. The NPC Smart Item supplies the dialogue; the game still defines
 customer or enemy logic. Player emotes, AvatarShape expressions and GLB Animator
 clips are different playback paths. The **npcs** skill records limitations on custom looping
 and upper-body masks for AvatarShape; inspect them before choosing an animation-dependent design.
-Implementation: `AvatarShape`, or a GLB with the NPC Toolkit. A greeter or guide that only talks needs no
+Implementation: the NPC Smart Item for dialogue, `AvatarShape`, or a GLB body. A greeter or guide that only talks needs no
 code: the Creator Hub's NPC Smart Item gives click-to-talk with branching answers written in a `dialogs.json`.
 Source: npcs (`{baseDir}/../npcs/SKILL.md`).
 For planned behavior (patrol, notice, chase, search, give up), follow the [HTN finding](dcl-capability-links.md#htn-bots-and-reusable-logic);
 its sample NPCs run per client, so a shared enemy still needs a synced owner.
 Implementation: **npcs** → *Behaviour: the HTN planner module*.
 
-The NPC patterns (`{baseDir}/../npcs/references/npc-library.md`) include authored waypoint
+The NPC patterns (`{baseDir}/../npcs/SKILL.md`) include authored waypoint
 movement and direct following for a customer route or an enemy in an open space. For NPCs
 that route around obstacles, reach another floor or adapt to a changing kitchen layout,
 use **npc-navigation** and its [Ground Navigation Lab recipes](https://docs.decentraland.org/creator/tutorials-and-examples/gameplay-interaction/ground-navigation-lab).
@@ -249,7 +250,7 @@ see each other are separate questions; the last two are not proved by that fix. 
 [moving-platform evidence](sdk-scene-examples.md#riding-moving-platforms) before researching again,
 then check only what the chosen game still needs. World labels can keep stations readable,
 and hiding a group can reveal a clue set or completed stage. Hiding does not by itself disable
-collisions or actions. Implementation: [object sequences](sdk-scene-examples.md#move-objects-and-sequence-their-actions)
+collisions or actions, and on mobile it does not reach a hidden parent's children. Implementation: [object sequences](sdk-scene-examples.md#move-objects-and-sequence-their-actions)
 and [labels and groups](sdk-scene-examples.md#world-labels-and-visible-groups).
 
 **Ready cues and optional feedback:** a loading state can explain why a room or action is not

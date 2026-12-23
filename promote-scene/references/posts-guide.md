@@ -43,7 +43,7 @@
 }
 ```
 
-- `source` is one of `gdd` (confirmed §8 lines), `brief` (`design/promo-brief.md`), `repo`, `creator` (said this session), `research` (found this session; `url` required), `assumed` (your guess; the page highlights it for correction). `[agent-decided]` and `TBD` GDD lines are `assumed`.
+- `source` is one of `gdd` (confirmed audience lines), `brief` (`design/promo-brief.md`), `repo`, `creator` (said this session), `research` (found this session; `url` required), `assumed` (your guess; the page highlights it for correction). `[agent-decided]` and `TBD` GDD lines are `assumed`.
 - `venues[].kind`: `subreddit` · `discord` · `forum` · `community` (a Decentraland Community, a newsletter, a Steam group) · `meetup` · `creator` (a small streamer or channel). `post` is the id of the post written for it, or `null` when its rules allow comments only. `rules` is what the sidebar or pinned post says, read this session. `lang` (optional) is the language the venue writes in, when it is not the kit's.
 - `assumptions`: plain sentences printed at the top of the Audience panel ("We assumed the first players come from the jam showcase, not from a horror community. Correct this before posting.").
 

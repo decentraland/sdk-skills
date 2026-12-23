@@ -1,6 +1,6 @@
 ---
 name: npcs
-description: "Create NPCs in Decentraland: GLB or primitive bodies, NPC Toolkit dialogue and paths, or AvatarShape wearables and emotes. Use for shopkeepers, guards, quest givers and other non-player characters; choose SDK/FSM, HTN or hybrid behavior. For obstacle-aware ground movement, load npc-navigation. For the live player see player-avatar."
+description: "Create NPCs in Decentraland: the NPC Smart Item for characters that talk (branching dialogue), AvatarShape wearables and emotes, or GLB and primitive bodies. Use for shopkeepers, guards, quest givers and other non-player characters; choose SDK/FSM, HTN or hybrid behavior. For obstacle-aware ground movement, load npc-navigation. For the live player see player-avatar."
 ---
 
 # NPCs in Decentraland
@@ -9,13 +9,13 @@ Choose the character's representation and decision logic separately.
 
 | Representation | Use when |
 |---|---|
-| **GLB + NPC Toolkit** (`dcl-npc-toolkit`) | Custom model with built-in dialogue, paths, animations and interaction |
-| **AvatarShape** | Decentraland avatar appearance: wearables, expressions or a copy of the player |
+| **NPC Smart Item** (an `AvatarShape` plus a dialogue script) | The character talks: click-to-talk, branching conversation. Start here for guides, shopkeepers and quest givers |
+| **AvatarShape** on its own | An avatar that does not talk, or has your own dialogue UI: wearables, expressions or a copy of the player |
 | **GLB or primitives with SDK components** | Custom movement/animation, or a prototype body; the game owns interactions |
 
-An AvatarShape or GLB-body NPC standing in the scene at load is a composite entity (through the MCP, `search_catalog` for an NPC item first), and code attaches its behaviour after a lookup by name (**sdk-scenes** → *CRITICAL RULE — Composite-first scene authoring*). `npc.create` builds its own entity, so an NPC Toolkit character is created in code.
+An AvatarShape or GLB-body NPC standing in the scene at load is a composite entity (through the MCP, `search_catalog` for an NPC item first), and code attaches its behaviour after a lookup by name (**sdk-scenes** → *CRITICAL RULE — Composite-first scene authoring*).
 
-**Scene open in the Creator Hub and the NPC only talks?** Place the **NPC** Smart Item (Social category): an `AvatarShape` plus a script with click-to-talk and a branching conversation in its `dialogs.json`, editable without code. Params, dialog format and events: **script-components** → `references/smart-items.md` → *NPC*. Dress any NPC in the editor with the entity's **+** menu → **Avatar Shape (NPC)**: body, skin and hair colours, one wearable row per slot picked from the scene's `.glb` wearables, the base avatars or the Marketplace catalog (or a pasted URN or path), and an **Animation** row (scene `_emote.glb`, built-in or catalog emote) with **Play again**. Write code instead when the NPC moves, follows paths or runs game logic.
+**Dress any NPC** in the editor with the entity's **+** menu → **Avatar Shape (NPC)**: body, skin and hair colours, one wearable row per slot picked from the scene's `.glb` wearables, the base avatars or the Marketplace catalog (or a pasted URN or path), and an **Animation** row (scene `_emote.glb`, built-in or catalog emote) with **Play again**.
 
 For behavior selection, extensions or integration, read [behavior-selection.md](references/behavior-selection.md).
 Choose SDK systems, FSM/HFSM, HTN or a hybrid from the actual tasks, reuse, recovery and available cost evidence.
@@ -24,69 +24,67 @@ For paths around obstacles, stacked floors, changing geometry or traversal actio
 `npc-navigation` for pathfinding, the movement executor and scene verification.
 
 Animation, sound and movement adapters can serve either controller. Give movement and rotation one owner at a time.
-Stop or coordinate Toolkit path-following, tweens and `faceUser` before another executor drives the same Transform.
+Stop or coordinate path-following, tweens and the NPC item's `turnToPlayer` before another executor drives the same Transform.
 Check completion and cancellation against the body's actual motion; AvatarShape uses engine-managed movement
-and has the playback limits below. Toolkit and AvatarShape need game-owned adapters/executors for HTN.
+and has the playback limits below. AvatarShape needs game-owned adapters/executors for HTN.
 
 Either body can take **planned behaviour** (patrol, notice, chase, search, give up) from the HTN planner module: see *Behaviour: the HTN planner module* below.
 
 ---
 
-## Approach 1 — NPC Toolkit (GLB-based)
+## Approach 1 — NPC Smart Item (characters that talk)
 
-The toolkit handles dialogue UI, movement along paths, animations, and interaction out of the box.
+The default for any NPC with dialogue. It brings the click target, hover text, dialog panel, branching answers, turning to the player and closing when they walk away. Do not install `dcl-npc-toolkit` in a scene: it is no longer recommended. In a scene that already uses it, leave it working unless the user asks to replace it.
 
-**Install:**
-```bash
-pnpm add dcl-npc-toolkit
+1. **Place it:** the **NPC** item, Smart Items → **Social**. Through the MCP: `search_catalog` for `npc`, then `place_smart_item` (**creator-hub-mcp**). Its files land in `assets/asset-packs/npc/`.
+2. **Write the conversation** in the item's `dialogs.json`:
+
+```json
+{
+  "start": { "text": "Halt! Have you brought the key?", "animation": "wave", "options": [
+    { "label": "Where is it?", "goTo": "hint" },
+    { "label": "Not yet" }
+  ] },
+  "hint": { "text": "Look behind the waterfall.", "next": "bye" },
+  "bye": { "text": "Good luck!", "end": true },
+  "hasKey": { "text": "You found it. Go on through.", "end": true }
+}
 ```
 
-**Basic usage:**
+3. **Dress it** in its **Avatar Shape** component (editor or code, Approach 2).
+
+Every param, the line format, events and error messages: **script-components** → `references/smart-items.md` → *NPC*.
+
+- **Two NPCs with different conversations** need two files: copies of the item share `assets/asset-packs/npc/`, so give each its own **Dialogs File** (a path starting `assets/`, outside `assets/asset-packs/`, which an item update overwrites).
+- **`turnToPlayer` turns the NPC's entity when a talk starts**, and its children turn with it. Place fixed objects (a sign, a counter) unparented, beside the NPC.
+- **The item does not stop other movement.** If code walks the NPC, stop it on the `click` event.
+
+### Drive the conversation from game code
+
+Scripts start before `main()` runs, so the item's instance is available there. `firstLine` is read each time a talk starts: change it when quest state changes.
+
 ```typescript
-import * as npc from 'dcl-npc-toolkit'
-import { Vector3, Quaternion } from '@dcl/sdk/math'
+import { engine } from '@dcl/sdk/ecs'
+import { getScriptInstance } from '~sdk/script-utils'
 
-const dialogs: npc.Dialog[] = [{ text: 'Hello there!', isEndOfDialog: true }]
+const NPC_SCRIPT = 'assets/asset-packs/npc/Npc.tsx' // must equal the Script's `path` in the composite
 
-const npcEntity = npc.create(
-  { position: Vector3.create(8, 0, 8), rotation: Quaternion.fromEulerDegrees(0, 180, 0) },
-  {
-    type: npc.NPCType.CUSTOM,
-    model: { src: 'assets/Models/guard.glb' },
-    idleAnim: 'Idle',
-    walkingAnim: 'Walk',
-    hoverText: 'Talk',
-    onlyExternalTrigger: false,
-    onActivate: () => {
-      // called when player activates the NPC
-      npc.talk(npcEntity, dialogs)
-    },
-  }
-)
+export function main() {
+  const guard = engine.getEntityOrNullByName('Guard')
+  const npc = guard && getScriptInstance(guard, NPC_SCRIPT)
+  if (!npc) return
+
+  npc.onEvent('click', () => console.log('talk started'))
+  onKeyFound(() => { npc.firstLine = 'hasKey' }) // onKeyFound: your game's own hook
+  // npc.talk() and npc.endConversation() open and close it from code
+}
 ```
 
-For full dialogue scripting, movement paths, state machines, and all config options, see **`{baseDir}/references/npc-library.md`** — it covers:
-- Dialogue types (talk, button choices, NPC responses)
-- Walking to positions and following paths
-- State management (quest giver, guard, shop patterns)
-- Multiplayer considerations
-- Performance optimization
+**Run code when a line or answer is reached** (give a reward, open a gate): the item only emits `click` and `approach`, so extend a copy of `Npc.tsx`, made with the four steps in **script-components** → `references/smart-items.md` → *Versions and updating placed items*. Add `event?: string` to `DialogLine`, and in `goTo`, after `this.current = name!`, add `if (line.event) this.emit(line.event)`. A line with `"event": "questAccepted"` then reaches `npc.onEvent('questAccepted', …)`. Keep quest progress in game state, not in the dialog.
 
-### Gotchas (NPC Toolkit)
+### A talking NPC with a GLB body
 
-- **Button labels are clipped at about 15 characters** with no ellipsis. Use short labels (`"Yes"`, `"No thanks"`, `"Tell me more"`); for longer text drop `fontSize` or set `size` on the button. Details: `{baseDir}/references/npc-library.md` → ButtonData fields.
-- **Opening dialogs on an entity not created via `npc.create`** needs `addDialog(entity)` plus a minimal `npcDataComponent.set(entity, ...)`; a standalone `createDialogWindow()` needs the same or its UI crashes on `reading 'theme'`. Setup code: `{baseDir}/references/npc-library.md` → Toolkit Dialog UI vs Bubble UI.
-- Speech bubbles need `createDialogBubble(entity)` before `talkBubble`. Bubbles do not render question buttons; questions are HUD-only.
-- **`faceUser: true` — place fixed-world objects unparented, beside the NPC.** `faceUser` rewrites the NPC entity's `Transform.rotation` every frame (via `TrackUserFlag` + `faceUserSystem`) to look at the player. Any child placed at a local offset inherits that rotation and **orbits** the NPC as the player moves, landing in unintended places (behind a door, occluded, unclickable). Fix: spawn such objects **unparented at a computed world position** (derive a stable world spot from a non-rotating reference like a door, plus the NPC's position). The same caveat applies to any entity whose Transform you rotate every frame.
-- **An NPC that approaches or confronts the player moves in world space.** Pick its spot once (a ground point in front of the player at approach time) and let the player turn away from it. Parenting it to `engine.PlayerEntity` / `engine.CameraEntity`, or re-targeting it to a point in front of the camera every frame, makes it follow the camera when the player turns, which reads as broken (owner report and in-world camera-turn check, 2026-11-06).
-
-- **dcl-npc-toolkit must be statically imported from the entry point.** The toolkit calls `engine.defineComponent(...)` at module-load time. `engine.defineComponent` throws `"Engine is already sealed. No components can be added at this stage"` if it runs after the engine seals. A dynamic `await import('./client-setup')` defers that registration past the seal point. So any module that imports the toolkit must be reached via a **static** `import` from `index.ts`. In an authoritative-server scene, import the server modules statically too and branch only the calls on `isServer()` inside `main()`: **authoritative-server** → *Module-load timing*.
-
-### GLB NPCs, with or without the toolkit
-
-- **Every clip that can hold for an unknown time loops** (idle, talking, waiting for the player's click). A one-shot that ends leaves the NPC frozen or in its bind pose, depending on the client. Switch clips only on state changes: `playSingleAnimation` restarts a clip that is already playing. To switch without a pop, author the clips to share their first and last pose and switch at the end of a loop, which needs a scene-side clock (**animations-tweens** → *Looping clips report nothing*). On mobile keep at most two clips playing at once (**animations-tweens** → *Blending, and the mobile client*).
-- **Give the NPC its own click target:** a child entity with `MeshCollider.setBox(child, ColliderLayer.CL_POINTER)` sized to the body. A slim model gives the pointer little to hit, and a pointer-only collider on an NPC that moves never shoves the player.
-- **Conversation cameras** (framing from the NPC's facing, hiding the player's own avatar, releasing everything when the talk ends): **camera-control** → `references/camera-patterns.md` → *Dialog shots*.
+The dialogue works without an avatar [read from the item's source, not tried in-world]: place the item and swap its `AvatarShape` for a `GltfContainer`. Set **Speaker Name** (there is no name tag to read), and expect `animation` in `dialogs.json` to do nothing: it only plays emotes on an `AvatarShape`, so play clips with `Animator`. The click box is 0.8 × 1.9 × 0.8 m from the entity's origin up, and turning assumes the model faces +Z.
 
 ---
 
@@ -189,6 +187,43 @@ For the full `AvatarShape` field reference, body shape URNs, and common base wea
 
 ---
 
+## Approach 3 — GLB or primitive body with SDK components
+
+For creatures, robots, enemies and custom models: `GltfContainer` + `Animator` on a composite entity, with movement and logic in code. For dialogue, see *A talking NPC with a GLB body* above.
+
+Walk a fixed route (open ground, no obstacles; otherwise **npc-navigation**):
+
+```typescript
+import { Animator, EasingFunction, engine, Entity, Transform, Tween, tweenSystem } from '@dcl/sdk/ecs'
+import { Quaternion, Vector3 } from '@dcl/sdk/math'
+
+// The first point must differ from where the NPC stands. Speed in m/s.
+export function patrol(npc: Entity, points: Vector3[], speed = 1.5) {
+  let next = 0
+  const walkToNext = () => {
+    const from = Transform.get(npc).position
+    const to = points[next]
+    next = (next + 1) % points.length
+    Transform.getMutable(npc).rotation = Quaternion.lookRotation(Vector3.subtract(to, from))
+    Tween.setMove(npc, from, to, (Vector3.distance(from, to) / speed) * 1000, EasingFunction.EF_LINEAR)
+  }
+  Animator.playSingleAnimation(npc, 'Walk') // 'Walk' must be listed in Animator.states
+  walkToNext()
+  engine.addSystem(() => {
+    if (tweenSystem.tweenCompleted(npc)) walkToNext()
+  })
+}
+```
+
+To chase the player or another moving target, use `Tween.setMoveContinuous` (**animations-tweens** → *PITFALL — a CONSTANTLY changing target*).
+
+- **Every clip that can hold for an unknown time loops** (idle, talking, waiting for the player's click). A one-shot that ends leaves the NPC frozen or in its bind pose, depending on the client. Switch clips only on state changes: `playSingleAnimation` restarts a clip that is already playing. To switch without a pop, author the clips to share their first and last pose and switch at the end of a loop, which needs a scene-side clock (**animations-tweens** → *Looping clips report nothing*). On mobile keep at most two clips playing at once (**animations-tweens** → *Blending, and the mobile client*).
+- **Give the NPC its own click target:** a child entity with `MeshCollider.setBox(child, ColliderLayer.CL_POINTER)` sized to the body. A slim model gives the pointer little to hit, and a pointer-only collider on an NPC that moves never shoves the player.
+- **Conversation cameras** (framing from the NPC's facing, hiding the player's own avatar, releasing everything when the talk ends): **camera-control** → `references/camera-patterns.md` → *Dialog shots*.
+- **An NPC that approaches or confronts the player moves in world space.** Pick its spot once (a ground point in front of the player at approach time) and let the player turn away from it. Parenting it to `engine.PlayerEntity` / `engine.CameraEntity`, or re-targeting it to a point in front of the camera every frame, makes it follow the camera when the player turns, which reads as broken (owner report and in-world camera-turn check, 2026-11-06).
+
+---
+
 ## Adding interactivity to AvatarShape NPCs
 
 AvatarShape entities are **not clickable** — they have no collider, so pointer events won't register on them directly. To let players interact with an AvatarShape NPC, use one of these approaches:
@@ -240,7 +275,7 @@ Full TriggerArea reference: **add-interactivity** → Trigger Areas.
 
 When the controller selection above favours HTN, load `htn-npcs` for the matching module revision, setup and domain authoring. The [sdk7-test-scenes HTN module](https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/96,-11-htn-planner) is a TypeScript port of `urosidoki/htn_planner`, maintained as a test-scene module, not an SDK built-in or package. Use its installed or recorded revision for integration; `main` is a browsing entry point.
 
-- **Behaviour lives in `.domain` files**, compiled to `.htn.ts` modules with `pnpm run htn:generate` (rerun after every `.domain` or include change; commit sources, `htn.config.json` and generated output together; never edit the generated file). TypeScript supplies perception (facts), executes primitive actions (`!move_to`, `!chase`, `!look_around`, …) and decides when to replan.
+- **Behaviour lives in `.domain` files**, compiled to `.htn.ts` modules with `npm run htn:generate` (rerun after every `.domain` or include change; commit sources, `htn.config.json` and generated output together; never edit the generated file). TypeScript supplies perception (facts), executes primitive actions (`!move_to`, `!chase`, `!look_around`, …) and decides when to replan.
 - **Host:** `GuardSquad` (`new GuardSquad({ planner: plannerFor(guardDomain), reasoning: 'reasoning' })`, then `guards.spawn([{ id, route, body }])`) registers one system for many NPCs; `createCapsuleBody` gives a model-free first guard, `possessEntityBody` drives an existing figure (GLB or `AvatarShape`). Positions and routes are **scene coordinates**. Call `guards.despawn()` when the encounter ends.
 - **Kit:** sight (range, FOV cone, raycast line of sight), hearing (player footsteps and landings, noise bus), a seeded RNG and a pausable scene clock; example domains for a guard and a stalker.
 - **The sample runs its NPCs on each client.** The game owns multiplayer authority and sync (**multiplayer-sync**, **authoritative-server**). The HTN module does not supply obstacle-aware pathfinding. Load `npc-navigation` to implement obstacle-aware move actions or shared server-owned routes. [HTN/HFSM delivery recipe](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/htn-delivery.md)
@@ -258,6 +293,4 @@ Engine-team test scenes for the `AvatarShape` approach (exercised against the re
 - [4,21-avatar-shape-emotes](https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/4,21-avatar-shape-emotes) — clone the local player onto an NPC using `getPlayer().wearables` / `.emotes`, then cycle emotes via `expressionTriggerId`.
 - [4,22-avatar-shape-scene-emotes](https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/4,22-avatar-shape-scene-emotes) — play custom scene emotes on an NPC by setting `expressionTriggerId` to an `_emote.glb` path.
 
-These are `AvatarShape`-only scenes; they do not use `dcl-npc-toolkit`.
-
-For dialogue flow, the docs example catalog (`{baseDir}/../sdk-scenes/references/example-scenes.md`) lists the NPC Toolkit and **The Fortune Teller**, a published game that models a conversation as an explicit state machine (`tryTransition` with allowed steps) and frames it with a pivot-mounted `VirtualCamera`.
+For dialogue flow, the docs example catalog (`{baseDir}/../sdk-scenes/references/example-scenes.md`) lists **The Fortune Teller**, a published game that models a conversation as an explicit state machine (`tryTransition` with allowed steps) and frames it with a pivot-mounted `VirtualCamera`.

@@ -51,21 +51,21 @@ The path is relative to the **project root, exactly as the file sits on disk** �
 
 **Hair:**
 
-- `short_hair`, `long_hair`, `curly_hair`, `bald`, `mohawk`, `ponytail`, `cornrows`, `cool_hair`
+- `short_hair`, `curly_hair`, `cornrows`, `cool_hair`, `pony_tail`, `standard_hair`, `semi_afro`, `punk`
 
 **Upper body:**
 
-- `blue_tshirt`, `red_tshirt`, `green_tshirt`, `black_tshirt`, `white_shirt`, `striped_shirt`, `elegant_sweater`
+- `blue_tshirt`, `red_tshirt`, `green_tshirt`, `yellow_tshirt`, `f_white_shirt`, `elegant_sweater`, `black_jacket`, `green_hoodie`
 
 **Lower body:**
 
-- `brown_pants`, `blue_jeans`, `cargo_pants`, `shorts`, `formal_pants`
+- `brown_pants`, `f_jeans`, `cargo_shorts`, `jean_shorts`, `grey_joggers`, `oxford_pants`
 
 **Shoes:**
 
-- `classic_shoes`, `sport_shoes`, `elegant_shoes`, `sneakers`
+- `classic_shoes`, `sneakers`, `sport_black_shoes`, `bun_shoes`
 
-All base wearable URNs follow the pattern: `urn:decentraland:off-chain:base-avatars:<name>`
+All base wearable URNs follow the pattern: `urn:decentraland:off-chain:base-avatars:<name>`. An unknown name is skipped, leaving the avatar without that item. Full list: `https://peer.decentraland.org/lambdas/collections/wearables?collectionId=urn:decentraland:off-chain:base-avatars`
 
 ### Mannequin Mode
 
@@ -119,7 +119,7 @@ For `triggerEmote({ predefinedEmote: '...' })` and for `AvatarShape.expressionTr
 
 ### Embedded emotes — shipped inside the Explorer
 
-The Explorer ships 21 embedded emotes (sitting, interactions and more; the sitting ones loop). The full list — exact ids (use the casing listed; the Explorer matches ignoring case) and loop flags — lives in one place: **`{baseDir}/../avatar-animations/references/embedded-emotes.md`**. Check it before authoring a custom emote for a pose.
+The Explorer ships 21 embedded emotes (sitting, interactions and more; the sitting ones loop). The full list — exact ids and loop flags — lives in one place: **`{baseDir}/../avatar-animations/references/embedded-emotes.md`**. Check it before authoring a custom emote for a pose.
 
 **Social** — not in the embedded asset; resolved as emote urns like any other:
 - `wave` — wave hello

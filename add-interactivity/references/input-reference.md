@@ -46,15 +46,6 @@ The renderers of the entity that owns the hit collider (which must also carry `P
 - An invisible hitbox (collider + `PointerEvents`, no mesh) outlines nothing unless the visible parts are its **children**. A hitbox placed beside the model or as a child of it gives events and hover text but no outline.
 - A prop made of several entities, each with its own collider and handler, outlines one part at a time. Put one collider and the `PointerEvents` on a root, with the visible parts as children, or make the prop a single GLB.
 
-## All Pointer Event Types
-
-```typescript
-PointerEventType.PET_DOWN; // Button/key pressed
-PointerEventType.PET_UP; // Button/key released
-PointerEventType.PET_HOVER_ENTER; // Cursor enters entity bounds
-PointerEventType.PET_HOVER_LEAVE; // Cursor leaves entity bounds
-```
-
 ## Declarative Pointer Events Component
 
 Instead of the callback system, you can use the `PointerEvents` component directly:
@@ -96,7 +87,8 @@ pointerEventsSystem.onProximityDown(
     opts: {
       button: InputAction.IA_PRIMARY,
       hoverText: "Press E",
-      maxDistance: 5,
+      maxDistance: 3,
+      maxPlayerDistance: 3, // the mobile app reads only this one
     },
   },
   function () {
@@ -110,7 +102,8 @@ pointerEventsSystem.onProximityUp(
     opts: {
       button: InputAction.IA_PRIMARY,
       hoverText: "Release E",
-      maxDistance: 5,
+      maxDistance: 3,
+      maxPlayerDistance: 3, // the mobile app reads only this one
     },
   },
   function () {
@@ -123,7 +116,7 @@ pointerEventsSystem.onProximityUp(
 
 ### onProximityEnter / onProximityLeave
 
-Fires when the player walks into or out of an entity's proximity range. SDK 7.22.2+ (unity-explorer since v0.131.0, 2026-03); an older client never emits them, so a callback the scene depends on needs a distance-check fallback. Use this to play sounds, trigger animations, or show hints when the player approaches.
+Fires when the player walks into or out of an entity's proximity range, on desktop only: the mobile app never emits these events, so use a `TriggerArea` for anything a mobile player needs. SDK 7.22.2+ (unity-explorer since v0.131.0, 2026-03); an older client never emits them, so a callback the scene depends on needs a distance-check fallback. Use this to play sounds, trigger animations, or show hints when the player approaches.
 
 ```typescript
 pointerEventsSystem.onProximityEnter(
@@ -132,7 +125,7 @@ pointerEventsSystem.onProximityEnter(
     opts: {
       button: InputAction.IA_POINTER,
       hoverText: "Nearby",
-      maxDistance: 5,
+      maxDistance: 3,
     },
   },
   function () {
@@ -146,7 +139,7 @@ pointerEventsSystem.onProximityLeave(
     opts: {
       button: InputAction.IA_POINTER,
       hoverText: "Nearby",
-      maxDistance: 5,
+      maxDistance: 3,
     },
   },
   function () {
@@ -160,8 +153,8 @@ pointerEventsSystem.onProximityLeave(
 | Option              | Description                                                                                                              |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | `button`            | Which button to listen for (`InputAction.IA_PRIMARY`, `IA_SECONDARY`, `IA_POINTER`, etc.)                                |
-| `maxDistance`       | Max distance from the player's **avatar** to the entity (meters). Default `10`. This is the range option for both cursor and proximity events. |
-| `maxPlayerDistance` | `[DEPRECATED]` alias of `maxDistance` (same meaning). If both are set, the **larger** wins.                              |
+| `maxDistance`       | Max distance from the player's **avatar** to the entity (meters). Default `10` for cursor events; proximity events on desktop use 3 m, default and ceiling. This is the range option for both cursor and proximity events. |
+| `maxPlayerDistance` | `[DEPRECATED]` alias of `maxDistance` (same meaning). If both are set, the **larger** wins. Set it on proximity events: the mobile app reads only this one there (0 when unset). |
 | `maxCameraDistance` | Max distance from the **active camera** origin (meters). Default: unset. Combines with `maxDistance` as an **OR**. **Ignored on the proximity path.** Requires `@dcl/sdk` 7.28.0+. |
 | `hoverText`         | Text shown in the UI when the player is in range.                                                                        |
 | `showHighlight`     | Show an edge highlight on the entity when player is in range. Default: `true`.                                           |
@@ -182,7 +175,8 @@ pointerEventsSystem.onProximityDown(
     opts: {
       button: InputAction.IA_PRIMARY,
       hoverText: "Open door",
-      maxDistance: 5,
+      maxDistance: 3,
+      maxPlayerDistance: 3, // the mobile app reads only this one
       priority: 2,
     },
   },
@@ -197,7 +191,8 @@ pointerEventsSystem.onProximityDown(
     opts: {
       button: InputAction.IA_PRIMARY,
       hoverText: "Step here",
-      maxDistance: 5,
+      maxDistance: 3,
+      maxPlayerDistance: 3, // the mobile app reads only this one
       priority: 1,
     },
   },
@@ -222,7 +217,7 @@ For the system-based approach, use `PET_PROXIMITY_ENTER` and `PET_PROXIMITY_LEAV
 
 > **Warning:** `interactionType` is a field of the pointer event entry — a sibling of `eventType` and `eventInfo`, NOT a field inside `eventInfo`. Placing it inside `eventInfo` is silently ignored and the event defaults to `InteractionType.CURSOR`.
 >
-> For range use `maxDistance` — it is **avatar distance** (default `10`) on both the cursor and the proximity path, not a camera/ray range. `maxPlayerDistance` is a `[DEPRECATED]` alias of it. `maxCameraDistance` is camera-origin distance and is ignored on the proximity path.
+> For range use `maxDistance` — it is **avatar distance** on both the cursor and the proximity path, not a camera/ray range. `maxPlayerDistance` is a `[DEPRECATED]` alias of it. On the proximity path also set `maxPlayerDistance` to the same value: the mobile app reads only that one there and treats it as 0 when unset. `maxCameraDistance` is camera-origin distance and is ignored on the proximity path.
 
 ```typescript
 import { PointerEvents, PointerEventType, InteractionType, InputAction } from "@dcl/sdk/ecs";
@@ -235,7 +230,7 @@ PointerEvents.create(myEntity, {
       eventInfo: {
         button: InputAction.IA_PRIMARY,
         hoverText: "Approach",
-        maxDistance: 5,
+        maxDistance: 3,
       },
     },
     {
@@ -243,14 +238,14 @@ PointerEvents.create(myEntity, {
       interactionType: InteractionType.PROXIMITY,
       eventInfo: {
         button: InputAction.IA_PRIMARY,
-        maxDistance: 5,
+        maxDistance: 3,
       },
     },
   ],
 });
 ```
 
-Then read results in a system using `inputSystem.getInputCommand()` with `InteractionType.PROXIMITY`.
+Then read results in a system using `inputSystem.getInputCommand()` with `PET_PROXIMITY_ENTER` / `PET_PROXIMITY_LEAVE` (desktop only), or `PET_DOWN` / `PET_UP` for the button.
 
 ### Example: Proximity Door
 
@@ -303,6 +298,7 @@ raycastSystem.registerGlobalDirectionRaycast(
         Transform.get(engine.CameraEntity).rotation
       ),
       maxDistance: 16,
+      collisionMask: ColliderLayer.CL_POINTER | ColliderLayer.CL_PHYSICS, // default is CL_PHYSICS only
     },
   },
   (result) => {
@@ -341,7 +337,7 @@ Pointer lock and the cursor's position and world ray: **advanced-input** → *Po
 The trigger area event callback receives a `DeepReadonlyObject<PBTriggerAreaResult>`. The naming is counterintuitive — `triggeredEntity` sounds like "the entity that did the triggering" but actually refers to the trigger area itself ("the entity whose trigger area was activated"). Use the table below to keep them straight.
 
 **Top-level — the trigger area itself (the entity whose volume was activated):**
-- `triggeredEntity` — The trigger area's own entity. Comparing this to `engine.PlayerEntity` is always true and the guard never fires — do NOT use this for the local-player check.
+- `triggeredEntity` — The trigger area's own entity. Never the player: use `trigger.entity` for the local-player check.
 - `triggeredEntityPosition` — Position of the trigger area entity, scene-relative (its `Transform` values; relative to the parent when it has one)
 - `triggeredEntityRotation` — Rotation of the trigger area entity, likewise from its `Transform`
 - `eventType` — `TAET_ENTER` (0), `TAET_STAY` (1), or `TAET_EXIT` (2)

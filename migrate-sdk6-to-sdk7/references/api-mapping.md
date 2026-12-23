@@ -84,7 +84,7 @@ Code-reference rewrites that must follow the move:
 | `e.hasComponent(C)` | `C.has(e)` |
 | `e.removeComponent(C)` | `C.deleteFrom(e)` |
 
-**Mutability discipline:** `.get()` returns an immutable view (cheap, no network sync). `.getMutable()` marks the component dirty and triggers a CRDT delta. Use `.get()` whenever you only read.
+**Mutability discipline:** `.get()` returns an immutable view (cheap, no network sync). `.getMutable()` marks the component dirty, which costs a serialize and compare that tick (nothing is sent if unchanged). Use `.get()` whenever you only read.
 
 ## Defining custom components
 
@@ -232,7 +232,7 @@ Material.setPbrMaterial(entity, {
 })
 
 Material.setBasicMaterial(plane, {
-  texture: Material.Texture.Common({ src: 'textures/logo.png' })
+  texture: Material.Texture.Common({ src: 'assets/Images/logo.png' })
 })
 ```
 
@@ -436,7 +436,7 @@ The Utils library trigger only ever fired for the **current local player** — t
 if (result.trigger?.entity !== engine.PlayerEntity) return
 ```
 
-`engine.PlayerEntity` is the **local** player. **Important — the field naming is counterintuitive**: use `result.trigger?.entity` (nested field — the entity that entered the volume), NOT `result.triggeredEntity` (top-level — despite its name, this is the trigger area's own entity). Comparing `result.triggeredEntity` to `engine.PlayerEntity` is always true and the guard never fires.
+`engine.PlayerEntity` is the **local** player. **Important — the field naming is counterintuitive**: use `result.trigger?.entity` (nested field — the entity that entered the volume), NOT `result.triggeredEntity` (top-level — despite its name, this is the trigger area's own entity). `result.triggeredEntity` never equals `engine.PlayerEntity`.
 
 **Other gotchas when porting:**
 
@@ -483,7 +483,7 @@ source.playOnce()
 
 // SDK7
 AudioSource.create(entity, {
-  audioClipUrl: 'sounds/chime.mp3',
+  audioClipUrl: 'assets/Audio/chime.mp3',
   playing: false,
   loop: false,
   volume: 1
@@ -548,7 +548,7 @@ const id = timers.setTimeout(() => {
 
 **Critical migration rule — argument order**: SDK6 `Delay(ms, cb)` puts the duration first; `timers.setTimeout(cb, ms)` puts the callback first. Call `timers` directly at each site; a wrapper that preserves the SDK6 order is a known footgun.
 
-**Always go through the `timers` named export**, even though the QuickJS runtime also exposes global `setTimeout` / `setInterval`: the globals are not bound to the scene engine. For a custom engine instance, use `createTimers(engineInstance)` to get an engine-scoped `Timers` object.
+**Always go through the `timers` named export**: the global `setTimeout` / `setInterval` differ between clients. For a custom engine instance, use `createTimers(engineInstance)` to get an engine-scoped `Timers` object.
 
 See **scene-runtime** (Timers section) for the full reference.
 

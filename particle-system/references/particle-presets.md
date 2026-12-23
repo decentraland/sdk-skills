@@ -1,6 +1,6 @@
 # ParticleSystem Presets
 
-17 production-ready presets ported verbatim from the official SDK7 test scene
+17 production-ready presets based on the official SDK7 test scene
 (`https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/0,7-particle-system`).
 Each is a complete `ParticleSystem.create(...)` payload — drop in next to a `Transform` and it works. Most of these work best with a texture image or sprite, many of these examples are minimal to not rely on extra files.
 
@@ -76,7 +76,7 @@ ParticleSystem.create(entity, {
 
 ## 3. Snowfall — Cone aimed downward, gravity 1.5
 
-The parent Transform's rotation aims the cone — without rotation a cone sprays _up_. Here the entity is rotated to point down.
+The parent Transform's rotation aims the cone — without rotation a cone sprays horizontally, along local +Z. Here the entity is rotated to point down.
 
 ```typescript
 const entity = engine.addEntity()
@@ -141,7 +141,9 @@ ParticleSystem.create(entity, {
 })
 ```
 
-## 5. Gravity Fountain — Sphere r=0.1, fast upward, strong gravity pulls down
+## 5. Gravity Fountain — Cone aimed up, gravity pulls down
+
+Rotate the entity `Quaternion.fromEulerDegrees(-90, 0, 0)` so the cone points up.
 
 ```typescript
 ParticleSystem.create(entity, {
@@ -160,9 +162,9 @@ ParticleSystem.create(entity, {
 		end: Color4.create(0.1, 0.3, 0.8, 0),
 	},
 	initialVelocitySpeed: { start: 3, end: 5 },
-	gravity: -2.5, // negative gravity here = falls down (sign convention is multiplier on scene gravity)
+	gravity: 1, // positive = falls
 	blendMode: PBParticleSystem_BlendMode.PSB_ALPHA,
-	shape: ParticleSystem.Shape.Sphere({ radius: 0.1 }),
+	shape: ParticleSystem.Shape.Cone({ angle: 15, radius: 0.1 }),
 	playbackState: PBParticleSystem_PlaybackState.PS_PLAYING,
 })
 ```
@@ -254,13 +256,13 @@ ParticleSystem.create(entity, {
 })
 ```
 
-## 9. Heavy Rain — Box(6, 0.1, 6), entity rotated 180° to fall
+## 9. Heavy Rain — Box(6, 6, 0.1), entity rotated to point down
 
 ```typescript
 const entity = engine.addEntity()
 Transform.create(entity, {
 	position: Vector3.create(26, 6, 22),
-	rotation: Quaternion.fromEulerDegrees(180, 0, 0),
+	rotation: Quaternion.fromEulerDegrees(90, 0, 0), // local +Z points down
 })
 
 ParticleSystem.create(entity, {
@@ -282,7 +284,7 @@ ParticleSystem.create(entity, {
 	limitVelocity: { speed: 5, dampen: 1 },
 	gravity: 2,
 	blendMode: PBParticleSystem_BlendMode.PSB_ALPHA,
-	shape: ParticleSystem.Shape.Box({ size: Vector3.create(6, 0.1, 6) }),
+	shape: ParticleSystem.Shape.Box({ size: Vector3.create(6, 6, 0.1) }),
 	playbackState: PBParticleSystem_PlaybackState.PS_PLAYING,
 })
 ```
@@ -555,7 +557,7 @@ TweenSequence.create(entity, {
 | Magic glow / aura           | 2, 12     | Sphere, `PSB_ALPHA`, slow rotation                                    |
 | Falling weather (snow/rain) | 3, 9      | Cone or flat Box, parent rotated downward, gravity > 0                |
 | Sparks / streaks            | 8, 11     | Short lifetime, high speed, `PSB_ADD`, optional `faceTravelDirection` |
-| Fountain                    | 5         | Spherical spread, high upward speed, gravity > 0                      |
+| Fountain                    | 5         | Cone aimed up, gravity > 0                                            |
 | Swarms (animated sprites)   | 6, 13     | Sphere, sprite-sheet texture, `PSB_ALPHA`                             |
 | One-shot pickup / explosion | 10        | `loop: false`, `rate: 0`, single burst                                |
 | Looping fireworks           | 14        | `rate: 0`, multiple staggered bursts, gravity < 0                     |

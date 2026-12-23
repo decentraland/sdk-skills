@@ -39,8 +39,8 @@ Use `playSound` / `stopSound` to play and stop. They write the whole component, 
 //   AudioSource.playSound(entity, src: string, resetCursor = true): boolean  // creates the AudioSource if missing; always true
 //   AudioSource.stopSound(entity, resetCursor = true): boolean               // false if the entity has no AudioSource
 
-AudioSource.playSound(entity, 'sounds/effect.mp3')        // play from 0 (ignored while this clip still plays)
-AudioSource.playSound(entity, 'sounds/effect.mp3', false) // play from the currentTime last written (not the live position)
+AudioSource.playSound(entity, 'assets/Audio/effect.mp3')        // play from 0 (desktop ignores it while this clip still plays)
+AudioSource.playSound(entity, 'assets/Audio/effect.mp3', false) // play from the currentTime last written (not the live position)
 AudioSource.stopSound(entity)                             // stop, write currentTime 0
 AudioSource.stopSound(entity, false)                      // stop, leave currentTime as last written
 ```
@@ -220,7 +220,7 @@ videoEventsSystem.registerVideoEventsEntity(entity, (event) => {
 const state = videoEventsSystem.getVideoState(entity)
 ```
 
-**VideoState values:** `VS_READY`, `VS_PLAYING`, `VS_PAUSED`, `VS_ERROR`, `VS_BUFFERING`, `VS_SEEKING`, `VS_NONE`
+**VideoState values:** `VS_READY`, `VS_PLAYING`, `VS_PAUSED`, `VS_ERROR`, `VS_BUFFERING`, `VS_SEEKING`, `VS_LOADING`, `VS_NONE`
 
 ### Multiple Screens, One Video
 

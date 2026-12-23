@@ -148,7 +148,7 @@ Deploy steps, multi-scene Worlds and the storage budget: **deploy-worlds**.
 
 **Base parcel:** Always set `scene.base` to the southwest (lowest x,y) corner parcel. Mobile apps built before godot-explorer #3160 (November 2026) drop every parcel more than 50 parcels from the base, so a scene wider than 51 parcels loses its far side on those (**sdk-scenes** → `references/mobile-parity.md`).
 
-**Boundaries:** each parcel is 16m x 16m; a 2x2 scene spans 32m x 32m. The height limit is **330 meters** for every scene, regardless of parcel count. ⚠️ Anything placed above ~200 m may suffer multiplayer sync issues — keep gameplay-relevant content below that.
+**Boundaries:** each parcel is 16m x 16m; a 2x2 scene spans 32m x 32m. The height limit depends on the parcel count in Genesis City (20 m on 1 parcel, 46 m on 4) and is 330 m in Worlds: **optimize-scene** → *Scene Limits*.
 
 - **Always validate entity positions against parcel bounds.** With the default base parcel at the lower-left corner, valid range is `0 ≤ x ≤ 16*parcelsWide` and `0 ≤ z ≤ 16*parcelsDeep`. **Any negative X or Z coordinate is outside the scene.** An entity entirely outside the bounds is not rendered and no error is shown; a model that straddles the boundary still renders the part that is inside. The bound check uses **world** positions, so a child whose parent is moved out of bounds disappears with it, and exceeding the height limit hides the entity too. Multi-parcel scenes are only rectangular if you list every parcel; an L-shaped parcel set has "holes" that are out of bounds. (See the `5,90-scene-bounds-check` example scene.)
 

@@ -25,8 +25,9 @@ Preserve creator-owned questions and existing event wiring unless the task chang
   game-triggered question; `feedback.leaveFeedback()` opens a player-initiated form behind a
   button, kiosk or trigger area.
 - **Timing rule:** ask one or two questions tied to the playtest goal at a natural pause
-  (after a round, after a purchase), never mid-action. Questions wait for a clear screen and
-  show once per trigger per visit.
+  (after a round, after a purchase), never mid-action. Questions queue behind
+  other feedback panels, not behind your UI: call `ask()` after yours closes. Each shows once
+  per trigger per visit.
 - Responses land as CSV in the scene's Storage, downloadable from the Creator Hub
   (**Manage → World ⋮ → View Storage**).
 

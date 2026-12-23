@@ -14,7 +14,7 @@ TextShape.create(floatingLabel, {
   text: 'NPC Name',
   fontSize: 3,  // world units: 10 ≈ 1 m tall, so about 0.3 m — 16 would be a 1.6 m banner
   textColor: Color4.White(),
-  outlineColor: Color4.Black(),
+  outlineColor: Color3.Black(),
   outlineWidth: 0.08,
   textAlign: TextAlignMode.TAM_BOTTOM_CENTER
 })
@@ -27,27 +27,6 @@ Billboard.create(floatingLabel, {
 ## Waypoint arrow over the player's head
 
 An empty root with `AvatarAttach` (`AAPT_NAME_TAG`) and a `Transform`, a child holding the arrow model with `Billboard` `{ billboardMode: BM_Y, targetEntity: goal }`. Model the arrow pointing along local `−Z` (SKILL.md → *Billboard*). The billboard goes on the child because `AvatarAttach` sets the root's own pose every frame. The renderer turns it, so no system runs; hide it when the player is within a few metres of the goal.
-
-## LOD via VisibilityComponent
-
-```typescript
-// Useful for LOD (Level of Detail)
-function lodSystem() {
-  const playerPos = Transform.get(engine.PlayerEntity).position
-
-  for (const [entity, transform] of engine.getEntitiesWith(Transform, MeshRenderer)) {
-    const distance = Vector3.distance(playerPos, transform.position)
-
-    if (distance > 30) {
-      VisibilityComponent.createOrReplace(entity, { visible: false })
-    } else {
-      VisibilityComponent.createOrReplace(entity, { visible: true })
-    }
-  }
-}
-
-engine.addSystem(lodSystem)
-```
 
 ## GltfNodeModifiers — Whole-Model Material Override
 
@@ -90,7 +69,7 @@ Give a PBR material `transparencyMode: MaterialTransparencyMode.MTM_ALPHA_TEST` 
 
 ## Texture Tweens
 
-You can use tweens to make a texture slide sideways or shrink or zoom in, this can be used to achieve very cool effects. Requires a `Material` with a texture whose `wrapMode` is `TWM_REPEAT`, and a `TweenSequence` component (even with an empty `sequence`) for the tween to loop.
+You can use tweens to make a texture slide sideways or shrink or zoom in, this can be used to achieve very cool effects. Requires a `Material` with a texture whose `wrapMode` is `TWM_REPEAT`.
 
 ```typescript
 Material.setPbrMaterial(myEntity, {

@@ -16,22 +16,22 @@ Entry fields: `id`, `name`, `description`, `category`, `tags`, `source` (repo UR
 
 **Caveats:** community entries are maintained independently and can change; inclusion implies no security audit. Review code, dependencies and install scripts before running one. Some older Decentraland-maintained examples use `dcl-ui-toolkit` for their UI (`third-party-leaderboard`, `third-party-player-authentication`): take their server and request pattern, and build the UI with ReactEcs (**build-ui**).
 
-## Categories (as of 2026-11-05: 48 entries in 10 categories)
+## Categories
 
-| `category` | n | What it holds |
-| --- | --- | --- |
-| `getting-started` | 1 | `sdk7-scene-template` — clean TypeScript starting point |
-| `published-games` | 20 | released games (below) |
-| `gameplay-interaction` | 6 | input modifier, particles, pointer lock, raycasts and collider layers, trigger areas, Zombie Attack (complete game with enemies and scoring) |
-| `ui-camera-player` | 5 | spectate mode, UI safe areas, virtual cameras, UI animations (sprite sheets, loading indicators), NPC Toolkit |
-| `multiplayer-data-services` | 2 | Multiplayer Server leaderboard, sdk-mini-games (`@dcl-sdk/mini-games`: player queues, scoreboards) |
-| `external-services` | 4 | `spreadsheet-data` (scene data from a published spreadsheet), third-party **guest book**, **leaderboard** and **player authentication** (an external HTTP service verifying who sent a request) |
-| `audio-video-environment` | 4 | audio visualization, dynamic lights, skybox control, video streaming |
-| `performance-scene-systems` | 3 | asset loading, material and texture gallery, modifier areas |
-| `scene-management-feedback` | 1 | Scene Feedback (`playtest-feedback`; **scene-feedback**) |
-| `rewards` | 2 | `reward-claim-dispenser`, `clap-to-claim-dispenser` — give players a wearable through a Rewards campaign. No topic skill covers Rewards yet: read the entry's `highlights[]` references. |
+| `category` | What it holds |
+| --- | --- |
+| `getting-started` | `sdk7-scene-template` — clean TypeScript starting point |
+| `published-games` | released games (below) |
+| `gameplay-interaction` | input modifier, particles, pointer lock, raycasts and collider layers, trigger areas, Zombie Attack (complete game with enemies and scoring) |
+| `ui-camera-player` | spectate mode, UI safe areas, virtual cameras, UI animations (sprite sheets, loading indicators), NPC Toolkit (no longer recommended: use the NPC Smart Item, **npcs**) |
+| `multiplayer-data-services` | Multiplayer Server leaderboard, sdk-mini-games (`@dcl-sdk/mini-games`: player queues, scoreboards) |
+| `external-services` | `spreadsheet-data` (scene data from a published spreadsheet), third-party **guest book**, **leaderboard** and **player authentication** (an external HTTP service verifying who sent a request) |
+| `audio-video-environment` | audio visualization, dynamic lights, skybox control, video streaming |
+| `performance-scene-systems` | asset loading, material and texture gallery, modifier areas |
+| `scene-management-feedback` | Scene Feedback (`playtest-feedback`; **scene-feedback**) |
+| `rewards` | `reward-claim-dispenser`, `clap-to-claim-dispenser` — give players a wearable through a Rewards campaign. No topic skill covers Rewards yet: read the entry's `highlights[]` references. |
 
-**Most of the catalog is official now: 33 of the 48 entries are `maintenance: "decentraland"`.** Three GitHub owners count as official — `decentraland` (27 entries), `decentraland-scenes` (`npc-toolkit`) and `dcl-regenesislabs`, which the docs label **Decentraland DAO** (`cozy-farm`, `dead-surge`, `kick-off`, `my-dear-pet`, `tower-of-madness`). The remaining **15 are community, and all of them are published games**: `shroom-zoom`, `goal-legends`, `monster-recon`, `prime-drive`, `the-fortune-teller`, `clean-the-club`, `astro-crew`, `flag-tag`, `pigeon-deluxe`, `alien-scrapyard`, `fastlane-bowling`, `sky-chaser`, `slay-the-steps`, `bloom-garden`, `slide-penguin`. Outside `published-games`, every entry is official.
+**Most of the catalog is official (`maintenance: "decentraland"`).** Three GitHub owners count as official — `decentraland`, `decentraland-scenes` (`npc-toolkit`) and `dcl-regenesislabs`, which the docs label **Decentraland DAO** (`cozy-farm`, `dead-surge`, `kick-off`, `my-dear-pet`, `tower-of-madness`). The rest are **community, and all of them published games**: `shroom-zoom`, `goal-legends`, `monster-recon`, `prime-drive`, `the-fortune-teller`, `clean-the-club`, `astro-crew`, `flag-tag`, `pigeon-deluxe`, `alien-scrapyard`, `fastlane-bowling`, `sky-chaser`, `slay-the-steps`, `bloom-garden`, `slide-penguin`. Outside `published-games`, every entry is official.
 
 Topic skills already link `sdk7-scene-template` (**create-scene**), `ui-animations` (**build-ui**), `video-streaming` (**audio-video**) and `mini-games-library` (**multiplayer-sync**); the rest, including the two `rewards` entries, are reached only through this catalog.
 

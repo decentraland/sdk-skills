@@ -43,11 +43,11 @@ SDK6 modeled entities as **objects with components attached to them**. SDK7 is a
 | Defining a component                | `@Component('name') class GemData { val: number; constructor(...) {...} }`                       | `export const GemData = engine.defineComponent('gemData', { val: Schemas.Number }, { val: 2 })` — schema + defaults, NO methods                     |
 | Component methods (`reset()`, etc.) | Allowed (class methods)                                                                          | Forbidden — components are data only. Move methods into free functions or systems                                                                   |
 | Reading component data              | `entity.getComponent(GemData).val` (always mutable)                                              | `GemData.get(entity).val` (immutable, fast) OR `GemData.getMutable(entity).val = X` (only when writing)                                             |
-| Modifying component data            | Mutate the returned reference                                                                    | MUST use `getMutable()` — `.get()` returns a read-only reference. Using `.get()` and mutating it silently fails                                     |
+| Modifying component data            | Mutate the returned reference                                                                    | MUST use `getMutable()` — `.get()` returns a read-only reference. Assigning a field of it throws, and changing a nested one is never sent                                     |
 | Defining a system                   | `class MoveGems implements ISystem { update(dt) {...} }` then `engine.addSystem(new MoveGems())` | `export function moveGemsSystem(dt: number) { ... }` then `engine.addSystem(moveGemsSystem)`                                                        |
 | Event callbacks on components       | `entity.addComponent(new OnPointerDown((e) => {...}))`                                           | `pointerEventsSystem.onPointerDown({entity, opts}, () => {...})` — separated from the component                                                     |
 
-**Mutability is a performance contract**, not just style. Always prefer `.get()` (read) over `.getMutable()` (write). Using `.getMutable()` when you only read causes a CRDT delta to be sent every frame.
+**Mutability is a performance contract**, not just style. Always prefer `.get()` (read) over `.getMutable()` (write). Using `.getMutable()` when you only read costs a serialize and compare every tick.
 
 ## API Mapping — quick reference
 
@@ -201,7 +201,7 @@ If any check fails, return to the step that owns that symbol category; the migra
 
 Topic pitfalls live in the step that owns them (components: step 5; primitives, materials, colors: step 7; clicks and colliders: step 8; animations: step 9). Detail for each line below is in `{baseDir}/references/api-mapping.md`.
 
-- **Write through `getMutable()`.** `Transform.get(entity).position.x = 5` is silently a no-op; use `Transform.getMutable(entity).position.x = 5`.
+- **Write through `getMutable()`.** `Transform.get(entity).position.x = 5` is never sent to the renderer; use `Transform.getMutable(entity).position.x = 5`.
 - **Omit optional Transform fields instead of passing `undefined`.** `Transform.create(e, { position, rotation: undefined })` stores `undefined` over the default and crashes serialization with `Cannot read properties of undefined (reading 'x')`; build the object with only the fields you have — api-mapping → Transforms & math.
 - **Replace Utils trigger areas and hand-rolled AABB polling with native `TriggerArea` + `triggerAreaEventsSystem`.** Guard local-player-only behaviour with `result.trigger?.entity === engine.PlayerEntity` (`triggeredEntity` is the area itself) — api-mapping → Trigger areas.
 - **Replace `utils.Delay` / `Interval` / `ExpireIn` and any dt-accumulating timer system with `timers.setTimeout(cb, ms)` / `timers.setInterval` from `@dcl/sdk/ecs`** (callback first, the reverse of SDK6's `Delay(ms, cb)`) — api-mapping → Timers / delays.

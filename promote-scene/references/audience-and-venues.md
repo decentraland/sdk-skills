@@ -26,7 +26,7 @@ Do this after the context gather (SKILL.md step 1) and before `posts.json`. Fill
 
 Sources, best first:
 
-1. **`design/gdd.md` §8 "Audience & Comparables"**: the primary player described through experience ("for players who already enjoy …"), how the first group arrives, "deliberately not for", and the two comparables. Treat `[agent-decided]` and `TBD` lines as `assumed`, not `gdd`.
+1. **The audience section of `design/gdd.md`** (§8 "Audience & Comparables" in a proposal GDD): the primary player described through experience ("for players who already enjoy …"), how the first group arrives, "deliberately not for", and the two comparables. Treat `[agent-decided]` and `TBD` lines as `assumed`, not `gdd`.
 2. **`design/promo-brief.md`** (question 4, audience and comparables) → `brief`.
 3. **The repo**: genre, mechanics, player count, mood, named inspirations in `design/references.md` → `repo` (these prove the game, not the people; use them to pick candidate venues).
 4. **The creator, this session** → `creator`. When the GDD and brief are silent, ask the four questions from the deck, one or two at a time, each with a suggested answer: *Which subreddit, Discord or meetup are they in right now?* · *What are they playing this week?* · *What did they last complain about, in their own words?* · *Who do they trust?* Also ask what they care about outside games. Offer to proceed on assumptions if they prefer; mark those `assumed`.
@@ -125,5 +125,5 @@ Report behaviour, not reach, in every follow-up: new players → completed the l
 
 - Invent a community, a rule, a member count or a "top post". Everything in `venues` and `modelled_on` carries a URL from this session's search, or a `[CHECK]`.
 - Post for the creator, create accounts, or write anything meant to hide that the creator made the game.
-- Replace the GDD's audience with its own. When §8 exists and is confirmed, `who` and `not_for` are quoted from it; research adds venues and words, not a new target.
+- Replace the GDD's audience with its own. When that section exists and is confirmed, `who` and `not_for` are quoted from it; research adds venues and words, not a new target.
 - Promise results. The plan is an experiment with a stop rule, and the page says so.

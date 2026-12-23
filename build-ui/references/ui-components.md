@@ -64,7 +64,7 @@ The virtual size is a minimum, not the canvas shape. The scale factor is a conta
     // Border (also valid on Button / Input / Dropdown uiTransform)
     borderWidth: 2,
     borderColor: Color4.White(),
-    borderRadius: 8              // pixels: mobile ignores %
+    borderRadius: 8              // a plain number: a bare string is dropped
   }}
 
   uiBackground={{

@@ -27,10 +27,10 @@ Choose the right networking approach based on what you need:
 
 | Strategy           | Use When                                                             | Persistence                                                                                                                                          | Example                                         |
 | ------------------ | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| `syncEntity`       | Shared state that all players see and that persists for new arrivals | Yes — state survives player join/leave, but only as long as at least one player remains in the scene. The state resets as soon as the scene is empty | Doors, switches, scoreboards, elevators         |
+| `syncEntity`       | Shared state that all players see and that persists for new arrivals | Yes — state survives player join/leave, but only as long as at least one player remains in the scene. The state resets as soon as the scene is empty | Doors, switches, elevators                      |
 | `MessageBus`       | Ephemeral events that only matter in the moment                      | No — late joiners miss past messages                                                                                                                 | Chat messages, sound effects, particle triggers |
-| `fetch` / REST API | Reading or writing data to an external server                        | Server-dependent                                                                                                                                     | Leaderboards, inventory, external game state    |
-| `signedFetch`      | Authenticated requests that prove player identity                    | Server-dependent                                                                                                                                     | Claiming rewards, submitting verified scores    |
+| `fetch` / REST API | Reading or writing data to an external server                        | Server-dependent                                                                                                                                     | Weather, prices, an external service's state    |
+| `signedFetch`      | Authenticated requests that prove player identity                    | Server-dependent                                                                                                                                     | Calling your own backend as the player          |
 | `WebSocket`        | Real-time bidirectional communication with a server                  | Connection-dependent                                                                                                                                 | Live game servers, real-time chat.              |
 
 **Decision flow:**
@@ -40,9 +40,9 @@ Choose the right networking approach based on what you need:
    - **From what the platform already replicates.** An emote playing on any avatar, remote ones included, is in `AvatarEmoteCommand` on that avatar's entity (**player-avatar**).
 1. Does every player need to see the same state, including late joiners? --> `syncEntity`
 2. Is it a fire-and-forget event only for players currently in the scene? --> `MessageBus`
-3. Do you need the information to be persisted even after all players leave, or to run secure validations on that information? --> `fetch` or `signedFetch`
+3. Do you need the information to be persisted even after all players leave, or validated (scores, rewards, inventory)? --> the Multiplayer Server (**authoritative-server**), or `signedFetch` to a backend you already run
 4. Do you need continuous real-time server communication? --> `WebSocket`
-5. Combine approaches freely: use `syncEntity` for world state, `MessageBus` for effects, and `fetch` for persistence.
+5. Combine approaches freely: use `syncEntity` for world state, `MessageBus` for effects, and the Multiplayer Server for persistence.
 
 ---
 
@@ -349,7 +349,7 @@ Another player's `Transform` is in the same scene-relative frame as the local pl
 Some components that *look* multiplayer are evaluated or stored **per client**, so each player can see something different:
 
 - **`Billboard`** (camera-facing) is recomputed in each client, so every player sees it facing their own camera; it needs no `syncEntity`. A `Billboard` with a `targetEntity` faces that entity instead, so all players see it oriented the same way: use it when the orientation must agree (e.g. a sign pointing at a shared object). Details: **advanced-rendering** → *Billboard (Face the Camera)*.
-- **`AvatarNametag`** (the rank/role plate above an avatar, `@dcl/sdk` 7.28.0+) is client-local: writing it on a remote player's entity changes only what the writing client sees, and `syncEntity` cannot relay it (player entities are engine-owned). If every player should see the same plate on everyone, each client must compute and write the whole set itself. It is not rendered on mobile, so never make it the only carrier of information a player needs (**player-avatar** → *Custom Nametag Plates* → Gotchas).
+- **`AvatarNametag`** (the rank/role plate above an avatar, `@dcl/sdk` 7.28.0+) is client-local: writing it on a remote player's entity changes only what the writing client sees, and `syncEntity` cannot relay it (player entities are engine-owned). If every player should see the same plate on everyone, each client must compute and write the whole set itself. The mobile app never draws it on other players (local player and `AvatarShape` NPCs only, app 1.16.5+), so never make it the only carrier of information a player needs (**player-avatar** → *Custom Nametag Plates* → Gotchas).
 - **`AvatarShape` on a player entity** (scene wearables: a costume or uniform on a real player) shows only on the client that writes it, and nothing relays it. For everyone to see it, every client writes it on every player from synced state: each client syncs its own choice on an entity of its own (this skill), or an authoritative server validates the choices; both in **player-avatar** → `references/scene-wearables.md` → *Everyone sees it*.
 - **Engine-reserved entities never take a peer's write.** The SDK accepts messages for the root, player, camera and avatar entities only from the renderer (`@dcl/sdk` 7.36.0+, `@dcl/ecs` `systems/crdt/index.ts`), so a component another peer writes on `engine.PlayerEntity`, `engine.CameraEntity` or a player's entity is dropped on arrival. Sync on entities the scene creates.
 

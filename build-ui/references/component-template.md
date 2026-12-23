@@ -531,7 +531,7 @@ export function MyHud(props: {}) {
         <KitProgressBar label="Download" percent={42} fillPx={state.downloadPx560} />
       </UiEntity>
       <UiEntity
-        uiTransform={{ width: 320, height: 56, positionType: 'absolute', position: { right: 24, top: 24 } }}
+        uiTransform={{ width: 320, height: 56, positionType: 'absolute', position: { right: 40, top: 150 } }}
       >
         <KitToast
           message={state.toastMessage}

@@ -34,10 +34,10 @@ The panel labels and the SDK values they write:
 | Panel label | `screenInset` value written |
 | --- | --- |
 | **Device Safe Area** | `device` — only offered on the mobile platform preset |
-| **Interactable Safe Area** | `interactable` — formerly "Gameplay Safe Area" |
+| **Interactable Safe Area** | `interactable` ("Gameplay Safe Area" in older Hubs) |
 | **Full Screen** | `none` |
 
-The **values are unchanged** — a rename of the label only. Emit `screenInset: 'interactable'` regardless of which label the user quotes at you. The property panel's own help text (still using the old label): "Full Screen uses the entire renderable screen. Gameplay Safe Area excludes game-native UI such as chat, minimap and HUD indicators. Device Safe Area (mobile only) excludes physical constraints such as the notch, Dynamic Island and system bars. Requires @dcl/react-ecs 7.26.0+ in your scene."
+The **values are unchanged** — a rename of the label only. Emit `screenInset: 'interactable'` regardless of which label the user quotes at you. The property panel's own help text: "Full Screen uses the entire renderable screen. Interactable Safe Area excludes game-native UI such as chat, minimap and HUD indicators. Device Safe Area (mobile only) excludes physical constraints such as the notch, Dynamic Island and system bars. Requires @dcl/react-ecs 7.26.0+ in your scene."
 
 ## Opacity, not Transparency
 

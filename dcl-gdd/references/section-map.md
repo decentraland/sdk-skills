@@ -58,7 +58,7 @@ measurements or the experimental gate. For example: *"The loop is taking shape. 
 what feels good in the action, what could keep repetition ten interesting, or how the player
 reads what is happening? We might find a new angle or something small to try."* Adapt to this game.
 
-On acceptance, use SKILL.md's **Current question** table to read the relevant playbook blocks
+On acceptance, use the **Current question** table in [topic-index.md](topic-index.md) to read the relevant playbook blocks
 (unless already loaded), then select two or three useful lenses. Start with one: connect it to
 a concrete game moment through a question, imagined episode or small experiment. Follow the
 owner's response rather than presenting a lecture or completing a fixed list. Do not load all

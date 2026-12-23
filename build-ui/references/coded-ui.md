@@ -136,7 +136,7 @@ import { engine } from '@dcl/sdk/ecs'
 
 const MyWidget = () => (
   <UiEntity uiTransform={{ width: '100%', height: '100%' }}>
-    <UiEntity uiTransform={{ positionType: 'absolute', position: { top: 10, right: 10 }, width: 120, height: 24 }}>
+    <UiEntity uiTransform={{ positionType: 'absolute', position: { top: 150, right: 40 }, width: 120, height: 24 }}>
       <Label value="Widget" fontSize={16} uiTransform={{ width: '100%', height: '100%' }} />
     </UiEntity>
   </UiEntity>
@@ -200,7 +200,7 @@ export function main() {
 
 ## State management
 
-React hooks are **NOT** available. Use module-level variables; the renderer re-renders every frame, so changes show immediately. Export functions to update state from game logic. Conditional rendering and `.map()` are fine here (this is exactly what makes the file non-editable):
+Use module-level variables for state (hooks exist only as `ReactEcs.useState` / `ReactEcs.useEffect`); the renderer re-renders every frame, so changes show immediately. Export functions to update state from game logic. Conditional rendering and `.map()` are fine here (this is exactly what makes the file non-editable):
 
 ```tsx
 import { Color4 } from '@dcl/sdk/math'
@@ -215,7 +215,7 @@ const GameUI = () => (
       value={`Score: ${score}`}
       fontSize={20}
       textWrap="nowrap"
-      uiTransform={{ width: 240, height: 30, positionType: 'absolute', position: { top: 10, right: 10 } }}
+      uiTransform={{ width: 240, height: 30, positionType: 'absolute', position: { top: 150, right: 40 } }}
     />
 
     {/* Menu - conditionally shown */}

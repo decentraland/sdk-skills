@@ -9,7 +9,7 @@ This document explains how to write the `.ts` (or `.tsx`) file a **Script compon
 
 ## Where script files must live
 
-Script files referenced by a Script component MUST live **inside the `assets/` folder** — use `assets/scripts/` (e.g. `assets/scripts/MyScript.ts`). Do NOT place them in a root-level `scripts/` folder.
+Script files referenced by a Script component MUST live **inside the `assets/` folder** — use `assets/Scripts/` (e.g. `assets/Scripts/MyScript.ts`). Do NOT place them in a root-level `scripts/` folder.
 
 Why: the scene's `tsconfig.json` only includes `src/**/*` and `assets/**/*`:
 
@@ -17,7 +17,7 @@ Why: the scene's `tsconfig.json` only includes `src/**/*` and `assets/**/*`:
 "include": ["src/**/*.ts", "src/**/*.tsx", "assets/**/*.ts", "assets/**/*.tsx"]
 ```
 
-A file in a root-level `scripts/` folder falls outside these globs, so the TypeScript type checker (and the build's type-check step) won't cover it. The Script component's `path` field is resolved relative to the project root, so it must match the real file location — e.g. `"path": "assets/scripts/SitChair.ts"`.
+A file in a root-level `scripts/` folder falls outside these globs, so the TypeScript type checker (and the build's type-check step) won't cover it. The Script component's `path` field is resolved relative to the project root, so it must match the real file location — e.g. `"path": "assets/Scripts/SitChair.ts"`.
 
 ## Script structure
 
@@ -31,12 +31,13 @@ The first two constructor parameters must always be `public src: string` and `pu
 
 ```ts
 import { engine, Entity, Transform } from '@dcl/sdk/ecs'
+import { Quaternion } from '@dcl/sdk/math'
 
 export class MyScript {
   constructor(
     public src: string,
     public entity: Entity,
-    public speed: number = 1
+    public speed: number = 45
   ) {}
 
   start() {
@@ -45,7 +46,8 @@ export class MyScript {
 
   update(dt: number) {
     const transform = Transform.getMutable(this.entity)
-    transform.rotation.y += this.speed * dt
+    // speed in degrees per second
+    transform.rotation = Quaternion.multiply(transform.rotation, Quaternion.fromEulerDegrees(0, this.speed * dt, 0))
   }
 }
 ```
@@ -305,11 +307,11 @@ import {
   getScriptInstancesByPath
 } from '~sdk/script-utils'
 
-callScriptMethod(entity, 'assets/scripts/Padlock.ts', 'solve', 123)
+callScriptMethod(entity, 'assets/Scripts/Padlock.ts', 'solve', 123)
 
-const instance = getScriptInstance(entity, 'assets/scripts/Padlock.ts')
+const instance = getScriptInstance(entity, 'assets/Scripts/Padlock.ts')
 const allOnEntity = getAllScriptInstances(entity)
-const allByPath = getScriptInstancesByPath('assets/scripts/Padlock.ts')
+const allByPath = getScriptInstancesByPath('assets/Scripts/Padlock.ts')
 ```
 
 

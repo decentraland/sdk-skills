@@ -1,4 +1,4 @@
-# OpenDCL Model Catalog (8877 models)
+# OpenDCL Model Catalog (5,760 models)
 # Search: grep -i "keyword" model-catalog.md
 # Browse: grep "^##" model-catalog.md
 # Format: slug | dims | tris | size | category/sub | description [tags] [anim: clips] | curl | thumb: url

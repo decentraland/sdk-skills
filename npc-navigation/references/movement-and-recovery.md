@@ -3,8 +3,8 @@
 ## Own the move
 
 Decisions select a goal, navigation returns a route, and the movement action owns execution.
-Give one system permission to write NPC position and rotation at a time. Coordinate NPC Toolkit
-paths, tweens, `faceUser`, physics and any custom follower. Check the position and rotation
+Give one system permission to write NPC position and rotation at a time. Coordinate
+path-following, tweens, the NPC Smart Item's `turnToPlayer`, physics and any custom follower. Check the position and rotation
 the controller actually accepted after collision and support checks. A planned waypoint,
 animation frame or issued Transform change is insufficient
 evidence of arrival. For a chase, keep the target identity stable and refresh its position at a

@@ -31,6 +31,8 @@ Where it is unimplemented (including a stream or video on mobile) the values sim
 
 Use the helper `AudioAnalysis.createAudioAnalysis(entity, mode?, amplitudeGain?, bandsGain?)`. It pre-fills all required protobuf fields (8 bands + amplitude + mode) with safe defaults. Calling the raw `AudioAnalysis.create(entity, {...})` requires you to provide every band/amplitude field manually. Use `createOrReplaceAudioAnalysis` to overwrite an existing one without throwing.
 
+Both helpers turn `MODE_RAW` into `MODE_LOGARITHMIC` (it is `0`, and they test `mode ||`). For raw values, set it after creating: `AudioAnalysis.getMutable(entity).mode = PBAudioAnalysisMode.MODE_RAW`.
+
 ## Import
 
 ```typescript

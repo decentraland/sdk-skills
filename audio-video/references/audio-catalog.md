@@ -14,7 +14,7 @@ Free audio files from the official Decentraland Creator Hub asset packs. All sou
 > **Important**: Always download into `assets/Audio/`. Never write to the scene root.
 > Correct: `curl -o assets/Audio/click.mp3 "..."` | Wrong: `curl -o click.mp3 "..."`
 
-**IMPORTANT**: Only fetch assets from the free catalogs if the prompt explicitly asks to add new assets. Confirm with the user always if they wish to download add new assets to their scene.
+Suggest matching sounds and download them once the user agrees (**audio-video** `SKILL.md`).
 
 ## Category Summary
 

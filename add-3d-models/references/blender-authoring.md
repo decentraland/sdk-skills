@@ -191,7 +191,7 @@ Decentraland's triangle budget is **10,000 triangles per parcel** for the whole 
 
 - Model low-poly from the start; don't sculpt high and decimate as a routine (decimation is a rescue tool for imported models, not a workflow).
 - Never leave Subdivision Surface, Multires, or dense Bevel modifiers on at export — if a modifier is doing visual work, keep its level low and remember `export_apply=True` bakes it into the exported mesh.
-- Delete faces the player can never see (undersides, occluded backs of wall-mounted props); enable back-face culling instead of doubling geometry.
+- Delete faces the player can never see (undersides, occluded backs of wall-mounted props).
 - **Count triangles before every export** (evaluated mesh, modifiers included — script in the patterns file) and report the number. Compare against the scene's remaining budget, not just the per-model guideline.
 
 ## RULE: Build interiors oversized — Decentraland is played in third person
@@ -244,7 +244,7 @@ Before exporting, check what the model adds against the scene's budget (formulas
 - **Materials**: `log2(n+1) × 20` scene-wide — merge, use the palette pattern, reuse textures across models.
 - **Textures**: `log2(n+1) × 10` scene-wide — power-of-two, ≤1024×1024.
 - **File size**: 15 MB per parcel, 50 MB max per file — keep GLBs well under this; textures are usually the culprit.
-- **Height**: 330 m for every scene, regardless of parcel count — a tall model can break the height limit even when its origin sits at y=0. Geometry above ~200 m may suffer multiplayer sync issues.
+- **Height**: limited by parcel count in Genesis City (20 m on 1 parcel, 46 m on 4), 330 m in Worlds and in the local preview (**optimize-scene** → *Scene Limits*). A tall model can break it even when its origin sits at y=0.
 
 These are soft limits (except file size) — exceeding them hurts performance but does not block publishing. When a model pushes the scene over, say so and propose reductions rather than silently exporting.
 

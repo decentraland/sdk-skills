@@ -34,11 +34,11 @@ channel, guaranteed audibility or mic use by everyone. A no-mic route may use au
 
 **Client condition:** the [Unity voice documentation](https://github.com/decentraland/unity-explorer/blob/333aa8826979186f1380058cc75f74b9630e4879/docs/livekit-networking.md#voice-chat)
 supports that route. The [mobile gap list](https://github.com/decentraland/docs/blob/5a25e287f0440486196afa2bb3067608249547a8/creator/build-for-mobile/mobile-client/missing-features.md)
-lists proximity voice as unavailable on mobile v1.15.0 (October 2026). Keep the intended
+lists proximity voice as unavailable on mobile. Keep the intended
 conversation, and choose cues or a separate communication route when that client matters.
 
-**Reacting to speech activity** can support a speaker marker or a turn-taking cue. There is an
-inspected implementation candidate, with SDK/client conditions in [voice activity evidence](sdk-scene-examples.md#voice-activity-evidence).
+**Reacting to speech activity** can support a speaker marker or a turn-taking cue. It is
+available from SDK 7.32.0; conditions are in [voice activity evidence](sdk-scene-examples.md#voice-activity-evidence).
 An activity signal does not prove that another player can hear the speaker or reveal their words;
 missing data must remain distinct from silence. Volume-based hazards or spoken commands require
 a separate implementation check. Private team voice also needs its own supported route:
@@ -114,7 +114,7 @@ and quality of cooperation still need design and integration.
 **Implementation evidence:** [sdk7-test-scenes PR #116](https://github.com/decentraland/sdk7-test-scenes/pull/116)
 merged to `main` on 2026-10-30 as **122a3ff2e87b7e89a6c6ea415eb140dd51716125**. This is a
 reusable test-scene module, not an SDK7 built-in or proof of a published package; the
-implementation side is **npcs** → *Behaviour: the HTN planner module*.
+implementation side is **htn-npcs**.
 Its [module README](https://github.com/decentraland/sdk7-test-scenes/blob/122a3ff2e87b7e89a6c6ea415eb140dd51716125/scenes/96,-11-htn-planner/src/htn-planner/README.md)
 documents copying the planning/NPC module and authoring tools into an existing scene. Preserve
 the included license notices; inspect code/assets separately before the actual transfer.

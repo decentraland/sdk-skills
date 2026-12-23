@@ -35,7 +35,7 @@ leave other state undecided, rather than defaulting it to absent. Cleanup is not
 
 At submission, walk the owner through what still has to go. In a grown document that list is short:
 the status banner (italic, so the template's own deletion rule already covers it) **plus the working
-markers**. The outcomes are hard rule 1's **at submission** column; this walk is how each is earned,
+markers**. The outcomes are the **At submission** column in [authorship.md](authorship.md); this walk is how each is earned,
 and **none is ever silently unbracketed**. `TBD:` may stay — the checklist counts it as a green flag.
 
 | Marker | Disposition |
