@@ -1,6 +1,6 @@
 ---
 name: report-sdk-issue
-description: Report a Decentraland SDK bug, engine/Explorer runtime limitation, or docs gap to the SDK team BEFORE applying a workaround for it. Use whenever you or the user find that an SDK7 API, component, the Explorer, the Creator Hub, or the `@dcl/sdk` toolchain doesn't behave as documented, is missing something a scene reasonably needs, or forces a workaround — even when the workaround is easy. Do NOT use for bugs in the user's own scene code, for questions about how an API works, or for issues a skill already documents as a known limitation.
+description: "Report a Decentraland SDK, Explorer, Creator Hub or docs problem to the SDK team BEFORE working around it. Use whenever an SDK7 API, component or tool misbehaves, differs from its docs, or lacks something a scene needs, even when the workaround is easy. Skip bugs in the scene's own code and limitations a skill already documents."
 ---
 
 # Reporting SDK Issues

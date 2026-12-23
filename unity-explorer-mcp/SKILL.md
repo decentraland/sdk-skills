@@ -1,6 +1,6 @@
 ---
 name: unity-explorer-mcp
-description: "Set up, launch and drive a Decentraland Explorer through its MCP automation server to build and test a local SDK7 scene in-world: screenshot, walk, click and debug the running scene. Use when the user asks to see, test, run, verify, walk through, screenshot, or debug a scene in-world (that means the Desktop Explorer: a harness browser pane, `preview_start` or a web preview cannot drive it); when they name the Explorer or its MCP server; when they want the Explorer MCP installed, set up or connected; whenever an `explorer` MCP tool (`mcp__explorer__*` in Claude Code) is available; and whenever the `explorer` MCP server failed to connect or was never set up at all — ConnectionRefused, or no such server, only means the Explorer is not running yet, which is this skill's normal starting point, not a reason to skip it."
+description: "Drive the desktop Decentraland Explorer through its `explorer` MCP server: launch the local scene, then screenshot, walk, click, measure and debug in-world. Use whenever a scene should be seen, run, tested or debugged in-world (a browser preview cannot do it), or to set up that server. A missing or refused `explorer` server only means the Explorer is not running: load this skill anyway."
 ---
 
 # Unity Explorer MCP Scene Iteration

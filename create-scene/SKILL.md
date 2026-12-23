@@ -26,7 +26,7 @@ Run `npx @dcl/sdk-commands init` in the empty project folder. It writes scene.js
 
 Generate scene.json, package.json and tsconfig.json with `init`, not by hand: the SDK templates change between versions and hand-written copies diverge. The template's tsconfig already carries the `jsx` / `jsxImportSource` settings; keep them as generated.
 
-**Then pin the SDK** right after scaffolding: **sdk-scenes** → *A feature that needs a newer SDK* → *Pin the SDK*.
+**Then pin the SDK** right after scaffolding: `{baseDir}/../sdk-scenes/references/sdk-versions.md` → *Pin the SDK*.
 
 ## 3. Find Matching 3D Assets
 

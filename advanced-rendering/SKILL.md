@@ -1,6 +1,6 @@
 ---
 name: advanced-rendering
-description: "Materials, textures and 3D text in Decentraland scenes - PBR, emissive (glow) and transparent materials, texture modes and UVs, GltfNodeModifiers (recolor or retexture GLB nodes), TextShape, Billboard, VisibilityComponent (hiding vs disabling), faked mirrors. For screen UI see build-ui; for light sources see lighting-environment; for loading models and collision masks see add-3d-models."
+description: "Materials, textures and 3D text on Decentraland entities: PBR, glow and transparency, UVs, recoloring or retexturing GLB nodes (GltfNodeModifiers), TextShape, Billboard, hiding entities (VisibilityComponent), faked mirrors. Screen UI → build-ui; light sources → lighting-environment; custom typefaces → fonts."
 ---
 
 # Advanced Rendering in Decentraland

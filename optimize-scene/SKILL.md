@@ -1,6 +1,6 @@
 ---
 name: optimize-scene
-description: "Optimize Decentraland scene performance and fit scene limits — per-parcel and mobile limit tables, draw calls and materials, reuse vs merge of models, object pooling, LOD, textures, per-tick component writes and system throttling, asset preloading, a low-FPS prompt that opens the player's settings. Use when the user wants to fix lag or load time, check or reduce triangle/entity/material counts, fit a scene to mobile, or help players on slow machines."
+description: "Optimize a Decentraland scene: lag and low FPS, load time, per-parcel and mobile limits, triangle, entity, material and texture counts, model reuse, pooling, LOD, system throttling, asset preloading, a low-FPS settings prompt. Deployed upload size → deploy-scene."
 ---
 
 # Optimizing Decentraland Scenes

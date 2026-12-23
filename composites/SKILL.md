@@ -1,6 +1,6 @@
 ---
 name: composites
-description: "Reference for the Decentraland `.composite` JSON format that declares the initial entities of a scene in `assets/scene/main.composite`. Use when authoring a main.composite from scratch, or when editing one by hand or merging a generated layout into it because the Creator Hub MCP is not available (see creator-hub-mcp — the MCP is always preferred for an existing scene). For scaffolding a whole scene project see create-scene."
+description: "The `.composite` JSON format of a Decentraland scene's initial entities (`assets/scene/main.composite`). Use to author one from scratch, or to edit or merge into one when the Creator Hub MCP is unavailable; with a scene open in the Hub → creator-hub-mcp."
 ---
 
 # Composites

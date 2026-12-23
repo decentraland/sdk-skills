@@ -1,6 +1,6 @@
 ---
 name: scene-feedback
-description: "Scene Feedback surveys for Decentraland SDK7 playtests: plan questions and timing, organize test rounds and find testers, integrate or debug the module, or analyze exported CSV ratings and comments. For audiovisual reactions to gameplay actions, use add-interactivity, audio-video or build-ui."
+description: "Scene Feedback surveys for Decentraland SDK7 playtests: plan questions and timing, organize test rounds and find testers, integrate or debug the module, or analyze exported CSV ratings and comments. A build that tests one design question → dcl-prototype; launch audience → promote-scene."
 ---
 
 # Scene Feedback

@@ -1,6 +1,6 @@
 ---
 name: player-avatar
-description: "The live player in a Decentraland scene. Use when the user wants to read player position or profile, fetch avatar appearance for off-scene addresses (parcel owners, NFT holders), dress the player in scene wearables (a costume, uniform or outfit from .glb files in the scene, or catalog items) or change their skin, hair or eye color or body shape while in the scene, read equipped wearables and which ones are visible, trigger emotes, seat the player on a chair or bench, attach items to players/avatar (cosmetic vs held gameplay items), show a custom label plate above a player's or NPC's nametag (AvatarNametag), hide avatars or disable passports in zones (AvatarModifierArea), adjust locomotion speed, teleport the player (movePlayerTo), or listen for scene entry/exit. Do NOT use for NPC characters (see npcs), modeling a wearable GLB (see wearables), wallet/blockchain checks (see nft-blockchain), freezing player movement (see advanced-input for InputModifier), or camera mode (see camera-control)."
+description: "The live player in a Decentraland scene: read position, profile and worn wearables (off-scene addresses too), dress or recolor the avatar, play emotes, seat the player, attach or hold items, nametag plates (AvatarNametag), hide avatars or passports in a zone, run speed and jump height, teleport, scene enter/leave events. NPCs → npcs; freezing movement → advanced-input; making a wearable GLB → wearables."
 ---
 
 # Player and Avatar System in Decentraland

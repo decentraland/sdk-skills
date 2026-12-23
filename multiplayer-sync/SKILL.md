@@ -1,6 +1,6 @@
 ---
 name: multiplayer-sync
-description: "Serverless (peer-to-peer) multiplayer in Decentraland with CRDT syncEntity and MessageBus. Use when the user wants synced entities, shared world state, broadcast events, player-to-player communication without a server, to decide whether a game or activity is shared or runs per visitor, to connect a third-party realtime server or client library (Colyseus and similar), or to test a scene with two local players. For server-authoritative state, anti-cheat or persistence see authoritative-server."
+description: "Serverless multiplayer in Decentraland: syncEntity and MessageBus. Use for shared state or events between players, deciding what is shared and what runs per visitor, a third-party realtime server (Colyseus and similar), or testing with two local players. Anti-cheat, validation or persistence → authoritative-server."
 ---
 
 # Multiplayer Synchronization in Decentraland

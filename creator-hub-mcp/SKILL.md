@@ -1,6 +1,6 @@
 ---
 name: creator-hub-mcp
-description: "Edit the scene open in the Creator Hub live through its MCP server: entities, components, Smart Items, scene settings, preview. Use when `creator-hub` MCP tools are in the session, when a scene is or may be open in the Creator Hub (including before editing its main.composite, main.crdt or scene.json), when connecting an external agent to the Hub, or when the user mentions the Creator Hub AI assistant or its MCP server."
+description: "Edit the scene open in the Creator Hub live through its MCP server: entities, components, Smart Items, scene settings. Use when `creator-hub` MCP tools are present, before touching the main.composite, main.crdt or scene.json of a scene that may be open in the Hub, or to connect an agent to the Hub or explain its AI assistant."
 ---
 
 # Creator Hub MCP — live scene editing

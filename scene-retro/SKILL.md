@@ -1,6 +1,6 @@
 ---
 name: scene-retro
-description: "Retrospective of a Decentraland scene's build sessions: turn real mistakes, failed first attempts and owner corrections into evidence-backed fixes for the SDK skills, saved as a report. Use when the user asks for a retro, post-mortem or lessons learned on a scene, game or session. Not for playtest feedback (scene-feedback) or filing one SDK bug (report-sdk-issue)."
+description: "Retrospective of a Decentraland scene's build sessions: turn mistakes, failed attempts and owner corrections into evidence-backed fixes for the SDK skills. Use for a retro, post-mortem or lessons learned. Playtest feedback → scene-feedback; one SDK bug → report-sdk-issue."
 ---
 
 # Scene Retrospective for the SDK Skills

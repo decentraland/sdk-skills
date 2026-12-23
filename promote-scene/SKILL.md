@@ -1,6 +1,6 @@
 ---
 name: promote-scene
-description: "Audience-first marketing for a creator's Decentraland scene or game: names who it is for and where they gather (web-verified venues), then writes posts for X, Instagram, subreddits and YouTube Shorts, each venue in its own language, a logo, in-game stills, key art, quote cards, a shot list, a first-20-players plan and an offline kit page; brings an existing kit up to date after a deploy or a redesign; on request, an event's listing and posts, or one post's video. Use when the user wants to promote or market a scene or game or find its first players, or asks for a marketing or press kit, social or Reddit posts, Shorts, a logo or key art, launch, teaser or event posts, a kit update, a trailer shot list, or a footage post's video. Not for deploying (deploy-scene, deploy-worlds) or the map thumbnail alone (deploy-scene, creator-hub-mcp)."
+description: "Marketing for a Decentraland scene or game: find its audience, venues and first players, and build or update a promo kit (X, Instagram, Reddit and Shorts posts, logo, key art, stills, plan). Also for event listings and posts, a trailer or one post's video. Deploying or the map thumbnail alone → deploy-scene."
 ---
 
 # Promote a Scene (Marketing Kit)

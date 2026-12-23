@@ -1,6 +1,6 @@
 ---
 name: add-3d-models
-description: "Add 3D models (.glb/.gltf) to a Decentraland scene with GltfContainer: find free models in the OpenDCL and Creator Hub catalogs, set colliders and placement, or create/edit/optimize a model in Blender (CLI or Blender MCP). Use when adding, importing or finding models, fixing model colliders or placement, shaping hills or other natural ground (the Creator Hub's terrain tool), or when Blender MCP tools are present for model work. Materials → advanced-rendering; clips → animations-tweens; emotes → avatar-animations."
+description: "Add 3D models (.glb/.gltf) to a Decentraland scene with GltfContainer: find free catalog models, set colliders, scale and placement, or create, edit or optimize a model in Blender. Also for shaping hills and natural ground. Materials → advanced-rendering; model clips → animations-tweens; emotes → avatar-animations."
 ---
 
 # Adding 3D Models to Decentraland Scenes

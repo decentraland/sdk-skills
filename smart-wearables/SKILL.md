@@ -1,6 +1,6 @@
 ---
 name: smart-wearables
-description: Build a Decentraland smart wearable, a wearable that runs SDK7 code (a portable experience) while equipped. Covers the project layout, the strict `wearable.json` schema behind the Builder's "wearable config file is invalid" error, the 3 MB uncompressed limit, how the preview differs from the published wearable, what other players see (emote props and bone particles yes; scene entities, ParticleSystem and sound no), multiplayer (no MessageBus or Multiplayer Server; third-party server only), the four `requiredPermissions` gates (USE_FETCH, USE_WEBSOCKET, USE_WEB3_API, OPEN_EXTERNAL_LINK) and the equip-time prompt, wearer-only sound, preloading, and pack/upload. Use when the user wants a smart wearable or a wearable with abilities (jetpack, double jump, pet, glide), or hits Builder errors uploading `smart-wearable.zip`. Do NOT use for plain wearables, scene wearables (see player-avatar), ordinary scenes (see create-scene), or spawning portable experiences from a scene (see scene-runtime).
+description: "Build a Decentraland smart wearable (a portable experience that runs SDK7 code while worn): a jetpack, double jump, pet or glide. Covers `wearable.json` and Builder upload errors, the size limit, permissions, multiplayer, and what other players see. Its GLB → wearables; clothes a scene puts on players → player-avatar."
 ---
 
 # Smart Wearables

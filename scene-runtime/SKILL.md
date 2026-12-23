@@ -1,6 +1,6 @@
 ---
 name: scene-runtime
-description: "Cross-cutting runtime APIs for Decentraland SDK7 scenes. Use when the user needs async work (executeTask), HTTP (fetch/signedFetch) or WebSocket, timers, realm/scene metadata, restricted actions (teleportTo / realm change, external URLs, NFT dialog, explorer panels, clipboard), system execution order/priority or tick rate, or to write scene tests. Do NOT use for UI (see build-ui), multiplayer sync (see multiplayer-sync), avatar/player data (see player-avatar), or polling-based input (see advanced-input)."
+description: "Runtime APIs for Decentraland SDK7 scenes: async tasks, HTTP and signed requests (fetch/signedFetch), WebSocket, timers, realm and scene metadata, restricted actions (teleport to a scene or realm, external URLs, NFT dialog, Explorer panels, clipboard), portable experiences, system order and tick rate, scene tests, entity removal."
 ---
 
 # Scene Runtime APIs

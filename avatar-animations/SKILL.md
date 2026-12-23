@@ -1,6 +1,6 @@
 ---
 name: avatar-animations
-description: "Find or author avatar animations (scene emotes) - built-in emotes, the Creator Hub Avatar Animations pack, or a custom `_emote.glb` made in Blender on the official Decentraland rig, including upper-body (masked) clips and clips with props or particles. Use when the player's avatar must perform a pose or motion, or for work on the avatar rig. To play an existing emote see player-avatar; for model or prop clips see animations-tweens; for NPCs see npcs."
+description: "Find or author avatar animations (scene emotes): built-in emotes, the Creator Hub animation pack, or a custom `_emote.glb` made in Blender on the official rig, including upper-body clips and clips with props. Use when an avatar needs a new pose or motion. Playing an existing emote → player-avatar; model clips → animations-tweens."
 ---
 
 # Authoring Avatar Animations (Scene Emotes)
