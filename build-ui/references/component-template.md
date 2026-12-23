@@ -22,12 +22,10 @@ No `/** @ui-component */` marker means top-level: the aggregator renders it. Add
 
 ## 2. Minimal reusable component
 
-State object, an action, a nested component ref, and a visibility gate — the smallest complete widget.
-
 ```tsx
 /** @jsx ReactEcs.createElement */
 import ReactEcs, { Label, UiEntity } from '@dcl/sdk/react-ecs'
-import { KitCloseButton } from './KitCloseButton'
+import { KitCloseButton } from './KitCloseButton' // another component file of yours
 import { useInteraction } from './interaction'
 
 export interface State {}
@@ -69,6 +67,7 @@ export function KitToast(props: {
       <Label
         value={`${props.message}`}
         fontSize={16}
+        textWrap="nowrap"
         textAlign="middle-left"
         color={{ r: 0.973, g: 0.976, b: 0.98, a: 1 }}
         uiTransform={{ width: 240, height: 24 }}
@@ -79,13 +78,8 @@ export function KitToast(props: {
 }
 ```
 
-Points:
-
-- The message `Label` carries its own `240`×`24` box: an unset text dimension contributes ~0 to layout on the Unity explorer, so a boxless label breaks the row on that engine (see `SKILL.md` → **Sizing and mobile**).
-- The root's `width: 320, height: 56` is **mandatory shape, not decoration**: a component root must declare both dimensions explicitly. Here the 56 px height is stated even though the 16 px label would auto-size the box — an unset dimension renders as 0 on the editor canvas (collapsed instance, panel reads height 0) while still laying out correctly at runtime.
-- `State` may be empty — a component whose values all arrive as props still declares the pair.
-- `` value={`${props.message}`} `` not `value={props.message}`: the template form typechecks against an optional prop and is still a recognized binding.
-- The callback prop is forwarded up with a one-line action; the child's `onPress` is wired through the same thunk shape.
+- `State` may be empty: a component whose values all arrive as props still declares the pair.
+- Every root, wrapper and label in this file states its own `width` and `height`; keep that when you adapt one (`SKILL.md` → **Sizing and mobile**).
 
 ## 3. Bindings, mixed text, hover, and a two-variable exit gate
 
@@ -135,9 +129,7 @@ function dismiss({ state }: UiAction) {
 
 /** @ui-component */
 export function GpTimerPanel(props: { hint?: string }) {
-  // The gate goes on the PANEL, never on the full-screen wrapper below: the
-  // useInteraction spread always carries all four pointer listeners, and a
-  // 100%x100% element with a listener swallows every click in the scene.
+  // The gate goes on the PANEL, never on the full-screen wrapper below.
   const panel = useInteraction(
     {
       base: {
@@ -186,6 +178,7 @@ export function GpTimerPanel(props: { hint?: string }) {
           <Label
             value={`${props.hint}`}
             fontSize={20}
+            textWrap="nowrap"
             textAlign="middle-center"
             color={{ r: 1, g: 1, b: 1, a: 0.6 }}
             uiTransform={{ width: '100%', height: '100%' }}
@@ -206,6 +199,7 @@ export function GpTimerPanel(props: { hint?: string }) {
           <Label
             value={state.label}
             fontSize={35}
+            textWrap="nowrap"
             textAlign="middle-center"
             color={state.labelColor}
             uiTransform={{ width: '100%', height: 44 }}
@@ -213,6 +207,7 @@ export function GpTimerPanel(props: { hint?: string }) {
           <Label
             value={`Score: <b>${state.score}</b>`}
             fontSize={20}
+            textWrap="nowrap"
             textAlign="middle-center"
             color={{ r: 1, g: 1, b: 1, a: 1 }}
             uiTransform={{ width: '100%', height: 28 }}
@@ -234,24 +229,18 @@ export function GpTimerPanel(props: { hint?: string }) {
 }
 ```
 
-Every dynamic value here is a bare reference: `margin: { top: state.panelTop }`, `width: state.panelWidth`, `uiBackground={{ color: state.panelColor }}`, `color={state.labelColor}`, `value={state.label}`, and one mixed-text label. Nothing is computed in the file.
-
-Note every box in this tree is explicit — the panel (`520`×`220`), the hint wrapper (`520`×`26`), the readout column (`state.panelWidth`×`96`, `flexDirection: 'column'`) and each of the four labels. Only the bound `panelWidth` varies. Nothing auto-sizes from text, because an unset text dimension lays out as ~0 on the Unity explorer (labels overlap, parents collapse) even though Bevy measures it correctly.
-
-Two structural points worth copying:
-
-- **The `100%`×`100%` root is a plain literal-styled `UiEntity` with no spread and no handler.** It exists only to give the panel a full-screen box to center in. The visibility gate lives on the 520-px panel. Reversing that — `{...panel}` on the root — is the top-severity mistake in editable UI: the spread's four listeners would make the whole screen capture clicks (see the rule in `SKILL.md` → **Interaction layers**), and the bug is invisible in a screenshot because the panel is what you look at.
-- **The slide-in animates `margin.top`, not `position.top`.** With the panel in flow inside a centering wrapper, a bound `margin` member gives the same eased drop while keeping horizontal centering for free — and `margin` members are a recognized binding position, exactly like `position` members.
+- Every dynamic value is a bare reference; nothing is computed in the file.
+- **The `100%`×`100%` root is a plain literal-styled `UiEntity` with no spread and no handler.** The visibility gate lives on the 520-px panel (`SKILL.md` → **Pointer blocking**).
+- **The slide-in animates `margin.top`, not `position.top`.** With the panel in flow inside a centering wrapper, a bound `margin` member gives the same eased drop while keeping horizontal centering.
 
 ## 4. Dialog: full-screen wrapper + gated panel (before/after)
 
-A dialog is where the pointer-blocking mistake actually gets made, because a dialog *is* a small panel inside a full-screen layout box. Shipped, in-world-verified shape:
+A dialog is where the pointer-blocking mistake gets made, because it *is* a small panel inside a full-screen layout box.
 
 ```tsx
 // BEFORE — BROKEN. The gate is on the layout wrapper.
-// useInteraction returns onMouseDown/Up/Enter/Leave unconditionally, even for a
-// base+active gate, so this 100%x100% element captures pointer input over the
-// entire screen: no other UI element and nothing in the world can be clicked.
+// The spread carries pointer listeners, so this 100%x100% element captures every
+// click: no other UI element and nothing in the world can be clicked.
 const root = useInteraction(
   {
     base: { uiTransform: { width: '100%', height: '100%', justifyContent: 'flex-end', alignItems: 'center' } },
@@ -287,10 +276,6 @@ function closeDialog({ state }: UiAction) {
 }
 
 export function WizardDialog(props: {}) {
-  // The visibility gate lives on the panel itself — never on the full-screen
-  // wrapper: useInteraction attaches pointer handlers to the element it styles,
-  // and a 100%x100% element with handlers blocks clicks to the world and to
-  // every other UI.
   const panel = useInteraction(
     {
       base: {
@@ -369,12 +354,8 @@ export function WizardDialog(props: {}) {
 }
 ```
 
-Points:
-
-- The full-screen wrapper does all the positioning (bottom-anchored, horizontally centered, 48 px off the bottom edge) with plain literals. It has no spread, no listener, no `pointerFilter` — so it is pointer-transparent and clicks pass through to the world and to other UI.
-- The panel carries both its own styling and the `active` display gate. Only its 720-px box captures clicks, and only while the dialog is open — once `state.visible` is false the panel is `display: 'none'` and captures nothing.
-- **The panel states `height: 210`, and every `Label` states a box** — `height: 30` for the one-line name, `height: 60` for the two-line wrapped body, `100%`/`100%` for the button's centered text. Do **not** let the panel auto-size to its text children: text intrinsic sizing is engine-dependent, and on the Unity explorer an unset text dimension contributes ~0 to layout while the glyphs still draw, so the earlier version of this dialog (no panel height, labels with `width: '100%'` only) rendered correctly on Bevy and came out squashed on Unity with both labels overlapping. See `SKILL.md` → **Sizing and mobile**.
-- The body copy wraps inside the panel because its `Label` has an explicit `width` **and** `height`: the width gives it something to wrap against, the height reserves the two lines it wraps into. Wrap is the default; `textWrap="wrap"` only spells it out. The one-line name and the button label set `textWrap="nowrap"` so they never break onto a second line their boxes have no room for (`SKILL.md` → **Sizing and mobile**).
+- The full-screen wrapper does all the positioning with plain literals and stays pointer-transparent. The panel carries its styling and the gate, so only its 720-px box captures clicks, and only while the dialog is open.
+- The body `Label`'s height reserves the two lines it wraps into; the one-line name and the button label set `textWrap="nowrap"`.
 
 ## 5. Props-driven styling (a fill bar)
 
@@ -397,6 +378,7 @@ export function KitProgressBar(props: { label?: string; percent?: number; fillPx
         <Label
           value={`${props.label}`}
           fontSize={14}
+          textWrap="nowrap"
           textAlign="middle-left"
           color={{ r: 0.973, g: 0.976, b: 0.98, a: 0.9 }}
           uiTransform={{ width: 400, height: 24 }}
@@ -424,9 +406,7 @@ export function KitProgressBar(props: { label?: string; percent?: number; fillPx
 }
 ```
 
-The px width is what binds — the driver derives `fillPx` from a percent against this track's literal 560 px width. `` value={`${props.percent}%`} `` is a mixed-text binding (bare reference + literal suffix), not a computed value.
-
-The root's `height: 36` is the sum of its two fixed-height children (24 + 12). Omitting it — letting the column auto-size — is the single most common editor bug: correct in-world, height 0 on the canvas.
+The driver derives `fillPx` from a percent against this track's literal 560 px width. The root's `height: 36` is the sum of its two children (24 + 12); omitting it is the most common editor bug: correct in-world, height 0 on the canvas.
 
 ## 6. Unrolled visual variants (no color props)
 
@@ -469,6 +449,7 @@ export function KitButton(props: { label?: string; variant?: string; onPress?: (
         <Label
           value={`${props.label}`}
           fontSize={18}
+          textWrap="nowrap"
           textAlign="middle-center"
           color={{ r: 1, g: 1, b: 1, a: 1 }}
           uiTransform={{ width: '100%', height: '100%' }}
@@ -478,6 +459,7 @@ export function KitButton(props: { label?: string; variant?: string; onPress?: (
         <Label
           value={`${props.label}`}
           fontSize={18}
+          textWrap="nowrap"
           textAlign="middle-center"
           color={{ r: 1, g: 1, b: 1, a: 1 }}
           uiTransform={{ width: '100%', height: '100%' }}
@@ -488,13 +470,11 @@ export function KitButton(props: { label?: string; variant?: string; onPress?: (
 }
 ```
 
-The `active` expression may be any code, so the coalescing default and the comparison live there safely — only **style values** must stay bare references. The repetition is paid once inside the component instead of at every use site.
-
-The root repeats the variants' `180x48` box explicitly. Since exactly one variant is ever displayed, the root's own size cannot be inferred from its children — state it.
+The `active` expression may be any code, so the coalescing default and the comparison live there safely; only **style values** must stay bare references. The root states the variants' `180x48` box itself.
 
 ## 7. The screen that composes them
 
-A top-level root (no `@ui-component` marker) is pure composition. Each instance that needs positioning gets a wrapper `UiEntity`, because a component ref cannot be moved or sized from outside. Every such wrapper carries explicit `width`/`height` matching the wrapped component's root box — a wrapper holding only `position` or `margin` collapses to 0 on the editor canvas and takes the instance's preview with it.
+A top-level root (no `@ui-component` marker) is pure composition. A component ref cannot be moved or sized from outside, so each instance that needs positioning gets a wrapper `UiEntity` with explicit `width`/`height` matching the component's root box.
 
 ```tsx
 /** @jsx ReactEcs.createElement */
@@ -503,6 +483,7 @@ import { GpTimerPanel } from './GpTimerPanel'
 import { KitProgressBar } from './KitProgressBar'
 import { KitToast } from './KitToast'
 import { usePlatform } from './platform'
+// MobileControls and DesktopHotkeyHints: two more component files of yours
 import { MobileControls } from './MobileControls'
 import { DesktopHotkeyHints } from './DesktopHotkeyHints'
 
@@ -549,27 +530,10 @@ Instance props take literals (`label="Download"`, `percent={42}`) or bare state 
 
 ## 8. The aggregator
 
-Generated; reproduce it exactly and never hand-edit it (it is rewritten whenever the editor regenerates it: `SKILL.md` → **The aggregator**).
+The single-root form and its rules: `SKILL.md` → **The aggregator**. Mixed insets in one scene, with the HUD inside the safe area and a letterbox root at full canvas:
 
 ```tsx
 /** @jsx ReactEcs.createElement */
-import ReactEcs, { UiEntity, ReactEcsRenderer, ScreenInsetArea } from '@dcl/sdk/react-ecs'
-import { MyHud } from './MyHud'
-
-export function setupUi() {
-  ReactEcsRenderer.setUiRenderer(() => (
-    <UiEntity uiTransform={{ width: '100%', height: '100%' }}>
-      <ScreenInsetArea>
-        <MyHud />
-      </ScreenInsetArea>
-    </UiEntity>
-  ))
-}
-```
-
-Mixed insets in one scene — the HUD inside the safe area, a letterbox root at full canvas:
-
-```tsx
 import ReactEcs, { UiEntity, ReactEcsRenderer, ScreenInsetArea } from '@dcl/sdk/react-ecs'
 import { GpCinematicBars } from './GpCinematicBars'
 import { MyHud } from './MyHud'
@@ -586,7 +550,7 @@ export function setupUi() {
 }
 ```
 
-`InteractableArea` is the third option (safe area **plus** the explorer's own on-screen controls) and imports from the same module.
+`InteractableArea` is the third option and imports from the same module.
 
 Then, in `src/index.ts`:
 

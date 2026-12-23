@@ -1,43 +1,16 @@
-# Advanced Input — Branch-Specific Patterns
-
-Long worked patterns extracted from the `advanced-input` SKILL.md. Read this file when a task needs one of these specific flows.
-
-## Per-Entity Input Command Cookbook (Tag-based)
-
-(For the single-entity `getInputCommand` and `IA_ANY` global basics, see SKILL.md.)
-
-Best practice: use the Tag component to mark all entities that share a same interaction, then iterate over them in a system.
-
-```typescript
-import { engine, inputSystem, InputAction, PointerEventType, Tags } from '@dcl/sdk/ecs'
-
-function myInputSystem() {
-
-  // fetch entities with a particular tag
-  const taggedEntities = engine.getEntitiesByTag('myTag')
-  
-  // iterate over those entities
-	for (const entity of taggedEntities) {
-         // Check for click on a specific entity
-        const clickData = inputSystem.getInputCommand(
-          InputAction.IA_POINTER,
-          PointerEventType.PET_DOWN,
-          entity
-        )
-
-        if (clickData) {
-          console.log('Entity clicked via system:', clickData.hit?.entityId)
-        }
-    }
-
-}
-
-engine.addSystem(myInputSystem)
-```
+# Advanced Input: worked patterns
 
 ## Root-Entity Input (timestamp watermark)
 
-Use when a scene must tell a press that hit no entity from a click on some entity (e.g. "press E anywhere except on a station"). The entity-less `isTriggered` / `getInputCommand` cannot: they read every entity's results, and `engine.RootEntity` (`0`, falsy) takes the same branch. Read the root's own result list instead. It grows across frames, so track the newest timestamp already handled:
+Use when a scene must tell a press that hit no entity from a click on some entity (e.g. "press E anywhere except on a station"). The entity-less `isTriggered` / `getInputCommand` read every entity's results, so read the root's own result list instead. It grows across frames: track the newest timestamp already handled.
+
+Which presses reach entity 0 differs by client:
+
+- **Desktop:** only those in a frame when no entity of the scene got a click result, so "nothing was hit" logic holds.
+- **Mobile:** every press and release, hit or not.
+- **Bevy:** every one the scene's entities did not consume.
+
+On mobile and Bevy, check the result's `hit` before treating a root press as a miss.
 
 ```typescript
 import { engine, PointerEventsResult, PointerEventType } from '@dcl/sdk/ecs'
@@ -54,8 +27,6 @@ engine.addSystem(() => {
   lastRootTimestampSeen = maxTimestamp
 })
 ```
-
-Ground truth: `149,149-synthetic-input-showcase` in sdk7-test-scenes.
 
 ## Player lock owner
 
@@ -96,8 +67,8 @@ function applyLocks() {
 }
 ```
 
-- Use one reason string per feature (`'cutscene'`, `'seat'`, `'minigame'`), and release it on **every** exit path: the normal end, quitting, the player leaving the area, the feature being torn down.
-- Make enter and exit symmetric: a function that unlocks on exit locks on enter under the same reason. An exit that unlocks a lock it never took releases nothing here, where a bare `deleteFrom` would free a player another feature froze.
+- One reason string per feature (`'cutscene'`, `'seat'`, `'minigame'`), released on **every** exit path (SKILL.md → *One owner for the player lock*), including the player leaving the area and the feature being torn down.
+- A function that unlocks on exit locks on enter under the same reason.
 
 ## Cutscene Pattern (freeze player during a cinematic)
 
@@ -117,10 +88,10 @@ function endCutscene() {
 
 ## WASD Movement Pattern (drive a custom entity)
 
-Poll movement keys to control custom entities:
+Polling `IA_FORWARD` etc. reads the keys but does not stop them moving the avatar: freeze it with `InputModifier` to make WASD drive the entity instead.
 
 ```typescript
-import { engine, inputSystem, InputAction, PointerEventType, Transform } from '@dcl/sdk/ecs'
+import { engine, inputSystem, InputAction, Transform } from '@dcl/sdk/ecs'
 import { Vector3 } from '@dcl/sdk/math'
 
 const MOVE_SPEED = 5
@@ -142,30 +113,18 @@ function customMovementSystem(dt: number) {
 engine.addSystem(customMovementSystem)
 ```
 
-WASD keys (`IA_FORWARD`, etc.) also control player movement — polling them reads the movement state but does not override it. To make WASD drive a custom entity instead of the avatar, freeze the avatar with `InputModifier`.
-
 ## Action Bar with Number Keys
 
 ```typescript
-function actionBarSystem() {
-  if (inputSystem.isTriggered(InputAction.IA_ACTION_3, PointerEventType.PET_DOWN)) {
-    console.log('Slot 1 activated')
-    useAbility(1)
-  }
-  if (inputSystem.isTriggered(InputAction.IA_ACTION_4, PointerEventType.PET_DOWN)) {
-    console.log('Slot 2 activated')
-    useAbility(2)
-  }
-  if (inputSystem.isTriggered(InputAction.IA_ACTION_5, PointerEventType.PET_DOWN)) {
-    console.log('Slot 3 activated')
-    useAbility(3)
-  }
-  if (inputSystem.isTriggered(InputAction.IA_ACTION_6, PointerEventType.PET_DOWN)) {
-    console.log('Slot 4 activated')
-    useAbility(4)
-  }
-}
+import { engine, inputSystem, InputAction, PointerEventType } from '@dcl/sdk/ecs'
 
-engine.addSystem(actionBarSystem)
+const SLOTS = [InputAction.IA_ACTION_3, InputAction.IA_ACTION_4, InputAction.IA_ACTION_5, InputAction.IA_ACTION_6] // keys 1-4
+
+engine.addSystem(() => {
+  SLOTS.forEach((action, i) => {
+    if (inputSystem.isTriggered(action, PointerEventType.PET_DOWN)) useAbility(i + 1)
+  })
+})
 ```
 
+On mobile these four buttons are hidden by default: show them (SKILL.md → *The default button set*).
