@@ -398,7 +398,7 @@ Recipes (`dressPlayer` helper, uniform with male/female variants, add on top, co
 
 ## NPC Avatars
 
-For creating NPCs (characters, shopkeepers, guards, etc.), see the **npcs** skill. It covers both the NPC Toolkit library (GLB-based, with dialogue and movement) and `AvatarShape`-based avatar NPCs.
+For creating NPCs (characters, shopkeepers, guards, etc.), see the **npcs** skill. It covers the NPC Smart Item (dialogue), `AvatarShape` NPCs and GLB bodies.
 
 **A lookalike of the player** (a queue of "you", a posed clone, a mirror double): **npcs** → "Copies of the player". To change the live player's own look, dress the player (above) instead of hiding them behind a copy. When feeding an `AvatarShape` from `getPlayer().avatar`, the field names differ: `eyesColor` → `eyeColor`, `bodyShapeUrn` → `bodyShape`. `VisibilityComponent` on an `AvatarShape` is untested; hide one by scaling it to near zero.
 

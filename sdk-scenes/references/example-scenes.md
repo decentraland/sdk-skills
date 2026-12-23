@@ -23,7 +23,7 @@ Entry fields: `id`, `name`, `description`, `category`, `tags`, `source` (repo UR
 | `getting-started` | `sdk7-scene-template` — clean TypeScript starting point |
 | `published-games` | released games (below) |
 | `gameplay-interaction` | input modifier, particles, pointer lock, raycasts and collider layers, trigger areas, Zombie Attack (complete game with enemies and scoring) |
-| `ui-camera-player` | spectate mode, UI safe areas, virtual cameras, UI animations (sprite sheets, loading indicators), NPC Toolkit |
+| `ui-camera-player` | spectate mode, UI safe areas, virtual cameras, UI animations (sprite sheets, loading indicators), NPC Toolkit (no longer recommended: use the NPC Smart Item, **npcs**) |
 | `multiplayer-data-services` | Multiplayer Server leaderboard, sdk-mini-games (`@dcl-sdk/mini-games`: player queues, scoreboards) |
 | `external-services` | `spreadsheet-data` (scene data from a published spreadsheet), third-party **guest book**, **leaderboard** and **player authentication** (an external HTTP service verifying who sent a request) |
 | `audio-video-environment` | audio visualization, dynamic lights, skybox control, video streaming |

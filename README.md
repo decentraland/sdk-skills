@@ -72,7 +72,7 @@ If a skill named `decentraland-sdk-skills` is also installed, it is the single-b
 | `multiplayer-sync` | Peer-to-peer multiplayer using CRDT networking. |
 | `nft-blockchain` | NFT display and blockchain/crypto interactions. |
 | `npc-navigation` | Ground NPC navigation with navcat or patched Detour: bake a level, handle changing geometry and traversal, recover blocked moves, and test or compare routes. |
-| `npcs` | NPC appearance, dialogue and simple behavior with NPC Toolkit, AvatarShape or SDK bodies; routes HTN planning to `htn-npcs` and pathfinding to `npc-navigation`. |
+| `npcs` | NPC appearance, dialogue and simple behavior with the NPC Smart Item, AvatarShape or SDK bodies; routes HTN planning to `htn-npcs` and pathfinding to `npc-navigation`. |
 | `optimize-scene` | Performance optimization, scene limits, best practices. |
 | `particle-system` | Particle effects — fire, smoke, sparks, snow, rain, magic, fireworks. |
 | `player-avatar` | Player position, profile, avatar customization, scene wearables, attachments, nametag plates. |

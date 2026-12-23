@@ -164,18 +164,18 @@ Choose an attachment that stays readable during the intended movement and gestur
 
 **NPCs:** players can meet a greeter, serve a customer or react to an enemy with dialogue,
 movement and authored behavior. An avatar-style character or a custom model offers different
-visual and animation options. The toolkit supplies building blocks; the game still defines
+visual and animation options. The NPC Smart Item supplies the dialogue; the game still defines
 customer or enemy logic. Player emotes, AvatarShape expressions and GLB Animator
 clips are different playback paths. The **npcs** skill records limitations on custom looping
 and upper-body masks for AvatarShape; inspect them before choosing an animation-dependent design.
-Implementation: `AvatarShape`, or a GLB with the NPC Toolkit. A greeter or guide that only talks needs no
+Implementation: the NPC Smart Item for dialogue, `AvatarShape`, or a GLB body. A greeter or guide that only talks needs no
 code: the Creator Hub's NPC Smart Item gives click-to-talk with branching answers written in a `dialogs.json`.
 Source: npcs (`{baseDir}/../npcs/SKILL.md`).
 For planned behavior (patrol, notice, chase, search, give up), follow the [HTN finding](dcl-capability-links.md#htn-bots-and-reusable-logic);
 its sample NPCs run per client, so a shared enemy still needs a synced owner.
 Implementation: **npcs** → *Behaviour: the HTN planner module*.
 
-The NPC patterns (`{baseDir}/../npcs/references/npc-library.md`) include authored waypoint
+The NPC patterns (`{baseDir}/../npcs/SKILL.md`) include authored waypoint
 movement and direct following for a customer route or an enemy in an open space. For NPCs
 that route around obstacles, reach another floor or adapt to a changing kitchen layout,
 use **npc-navigation** and its [Ground Navigation Lab recipes](https://docs.decentraland.org/creator/tutorials-and-examples/gameplay-interaction/ground-navigation-lab).
