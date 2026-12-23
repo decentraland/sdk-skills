@@ -466,7 +466,7 @@ Map by **what kind of item** it is, not to a bone anchor:
 | `entity.setParent(Attachable.AVATAR)` | `Transform.getMutable(e).parent = engine.PlayerEntity` + local `position` offset. Yaw only, no pitch: for body-fixed items that stay level |
 | (no SDK6 equivalent) | `AvatarAttach` on a bone anchor: cosmetics only (hats, backpacks). The bone animates, so a held gun on `AAPT_RIGHT_HAND` jitters and cannot aim |
 
-Decision table and a worked gun example: **player-avatar** → Held items vs cosmetic items. Camera-mode forcing when equipping a weapon: **camera-control**.
+Decision table, with a starting offset for a gun: **player-avatar** → Held items vs cosmetic items. Camera-mode forcing when equipping a weapon: **camera-control**.
 
 ## Billboards
 

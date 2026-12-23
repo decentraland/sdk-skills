@@ -14,6 +14,7 @@ Companion to **player-avatar** → *Custom Nametag Plates*; read that first (val
 | `borderColor`     | `Color3 \| undefined` | no       | `backgroundColor` — i.e. the plate has no visible border |
 
 ```typescript
+import { AvatarNametag, engine } from '@dcl/sdk/ecs'
 import { Color3 } from '@dcl/sdk/math'
 
 AvatarNametag.createOrReplace(engine.PlayerEntity, {
