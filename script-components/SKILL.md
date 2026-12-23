@@ -167,6 +167,8 @@ start() {
 }
 ```
 
+**Saving as a custom item makes the script paths portable.** The Script's `path` and the `scriptPath` inside `call_script_method` actions (children included) become `{assetPath}/…`. An action that calls a script from outside the item keeps its scene path, and that script is not copied, so keep every script an item calls inside it. When an action of a placed custom item does nothing in another scene, look for a path from the original scene in its payload: re-choose the script method in the action, then save the item again.
+
 ## Referencing child entities
 
 Do **not** pass entities that belong to the same custom item as `Entity` input parameters. Entity IDs are not stable across scenes — an entity ID that is valid in your development scene may not exist in a user's scene.
@@ -313,7 +315,7 @@ const allByPath = getScriptInstancesByPath('assets/scripts/Padlock.ts')
 
 ## Script-based Smart Items
 
-Most catalog Smart Items are `asset-packs::Script` code with `@action` methods, not an Actions/Triggers graph: their "When X" hooks are optional `ActionCallback` params, and their state is a synced `asset-packs::States` component. Before inspecting, extending or copying one (which items are Script-based, the health/combat scripts and their params, the Admin Tools script and its editable `AdminPanel.tsx`, hook names, reference items, seat and teleport behavior, the first-item preview error): `{baseDir}/references/smart-items.md`. Items placed before a catalog item became a script keep their old component form.
+Most catalog Smart Items are `asset-packs::Script` code with `@action` methods, not an Actions/Triggers graph: their "When X" hooks are optional `ActionCallback` params. Before inspecting, extending or copying one (which items are Script-based, which sync between players, versions and updating outdated copies, the health/combat scripts and their params, the Admin Tools script and its editable `AdminPanel.tsx`, hook names, reference items, seat and teleport behavior, the first-item preview error): `{baseDir}/references/smart-items.md`.
 
 ## `@event` — declaring hooks for reaction scripts
 

@@ -302,7 +302,7 @@ For complex interactions (multi-step sequences, cooldowns, several entities reac
 
 ## Smart Items: behavior is Script code, not a trigger graph
 
-Most catalog Smart Items are `asset-packs::Script` code with `@action` methods, not an Actions/Triggers graph: their "When X" hooks are optional `ActionCallback` params and their state is a synced `asset-packs::States`. Before inspecting or extending one: **script-components** → *Script-based Smart Items*.
+Most catalog Smart Items are `asset-packs::Script` code with `@action` methods, not an Actions/Triggers graph: their "When X" hooks are optional `ActionCallback` params. Doors, chests and levers share their state between players; most buttons, signs and effects do not. Before inspecting, extending or making one shared: **script-components** → *Script-based Smart Items*.
 
 ## Example scenes
 

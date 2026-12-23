@@ -131,7 +131,7 @@ timers.setTimeout(() => {
 
 ## Closed-loop vertical force
 
-Holds the player at a target vertical speed (climb up, climb down, hang at 0) with one continuous force. Call `climbStep` once per tick while the player holds on, and `release()` when they let go. Gains are starting points: tune in-world on the desktop Explorer.
+Holds the player at a target vertical speed (climb up, climb down, hang at 0) with one continuous force. Call `climbStep` once per tick while the player holds on, and `release()` when they let go. Gravity is four times as strong while the player moves up (SKILL.md → *How far an impulse throws the player*), so a climb starts from a force of 40 and a hang or descent from 10. Gains are starting points, checked against the desktop client's gravity rule in a simulation, not in-world: tune them on the desktop Explorer.
 
 ```typescript
 import { engine, Physics, Transform } from '@dcl/sdk/ecs'
@@ -139,14 +139,15 @@ import { Vector3 } from '@dcl/sdk/math'
 
 const owner = engine.addEntity() // the force's owner, one per mechanic
 const GAIN = 6 // force per m/s of error
-const LEARN = 2 // how fast `hold` adapts
-const HOLD_MIN = 0, HOLD_MAX = 20, CAP = 30 // force limits
+const LEARN = 2 // how fast `trim` adapts
+const FALL_GRAVITY = 10, RISE_GRAVITY = 40 // m/s²; the player's mass is 1, so also the force that cancels it
+const TRIM_MAX = 10, CAP = 60 // force limits
 const LEARN_BAND = 1 // learn only within 1 m/s of the target (anti-windup)
 const TELEPORT = 1.5 // m in one tick: a teleport, not motion
 
 const WINDOW = 0.15 // s of samples the vertical speed is measured over
 
-let hold = 10 // learned force that cancels gravity; gravity is about 10 m/s² and the player's mass is 1
+let trim = 0 // learned correction on top of the force that cancels gravity
 let clock = 0
 let samples: { t: number; y: number }[] = []
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
@@ -164,18 +165,20 @@ export function climbStep(dt: number, targetVy: number, mayGlide: boolean) {
   const span = clock - first.t
   const vy = span > 0 ? (y - first.y) / span : 0 // speed over the window, never per tick
   const err = targetVy - vy
-  if (!jumped && !mayGlide && Math.abs(err) < LEARN_BAND) hold = clamp(hold + LEARN * err * dt, HOLD_MIN, HOLD_MAX)
-  const lift = clamp(hold + GAIN * err, 0, CAP)
+  if (!jumped && !mayGlide && Math.abs(err) < LEARN_BAND) trim = clamp(trim + LEARN * err * dt, -TRIM_MAX, TRIM_MAX)
+  const gravity = targetVy > 0 ? RISE_GRAVITY : FALL_GRAVITY
+  const lift = clamp(gravity + trim + GAIN * err, 0, CAP)
   Physics.applyForceToPlayer(owner, Vector3.Up(), lift) // replaces this owner's previous force
 }
 
 export function release() {
   Physics.removeForceFromPlayer(owner)
   samples = []
+  trim = 0
 }
 ```
 
-The speed is measured over a short window for the reason in **player-avatar** → *Player speed*: the player's `Transform` does not advance every tick, so a per-tick speed swings between 0 and about double. The window here is 0.15 s rather than that section's 0.5 s because a control loop needs a fresh reading: 0.15 s spans several ticks, enough to even out the skipped ones, and the learned `hold` changes slowly, so what noise is left barely moves it.
+The speed is measured over a short window for the reason in **player-avatar** → *Player speed*: the player's `Transform` does not advance every tick, so a per-tick speed swings between 0 and about double. The window here is 0.15 s rather than that section's 0.5 s because a control loop needs a fresh reading: 0.15 s spans several ticks, enough to even out the skipped ones, and the learned `trim` changes slowly, so what noise is left barely moves it.
 
 The same loop steers horizontally (carry the player along a rail, pull them toward a point) with a horizontal target velocity and no learned term. Pair it with a walk-only `InputModifier` so the movement keys don't fight the force (**advanced-input** → *Behavior when frozen*), and read the keys with `inputSystem.isPressed`, which keeps reporting while movement is locked.
 

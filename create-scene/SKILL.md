@@ -41,6 +41,8 @@ If the user wants new models or sounds, search the free catalogs and suggest mat
    curl -o assets/Models/arcade_machine.glb "https://models.dclregenesislabs.xyz/blobs/bafybei..."
    ```
 
+For natural ground (hills, valley, island, pond) in a scene the user edits in the Creator Hub, suggest its terrain tool before a model or generated ground: `{baseDir}/../add-3d-models/references/terrain-tool.md`.
+
 > **Important**: `GltfContainer` only works with local files. Never use external URLs for the model `src` field.
 
 > **Important**: Always download into `assets/Models/`. Never write to the scene root.
@@ -122,7 +124,7 @@ Use `index.ts` for behavior on composite entities, dynamically spawned entities 
 
 **Code layout:** **sdk-scenes** → *Code layout*.
 
-**Done when:** (1) `main.composite` parses as JSON and every entity ID that appears in any component's `data` map has a `core::Transform` and a `core-schema::Name` entry; (2) every composite position lies within parcel bounds (`0 ≤ x ≤ 16·width`, `0 ≤ z ≤ 16·depth`) — an entity placed entirely outside is silently hidden, and a model straddling the boundary renders only the part inside; (3) `src/index.ts` contains no `engine.addEntity()` for load-time scenery — grep for `engine.addEntity` and confirm every hit is a runtime spawn; (4) `scene.json` has `"runtimeVersion": "7"` and `scene.base` is a member of `scene.parcels`; (5) `npm run build` exits 0.
+**Done when:** (1) `main.composite` parses as JSON and every entity ID that appears in any component's `data` map has a `core::Transform` and a `core-schema::Name` entry; (2) every composite position lies within parcel bounds (`0 ≤ x ≤ 16·width`, `0 ≤ z ≤ 16·depth`) — an entity placed entirely outside is silently hidden, and a model straddling the boundary renders only the part inside; (3) `src/index.ts` contains no `engine.addEntity()` for load-time scenery — grep for `engine.addEntity` and confirm every hit is a runtime spawn; (4) `scene.json` has `"runtimeVersion": "7"` and `scene.base` is a member of `scene.parcels`; (5) `npm run build` exits 0; on `@dcl/sdk` 7.36.0+ that also proves the main composite built (a failed one stops the build with `Could not build the scene's main composite`), while an older SDK exits 0 with an error line and a `main.crdt` missing that composite's entities.
 
 ## 5. Post-Creation Steps
 

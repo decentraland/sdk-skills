@@ -8,14 +8,42 @@ Read this before inspecting, extending or copying a catalog Smart Item. Most cat
 - **The remaining `Actions` are `call_script_method` pointers** that keep the public action names ("Open", "Close", "Open or Close", "Sit Here"), so scenes that reference them keep working. Their `jsonPayload` is `{"scriptPath": "{assetPath}/Door.ts", "methodName": "open", "params": {}}`.
 - **The Script's params are the configuration UI**; these items have no `inspector::Config` panel.
 - **"When X happens" hooks are optional `ActionCallback` params.** Names in the shipped items: `onClick`, `onActivate` / `onDeactivate`, `onReachStart` / `onReachEnd` (the moving-platform family), `onRing` (bell), and `onOpen` / `onClose` (the open/closed sign, not the doors). Wire them as in SKILL.md → *ActionCallback parameters*.
-- **State lives in a synced `asset-packs::States` component** listed in `core-schema::Sync-Components` (`{"componentIds": ["asset-packs::States"]}`). A door creates `States` with `value: ['Open','Closed'], defaultValue: 'Closed'` in `start()`; a chair carries `['Free','Taken']` per sit spot. Read and write state through `States`, not through script instance fields, or it will not replicate.
+- **State lives in `asset-packs::States`**, replicated only when `core-schema::Sync-Components` lists it (`{"componentIds": ["asset-packs::States"]}`; next section). A door creates `States` with `value: ['Open','Closed'], defaultValue: 'Closed'` in `start()`; a chair carries `['Free','Taken']` per sit spot. Read and write state through `States`, not through script instance fields, or it will not replicate.
+
+## Which items sync
+
+| Syncs between players as placed | Changes only for the player who triggered it |
+| --- | --- |
+| Doors, trapdoors, chests, levers, Toggle Button, Floor Pressure Button, Button Chest | Colour buttons, Button Pedestal, Ship's Wheel, Click Area |
+| Seats and Sit Spot, moving platforms and pads | Signs and signposts, Open/Closed Sign, Text, NFT, Photo Mural |
+| Video screens, sirens, Clap Meter, Parrot, Turtle Shell | Bell, Balloons, Bubble, Confetti, Explosion, Fireworks, Game Over, You Win, Square Spiral, Sunny Spinner |
+| Health Bar, Zombie, Admin Tools (from their script) | Invisible Wall / Sphere / Dome / Cylinder / Ramp, Wearable Scanner |
+
+For any other item, look for `core-schema::Sync-Components` on the entity or `syncEntity` in its script.
+
+- **A local button on a synced item is still shared**: a Red Button that opens a door runs for the presser only, and the door's `States` carry the result to everyone. On an unsynced target, built-in actions (Set Visibility, Change Collisions, Change Text…) stay with the presser.
+- **To share an unsynced item**, the creator adds the **Multiplayer** component to it (**+** menu) and ticks what changes: `States` for the Open/Closed Sign, `VisibilityComponent` for Set Visibility. That writes `Sync-Components` and `Network-Entity`. From code: `syncEntity(entity, [Component.componentId], <enum id>)` (**multiplayer-sync**).
 
 ## Items that are not Script-based
 
 - **No Script at all:** plain props (primitives, the invisible blockers below, signposts), the ambient music/sound items, the modifier areas, `particle_system` (its `core::ParticleSystem` plus an editor-only placeholder, below), the screen/media family, `image`, `nft`, `text`, and `camera` (Actions + Config).
 - **Still have an `inspector::Config` panel:** the lights (with their Script), the screen/media family, `camera`, `image`, `nft`, `text`, `photo_mural`, `wearable_scanner`. Do not state that Config was removed everywhere; it was removed only from the migrated items.
-- `video_player` is **`[DEPRECATED]`** (in the `deprecated` category); use one of the video screen items instead.
-- **Already-placed items keep their component copy.** Placing an item copies its composite into the scene, and nothing migrates it later: a Health Bar or Admin Tools placed before the item became a script still runs on its `asset-packs::` components (`Counter`, `Triggers`, `asset-packs::AdminTools`, …). Read the entity before assuming which form it has.
+- **Read the entity before assuming its form.** Placing an item copies its composite and files into the scene, so an outdated copy can still run on `asset-packs::` components (`Counter`, `Triggers`, `asset-packs::AdminTools`, …) or lack what this page describes.
+
+## Versions and updating placed items
+
+Each catalog item has a `version`. When a scene holds outdated copies, opening it in the Creator Hub shows *"{n} smart items in this scene are outdated."* with **Update**, which lists the items, the copies and what each update would lose. The creator runs it; no MCP tool does.
+
+- **Kept:** position, rotation, size, and every setting that differs from the old default and still exists in the new version. Other settings take the new defaults.
+- **Lost:** edits to files inside `assets/asset-packs/<item>/` (scripts, models, sounds), because the update replaces them. To edit an item's script safely, work on a copy (next bullet). A changed setting or an action that the new version dropped goes too (the update dialog lists them), and Admin Tools may need configuring again.
+- **Edit a copy of the script, in four steps.** Skipping one breaks the item:
+  1. Copy the script to a folder outside `assets/asset-packs/` **under a new file name**. The update matches scripts by file name, so a copy with the old name can be repointed at the item's own.
+  2. Copy along the files it loads through `this.src` (sounds, images, models, including the ones named in its params) and the files it imports by relative path, keeping their relative places. `this.src` is the folder of the script's own path.
+  3. Point the Script's `path` at the copy.
+  4. Set `scriptPath` to the same new path in each of the item's `call_script_method` actions (Open, Close…). The lookup is by exact path: an action left on the old one does nothing in play, and a later update removes it.
+- **Sync the new version dropped is removed**, unless the creator added components or actions to the copy: re-check shared behaviour after an update (*Which items sync*).
+- One undo restores the scene and the files. Copies inside custom items are skipped. Items whose catalog version is 1 are never offered, however old the copy: Health Bar, Particle System, doors, chests, levers, seats, platforms, video screens and more. Place a new one instead.
+- `composite.json` and `composite.v<N>.json` in the item's folder are what the update compares against. Leave them there.
 
 ## Health and combat items
 
@@ -41,7 +69,7 @@ Eight items ship as scripts: Health Bar (`health_bar/HealthBar.ts`), First Aid (
 
 ## Admin Tools
 
-`admin_toolkit/AdminTools.ts` + `admin_toolkit/AdminPanel.tsx` (+ `assets/` icons). Composite: `asset-packs::Placeholder` (`admin_toolkit.glb`, editor-only cube) + `asset-packs::Script`; no `asset-packs::AdminTools` component and no Config panel. **Needs `@dcl/sdk` 7.33.0+**: the script imports `setAdminConfig` / `clearAdminConfig` and the panel API from the `@dcl/asset-packs` that ships with that SDK's inspector, so a newly placed Admin Tools fails to build on an older pin (upgrade per **sdk-scenes** → item 8). **On `@dcl/sdk` 7.34.0 and the `auth-server` builds cut from it (`7.34.1-…`)** `@dcl/sdk-commands` depends on `@dcl/asset-packs` 2.17.2, which npm hoists to the scene's `node_modules`; the build prefers that copy, which has no `dist/admin-toolkit-ui/panel-api`, so Admin Tools fails with `Could not resolve "@dcl/asset-packs/dist/admin-toolkit-ui/panel-api"`. Fix: upgrade the scene to `@dcl/sdk` 7.35.0 or later (`latest`); its sdk-commands depends on 2.30.2 (7.35.2: 2.31.0), which has the panel API. On an `auth-server` build that still pulls 2.17.2 (`npm view @dcl/sdk-commands@auth-server dependencies`; the `auth-server` tag was 7.34.1 with 2.17.2 on 2026-12-03), pin the copy `@dcl/inspector` uses: `npm ls @dcl/asset-packs` lists it under `@dcl/inspector` (2.31.0 on 2026-12-03). Add `"overrides": { "@dcl/asset-packs": { ".": "<that version>" } }` to `package.json`, delete `node_modules` and reinstall. A prerelease scene also needs the `@dcl/ecs` override (**sdk-scenes** → item 8); npm keeps one `@dcl/asset-packs` key, so write both in it: `"overrides": { "@dcl/asset-packs": { ".": "<that version>", "@dcl/ecs": "<exact sdk version>" } }`.
+`admin_toolkit/AdminTools.ts` + `admin_toolkit/AdminPanel.tsx` (+ `assets/` icons). Composite: `asset-packs::Placeholder` (`admin_toolkit.glb`, editor-only cube) + `asset-packs::Script`; no `asset-packs::AdminTools` component and no Config panel. **Needs `@dcl/sdk` 7.35.1+** (the item's `minSdkVersion`): the script imports `setAdminConfig` / `clearAdminConfig` and the panel API from the `@dcl/asset-packs` the scene's SDK brings, and `@dcl/asset-packs` 3.x imports `@dcl/sdk/cast`, so a newly placed Admin Tools fails to build on an older pin (upgrade per **sdk-scenes** → item 8). `@dcl/sdk` 7.36.0 brings `@dcl/asset-packs` 3.1.0, whose video panel reads the stream key, the DCL Cast links and the presentation through `@dcl/sdk/cast` (**audio-video** → DCL Cast). `Could not resolve "@dcl/asset-packs/dist/admin-toolkit-ui/panel-api"` in the build means the scene is on 7.34.x, whose hoisted `@dcl/asset-packs` 2.17.2 lacks the panel: upgrade `@dcl/sdk`, from the `auth-server` tag for a Multiplayer Server scene.
 
 - **Configuration is the Script params** in the right panel (nested objects and lists, [`script-params.md`](script-params.md)): `adminPermissions: 'PUBLIC'|'PRIVATE'='PUBLIC'`; `authorizedAdminUsers {me, sceneOwners, allowList, adminAllowList: string[] (@format wallet)}`; `moderationControl {isEnabled, kickCoordinates {x,y,z}, allowNonOwnersManageAdminAllowList}`; `textAnnouncementControl {isEnabled, playSoundOnEachAnnouncement, showAuthorOnEachAnnouncement}`; `videoControl {isEnabled, disableVideoPlayersSound, showAuthorOnVideoPlayers, linkAllVideoPlayers, videoPlayers: Array<{entity (@components asset-packs::VideoScreen), customName}>}`; `smartItemsControl {isEnabled, linkAllSmartItems, smartItems: Array<{entity (@components asset-packs::Actions), customName, defaultAction (@actionsOf entity)}>}`. There is no rewards section.
 - **`AdminPanel.tsx` is the editable in-world panel** (plain `@dcl/react-ecs`): add links, tabs or branding there. Tab contents and the backend (moderation, video, smart items, announcements) still come from `@dcl/asset-packs/dist/admin-toolkit-ui/panel-api`.
@@ -56,20 +84,20 @@ Placed today, each is a collider-only model plus an editor placeholder, with no 
 - `<model>` per item: Invisible Wall `invisible_box`, Invisible Dome `invisible_semisphere`, Invisible Sphere `invisible_sphere`, Invisible Cylinder `invisible_cylinder`, Invisible Ramp `invisible_ramp`.
 - In-world and while the editor scene runs or is paused (viewport **Run** / **Pause**) nothing renders and the shape still blocks the player.
 
-Items placed before this change keep the old form (visible model, `VisibilityComponent { visible: false }`) and still work in game; nothing migrates them. To make one clickable, add `CL_POINTER` to `invisibleMeshesCollisionMask` (`3`), not to the visible mask.
+An outdated copy uses a visible model with `VisibilityComponent { visible: false }` instead; it works in game, and the update above replaces it. To make one clickable, add `CL_POINTER` to `invisibleMeshesCollisionMask` (`3`), not to the visible mask.
 
 ## Particle System
 
-Composite: `core::ParticleSystem` (rate 40, lifetime 2, maxParticles 200, orange fire colours) + `asset-packs::Placeholder` → `{assetPath}/particle_system.glb`, a marker the editor draws while the scene is stopped so the emitter can be seen and selected. The running scene shows only the particles. A Particle System placed before the placeholder existed has none. Component fields: **particle-system**.
+Composite: `core::ParticleSystem` (rate 40, lifetime 2, maxParticles 200, orange fire colours) + `asset-packs::Placeholder` → `{assetPath}/particle_system.glb`, a marker the editor draws while the scene is stopped so the emitter can be seen and selected. The running scene shows only the particles. A copy without the placeholder still emits; place the item again to get the marker. Component fields: **particle-system**.
 
 ## Skybox
 
 `skybox/skybox-controller.ts` (`SkyboxController`, Smart Items → `utils`). Writes `Skybox`, `Sun` and `EnvironmentFog` on `engine.RootEntity` (**lighting-environment** → *Skybox, Sun and EnvironmentFog*). In the editor it is a cloud sphere (`skybox.glb`); in the running scene it is invisible with no collider.
 
 - **`minSdkVersion: "7.32.0"`** in its `data.json`: on an older scene SDK, a drop opens an **Update SDK** modal and the Creator Hub MCP `place_smart_item` refuses it. The script also builds on an older SDK and then only logs the version it needs.
-- **Params** (defaults reproduce the regular midday sky): `startEnabled=true`; `skyboxTexture` (`@format image`, an equirectangular PNG/JPG twice as wide as tall, centre facing north +Z; cube maps and six-image skyboxes unsupported; while set, Star Brightness, Cloud Opacity and Cloud Speed lock); `sunIntensity` (0–5, 1); `ambientBrightness` (0–1, 1: darkens sky, clouds and fog together); `starBrightness` (0–20, 4.62); `showSun`; `customFog=true` → `fogDensity` (0–1 step 0.0001, 0.0005), `fogColor`; `fixSunPosition=false` → `sunHeight` (0–90°, 45), `sunDirection` (0–360°, 135, 0 = north); `customSunColor=false` → `sunColor`; `cloudOpacity` (0–1, 1); `cloudSpeed` (0–0.1, 0.01); `customSkyColors=true` → `cloudColor`, `zenithColor`, `horizonColor`, `horizonGlowColor`, `groundColor` (`Color3`, colour pickers). Each checkbox comes before the fields it unlocks (`@enabledIf`).
-- **Actions**: `enable`, `disable`, `toggle`, `hideClouds`, `showClouds`, `clearFog`, `restoreFog`.
-- **Several Skybox items**: the one enabled last is in place; disabling it restores the previous enabled one, disabling any other leaves the sky alone, so a day and a night item toggled by one button swap in either order.
+- **Params** (defaults reproduce the regular midday sky): `startEnabled=true`; `skyboxTexture` (`@format image`, an equirectangular PNG/JPG twice as wide as tall, centre facing north +Z; cube maps and six-image skyboxes unsupported; published size and the `_skybox` file name: **lighting-environment** → `references/sky-sun-fog.md` → *Skybox: sky texture*; while set, Star Brightness, Cloud Opacity and Cloud Speed lock); `sunIntensity` (0–5, 1); `ambientBrightness` (0–1, 1: darkens sky, clouds and fog together); `starBrightness` (0–20, 4.62); `showSun`; `customFog=true` → `fogDensity` (0–1 step 0.0001, 0.0005), `fogColor`; `fixSunPosition=false` → `sunHeight` (0–90°, 45), `sunDirection` (0–360°, 135, 0 = north); `customSunColor=false` → `sunColor`; `cloudOpacity` (0–1, 1); `cloudSpeed` (0–0.1, 0.01); `customSkyColors=true` → `cloudColor`, `zenithColor`, `horizonColor`, `horizonGlowColor`, `groundColor` (`Color3`, colour pickers). Each checkbox comes before the fields it unlocks (`@enabledIf`).
+- **No actions for buttons or triggers.** `enable`, `disable`, `toggle`, `hideClouds`, `showClouds`, `clearFog` and `restoreFog` are public methods: call them from your own script with `callScriptMethod` or `getScriptInstance` (SKILL.md), for example an item with `startEnabled` off that a script turns on.
+- **Several Skybox items**: the one enabled last is in place; disabling it restores the previous enabled one, disabling any other leaves the sky alone, so a script that toggles a day and a night item together swaps them in either order.
 - Pitch black: `sunIntensity`, `ambientBrightness` and `starBrightness` at 0. A sky texture also replaces the sky seen over neighbouring parcels from inside the scene.
 - It is the reference for the script-param editor features in [`script-params.md`](script-params.md): `Color3` params, `@format image`, `@enabledIf`, fine-step sliders.
 
@@ -86,6 +114,8 @@ Composite: `core::ParticleSystem` (rate 40, lifetime 2, maxParticles 200, orange
 
 - **`teleport`** handles world teleports: a non-empty `world` param does a realm change; otherwise it teleports to `x`/`y` coordinates.
 - **`trigger_area_prompt`** (shown as **"Trigger Area"**, id `e9fa0eab-44de-4efe-af77-a71171a1a73f`) is the catalog's only trigger-area item, and Script-based. Read its `TriggerArea.tsx` before writing a detector of your own; it is the reference for the `@event` detector/reaction pattern (SKILL.md → *`@event`*). The `TriggerArea` component itself: **add-interactivity**.
+- **Padlock**: `combination` (`1234`), `unlockedEntity`, `unlockedAction` (`'Open'`), `scrambleAgain` (`true`), `scrambleDelay` (`3` s). By default the wheels scramble again 3 s after it is solved, so it can be solved repeatedly; turn `scrambleAgain` off for a one-time lock.
+- **Social links and buttons** open their link on click, and **Wearable Dispenser** plays its animation and sound on press. None of them offers an action to other items.
 - **Seat** (`Seat.ts`): a seat frees itself when the sitter walks more than **1.5 m** away; `sit()` picks the **nearest free** spot; with no spot free the item shows its `takenMessage` (default **"Seat is taken"**). The avatar is moved *before* the sitting emote plays; reversing that order cancels the emote.
 
 ## Reference items to read before writing your own
