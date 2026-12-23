@@ -1,6 +1,6 @@
 # Blender `bpy` patterns for Decentraland models
 
-Snippets for the Blender MCP's `execute_blender_code` or for headless `blender --background --python` scripts (see [`blender-authoring.md`](blender-authoring.md) for both paths). All of them assume Blender 3.x/4.x/5.x Python (`bpy`).
+For the Blender MCP's `execute_blender_code` or headless `blender --background --python` scripts ([`blender-authoring.md`](blender-authoring.md)). All assume Blender 3.x/4.x/5.x.
 
 ## Start clean (delete default cube, light, camera)
 
@@ -22,8 +22,6 @@ bpy.ops.import_scene.gltf(filepath='/abs/path/to/scene/assets/Models/myModel.glb
 ```
 
 ## Count triangles (evaluated mesh — includes modifiers)
-
-Run before every export. This is the number the engine will actually render.
 
 ```python
 import bpy
@@ -194,11 +192,11 @@ bpy.ops.export_scene.gltf(
 )
 ```
 
-Then confirm the preview shows the new version. If the model's bounding box or pivot changed, re-audit the entity's `Transform` per the model-swap rule in **add-3d-models**.
+Then confirm the preview shows the new version. If its bounding box or pivot changed, re-audit the entity's `Transform` (*RULE: Swapping a model `src`*).
 
 ### One clip from a model animated as many objects
 
-For a non-armature model whose motion lives on several objects (a figure built from parented empties + meshes), `ACTIVE_ACTIONS` exports **one clip per object** — `Animator` then sees a dozen clips and plays none of them as a whole. Push every object's action into an NLA track sharing **one name**, clear the active action, and export in `NLA_TRACKS` mode to get a single clip. Verified by parsing the exported GLB (one `walk` animation, 11 channels) and playing it with `Animator` in-world, 2026-10-10 (the `action_slot` lines were added for Blender 5.1 on 2026-11-09 and are not covered by that verification).
+For a non-armature model whose motion lives on several objects (a figure built from parented empties + meshes), `ACTIVE_ACTIONS` exports **one clip per object** — `Animator` then sees a dozen clips and plays none of them as a whole. Push every object's action into an NLA track sharing **one name**, clear the active action, and export in `NLA_TRACKS` mode to get a single clip. (The result plays in-world; the `action_slot` lines, for Blender 4.4+/5, are not verified in-world.)
 
 ```python
 objs = [o for o in objs if o.animation_data and o.animation_data.action]  # skip objects with no action
@@ -217,12 +215,10 @@ In Blender 4.4+/5 actions are slotted and `Action.fcurves` is gone, so read and 
 
 ### Mirrored bones: key both with the same sign
 
-Mirrored bones placed by hand with roll 0 have opposite local X axes (one points to world −Y, the other to +Y), so keying them with opposite signs about local X, the intuitive mirror, moves one wing up and the other down. Key both with the same sign, then verify after re-import by sampling both bone tails per frame: their Y and Z must match (headless Blender 5.1.1 test, 2026-11-07; observed on a rigged model, 2026-11-04).
+Mirrored bones placed by hand with roll 0 have opposite local X axes (one points to world −Y, the other to +Y), so keying them with opposite signs about local X, the intuitive mirror, moves one wing up and the other down. Key both with the same sign, then verify after re-import by sampling both bone tails per frame: their Y and Z must match.
 
 ## Conversion traps (FBX/OBJ → GLB)
 
-Verified traps when converting downloaded assets through Blender:
-
 - **FBX transparency quirk**: FBX materials can import with Principled Alpha = 0 — the exported GLB gets `alphaMode: MASK` with baseColor alpha 0 and the model is invisible in the engine while logs look healthy. Unlink the Alpha input and set it to 1 before export (the exporter ignores `blend_method`).
-- **Animation leaking**: the exporter's default animation mode exports every action in the .blend that fits an armature — clips from other imported models leak into each GLB. Use `export_animation_mode='ACTIVE_ACTIONS'` with the right action active.
+- **Animation leaking**: clips from other models imported into the same .blend leak into each GLB in the default animation mode. Export with `export_animation_mode='ACTIVE_ACTIONS'` and the right action active.
 - **ASCII FBX**: some asset kits ship ASCII FBX, which Blender refuses to import — check with `file *.fbx` and fall back to the kit's OBJ files.

@@ -1,10 +1,10 @@
 # Low-FPS settings prompt
 
-Companion to **optimize-scene** → *Low-FPS settings prompt*. Detects a low frame rate from scene code and offers a button that opens the Explorer's settings panel, so a player whose graphics settings are too high for their machine can lower them. Source: the Decentraland docs, *Performance optimization → Help players adjust their settings*.
+Companion to **optimize-scene** → *Low-FPS settings prompt*. Offers a button that opens the Explorer's settings panel to a player whose graphics settings are too high for their machine.
 
 ## Rules the pattern encodes
 
-- **Measure the Explorer's frames, not your ticks.** FPS = `EngineInfo.frameNumber` delta ÷ `totalRuntime` delta. Only the scene the player stands in ticks once per frame; a tick counter reads low in a portable experience and in any other loaded scene, on any machine.
+- **Measure the Explorer's frames, not your ticks.** FPS = `EngineInfo.frameNumber` delta ÷ `totalRuntime` delta. Only the scene the player stands in ticks once per frame; a tick counter reads low in a portable experience and in any other loaded scene, on any machine (**scene-runtime** → *System Execution Order & Priority*).
 - **5 s windows, threshold 20 FPS** (average). Drop a window longer than 10 s (scene paused, clock changed): it says nothing.
 - **Start over while `sceneHidden`** (loading screen up), and **skip the first window after each loading screen**: it can still include assets loading in, which is slow on any machine.
 - **Prompt once per session**, with a Dismiss button. A recurring popup on a struggling machine makes it worse.

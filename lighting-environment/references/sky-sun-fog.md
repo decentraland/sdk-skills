@@ -1,10 +1,6 @@
 # Skybox, Sun and EnvironmentFog
 
-Companion to **lighting-environment** → *Skybox, Sun and EnvironmentFog*. Three components override the environment:
-
-- `Skybox` — sky texture, or procedural sky colors, clouds and stars.
-- `Sun` — directional light (sun and moon): color, visibility, intensity, fixed direction.
-- `EnvironmentFog` — fog color and density.
+Companion to **lighting-environment** → *Skybox, Sun and EnvironmentFog*: the fields, defaults and recipes of the three components.
 
 ```typescript
 import { engine, Skybox, Sun, EnvironmentFog, ColorGradient } from '@dcl/sdk/ecs'
@@ -13,10 +9,10 @@ import { Color4, Vector3 } from '@dcl/sdk/math'
 
 ## Scope
 
-- **Clients**: desktop, and mobile from app 1.16.5; older mobile apps keep the regular sky, sun and fog. Never make the overrides gameplay-critical. The Creator Hub's Bevy editor shows them while the scene runs or is paused (viewport **Run** / **Pause**); while the scene is stopped it resets all three to the defaults (**lighting-environment** → *Gotchas*).
+- **Clients**: desktop, and mobile from app 1.16.5; older mobile apps keep the regular sky, sun and fog. The Creator Hub's Bevy editor shows them only while the scene runs or is paused (**lighting-environment** → *Gotchas*).
 - **Root entity only**: write them to `engine.RootEntity`. On any other entity they do nothing.
 - Every field is optional; an unset field keeps its time-of-day default.
-- **The three are independent.** Any one of them on its own puts the scene in control of that part of the environment; they do not need to be set together, and each resets on its own when deleted.
+- **The three are independent**: set any one of them on its own; each resets on its own when deleted.
 - Active only while the player is inside the scene. Leaving the scene, `deleteFrom`, or unsetting a field restores the defaults instantly (no fade); re-entering re-applies.
 - They never affect other scenes, but while active they are global render state: neighbouring parcels seen from inside the scene render with this sky, sun and fog.
 
@@ -47,7 +43,7 @@ const horizon: ColorGradient = {
 - Keep gradients to 8 keys or fewer: the Explorer resamples longer ones to 8 evenly spaced keys.
 - Pair with `SkyboxTime` to pin a gradient at one time of day.
 
-Payload types are exported from `@dcl/ecs` (so also `@dcl/sdk/ecs`) — `PBSkybox`, `PBSkybox_SkyColors`, `PBSkybox_Clouds`, `PBSkybox_Stars`, `PBSun`, `PBEnvironmentFog`, `ColorGradient`, `ColorKey`. Import them directly; the `Parameters<typeof Skybox.createOrReplace>[1]` derivation used by the `2,2-skybox-control` test scene is a leftover from before they were exported.
+Payload types are exported from `@dcl/sdk/ecs`: `PBSkybox`, `PBSkybox_SkyColors`, `PBSkybox_Clouds`, `PBSkybox_Stars`, `PBSun`, `PBEnvironmentFog`, `ColorGradient`, `ColorKey`.
 
 ## Skybox: sky texture
 
@@ -59,8 +55,11 @@ Skybox.create(engine.RootEntity, { skyboxTexture: 'assets/Images/night_skybox.jp
 - `skyboxTexture` is a plain `string` path (same rules as a texture `src`), not a `TextureUnion`.
 - The image must be equirectangular 2:1; a cube cross, 3x2 or six-face layout renders distorted. Sampled with horizontal wrap (Repeat) and bilinear filtering.
 - A failed load keeps the default sky.
-- **Published size: up to 4096x2048 in a World, 1024x512 in Genesis City.** Published images are resized on the way to the player. For the large size, do all three: deploy to a World, set the image on `Skybox`, and end its file name in `_skybox` before the extension (`night_skybox.jpg`, case-insensitive). Each condition feeds a different pipeline, so keep all three: the desktop client asks the media converter for the large size for the image on a World's `Skybox`, whatever its name, and the converter grants it only for a file hosted in a World (unity-explorer `SceneSkyboxPlugin.cs`, metamorph `SkyboxSourcePolicy`); asset bundles keep the large size only for a World image named `*_skybox` (abgen `texprofile.rs`). An image named `*_skybox` but used as a regular texture gets the standard 1024 cap on desktop.
-- Anything above 4096x2048 (World) or 1024x512 (Genesis City) is downscaled, so a larger file gains nothing. In a World, 2048x1024 suits most skies: a 4096x2048 sky uses up to 16 times the memory of a 1024x512 one, so keep the largest size for fine detail on the horizon, such as a tree line or a city skyline. Prefer `.jpg` for photographic skies.
+- **Published size: up to 4096x2048 in a World, 1024x512 in Genesis City.** Anything larger is downscaled on the way to the player. For the large size, do all three, since each feeds a different pipeline:
+  1. deploy to a World;
+  2. set the image on `Skybox` (used as a regular texture it gets the standard 1024 cap on desktop);
+  3. end its file name in `_skybox` before the extension (`night_skybox.jpg`, case-insensitive).
+- In a World, 2048x1024 suits most skies: a 4096x2048 sky uses up to 16 times the memory of a 1024x512 one, so keep the largest size for fine detail on the horizon, such as a tree line or a city skyline. Prefer `.jpg` for photographic skies.
 - Local preview on the same machine (`localhost`, `127.0.0.1`) loads the source file unresized, so a sky looks sharper there than in a published Genesis City scene; a preview reached through a LAN IP is resized. Judge sharpness in the published scene.
 - The texture does not change the lighting; on the High quality preset, reflections on shiny materials follow it.
 - While it is set, `clouds` and `stars` are ignored and `skyColors` no longer color the sky, but `skyColors` still drive the ambient light (next section): set them to match the image. `Sun` and `EnvironmentFog` still apply.
@@ -84,7 +83,7 @@ Skybox.createOrReplace(engine.RootEntity, {
 - `skyColors` are also the ambient light: zenith → sky ambient, horizon → equator ambient, nadir → ground ambient. There is no separate ambient field. Recoloring only the fog or the sun leaves ambient at its default, so set all three for a coherent look.
 - `rim` unset → follows the `horizon` override when set, else the default.
 - `clouds.opacity` default 1, range 0–1 (0 hides clouds). `clouds.speed` default 0.01 rad/s around the sky axis — one turn every ~10 minutes; `0` = static; negative is documented to reverse the direction, but the desktop Explorer clamps it to 0 (static). `clouds.color` unset → default time-of-day cloud tint, even on a recolored sky.
-  - The renderer draws the cloud layer at an angle of shader time × `speed`, counted from when the client started, never accumulated, so any change to `speed` jumps the whole layer by (change × time the client has run). Blending speeds between looks becomes one jump per write (desktop, in-world 2026-11-23). Keep one constant `speed` and blend only `opacity` and `color`.
+  - **Keep one constant `speed`, and blend only `opacity` and `color` between looks.** On desktop any change to `speed` jumps the whole cloud layer, by (change × time the client has run).
 - `stars.brightness` default 4.62, a multiplier on the star texture (1 = as authored, above 1 is HDR). `0` hides them, negative clamps to 0. Stars only render at night.
 
 ## Sun
@@ -100,7 +99,7 @@ Sun.create(engine.RootEntity, {
 
 - `visible` default true. `intensity` default 1; negative clamps to 0.
 - `direction` is the direction the light travels in scene space (`(0,-1,0)` = overhead; the renderer normalizes it). Set → the sun stays fixed at every time of day, while color and intensity still follow the time of day. Unset or zero → normal path.
-- **Moon or sun glint on water:** set `Sun.direction` to the way the moonlight travels (from the moon's sky position toward the scene), hide the default discs with `visible: false` (a fixed direction no longer matches them), and set `color` to the moon's color. Use non-metallic water (`metallic` 0): a metallic surface tints the highlight with its albedo. Roughness around 0.2 gives a soft path; 0.07 gives a thin line and 0.3 loses it (desktop, in-world 2026-11-23).
+- **Moon or sun glint on water:** set `Sun.direction` to the way the moonlight travels (from the moon's sky position toward the scene), hide the default discs with `visible: false` (a fixed direction no longer matches them), and set `color` to the moon's color. Use non-metallic water (`metallic` 0): a metallic surface tints the highlight with its albedo. Roughness around 0.2 gives a soft path; 0.07 gives a thin line and 0.3 loses it (desktop).
 
 ## EnvironmentFog
 
@@ -116,7 +115,7 @@ EnvironmentFog.create(engine.RootEntity, {
 
 ## Dark but readable
 
-For a night scene players must still read, start from a dim ambient rather than complete darkness: keep all three `skyColors` (the ambient light, see above) around 0.08-0.2 grey-blue and judge from a screenshot with every scene light off; values below about 0.05 read as black (in-world screenshots and owner reports, 2026-11-05; values settled by the owner, 2026-11-06). Expect the owner to retune, and a preview-only slider panel for sky brightness saves round trips.
+For a night scene players must still read, start from a dim ambient rather than complete darkness: keep all three `skyColors` (the ambient light, see above) around 0.08-0.2 grey-blue and judge from a screenshot with every scene light off; values below about 0.05 read as black. Expect the owner to retune: a preview-only slider panel for sky brightness saves round trips.
 
 ## Complete darkness
 

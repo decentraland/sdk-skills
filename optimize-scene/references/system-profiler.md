@@ -2,7 +2,7 @@
 
 Read this when a scene's tick is slow (scene FPS low, input lag on a phone) and you need to know which of its systems costs the time. It measures scene JavaScript only; rendering cost is in the performance panel (`SKILL.md` → *Scene Statistics Monitoring*).
 
-How it works (`@dcl/ecs` `engine/systems.ts`, `engine/index.ts`):
+How it works:
 
 - `engine.addSystem(fn, priority = 100e3, name?)` and `engine.removeSystem(fnOrName): boolean` are plain properties of `engine`, so replacing them wraps every system added afterwards with a timer.
 - Systems run in **descending** priority each tick. A system at `Number.MAX_SAFE_INTEGER` runs before every scene system (only the SDK's startup system, at `Infinity`, runs earlier) and one at `Number.MIN_SAFE_INTEGER` runs after all of them; the span between them is the tick's system time.

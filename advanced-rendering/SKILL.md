@@ -5,28 +5,25 @@ description: "Materials, textures and 3D text in Decentraland scenes - PBR, emis
 
 # Advanced Rendering in Decentraland
 
-## When to Use Which Rendering Feature
+**Not available in SDK7: reflections, mirrors, render-to-texture.** There is no reflection probe, mirror or camera-to-texture component (`Material.reflectivityColor` is a specular tint, not a reflection).
 
-| Need | Component | When |
-|------|-----------|------|
-| Entity faces the camera | `Billboard` | Name tags, signs, sprite-like objects |
-| Text in the 3D world | `TextShape` | Labels, signs, floating text above entities |
-| Custom material appearance | `Material.setPbrMaterial` | Metallic, rough, transparent, emissive surfaces |
-| Show/hide without removing | `VisibilityComponent` | LOD systems, toggling objects, conditional display |
-| Modify GLTF model nodes | `GltfNodeModifiers` | Override materials or shadow casting on specific mesh nodes |
-| Collision layers on a GLB | — | **add-3d-models** → *RULE: Always check for built-in colliders* |
+Read `{baseDir}/references/rendering-patterns.md` when the task needs one of these:
 
-**Decision flow:**
-1. Need text on screen? → Use **build-ui** (React-ECS Label) instead
-2. Need text in 3D space? → `TextShape` (+ `Billboard` to face camera)
-3. Need glowing/transparent materials? → `Material.setPbrMaterial` with emissive/transparency
-4. Need to override material on a model node? → `GltfNodeModifiers` with `modifiers` array
+| Task | Section |
+|------|---------|
+| Floating name or label over something | *Floating Label (Billboard + TextShape)* |
+| Arrow over the player's head that points at a goal | *Waypoint arrow over the player's head* |
+| Override the material of a whole GLB, tint one mesh many ways, tween an override's texture | *GltfNodeModifiers: Whole-Model Material Override* |
+| A node override has no effect, or you need the node names | *Finding node names* |
+| Oriented texture (lettering, bricks, wood grain) on a box or plane, or custom `uvs` | *Default UVs on box and plane primitives* |
+| Normal map from code | *Normal maps set from code* |
+| Scrolling or zooming texture | *Texture Tweens* |
+| Shape that erodes away | *Dissolve with alphaTest* |
+| Mirror | *Fake Mirror* |
 
-**Not available in SDK7: reflections, mirrors, render-to-texture.** There is no reflection probe, mirror or camera-to-texture component (`Material.reflectivityColor` is a specular tint, not a reflection). To fake a mirror: `{baseDir}/references/rendering-patterns.md#fake-mirror`.
+On-screen text and UI: **build-ui**. Collision layers on a GLB: **add-3d-models** → *RULE: Always check for built-in colliders*.
 
 ## Billboard (Face the Camera)
-
-Make entities always rotate to face the player's camera:
 
 ```typescript
 import { engine, Transform, Billboard, BillboardMode, MeshRenderer } from '@dcl/sdk/ecs'
@@ -35,55 +32,32 @@ import { Vector3 } from '@dcl/sdk/math'
 const sign = engine.addEntity()
 Transform.create(sign, { position: Vector3.create(8, 2, 8) })
 MeshRenderer.setPlane(sign)
-
-// Rotate only on Y axis (most common — stays upright)
-Billboard.create(sign, {
-  billboardMode: BillboardMode.BM_Y
-})
+Billboard.create(sign, { billboardMode: BillboardMode.BM_Y })
 ```
 
-### Billboard Modes
+- Modes: `BM_Y` (turns on Y only and stays upright: use it for most things), `BM_ALL` (fully faces the camera, for effects), `BM_X`, `BM_Z`, `BM_NONE`.
+- **The entity's local `−Z` faces the camera.** On a billboarded parent, a child at local `+Z` sits **behind** it and a child at local `−Z` renders **in front**, from every viewpoint.
+- **By default a billboard faces the CAMERA, not the avatar.** In third person the two stand in different places, so verify a hide-behind or peek-out trick from the player's own camera, never from a free-cam sweep.
+- **No `oppositeDirection` flag.** If a model shows its back, rotate it 180° on Y (`Quaternion.fromEulerDegrees(0, 180, 0)`). The Billboard owns its entity's rotation, so put the Billboard on a parent and the rotation on the **child** model.
+
+### Face another entity: `targetEntity`
+
+When `targetEntity` is set, the entity faces **that entity** instead of the camera (desktop and mobile):
 
 ```typescript
-BillboardMode.BM_Y      // Rotate on Y axis only (stays upright) — most common
-BillboardMode.BM_ALL    // Rotate on all axes (fully faces camera)
-BillboardMode.BM_X      // Rotate on X axis only
-BillboardMode.BM_Z      // Rotate on Z axis only
-BillboardMode.BM_NONE   // No billboard rotation
-```
-
-- Prefer `BM_Y` over `BM_ALL` for most use cases — it looks more natural and is cheaper to render.
-- `BM_ALL` is useful for particles or effects that should always directly face the camera.
-- **The entity's local `−Z` faces the camera.** The Explorer aims local **+Z away** from the viewer — `Quaternion.LookRotation(billboardPos − cameraPosition)` — so on a billboarded parent a child at local `+Z` sits **behind** it and a child at local `−Z` renders **in front**, from every viewpoint. Verified against unity-explorer `BillboardSystem.cs`; a scene comment claiming `+Z` faces the camera is wrong.
-- **By default a billboard faces the CAMERA, not the avatar** — the active virtual camera's world position, same file. In third person the camera and the player stand in different places and see different facings, so verify a hide-behind/peek-out trick from the player's own camera, never from a free-cam sweep. To face something else — the player's avatar (`targetEntity: engine.PlayerEntity`) or any other entity — set `targetEntity` (see **Face another entity — `targetEntity`** below).
-- **No `oppositeDirection` flag.** The SDK7 `Billboard` component exposes only `billboardMode` and `targetEntity` — there is no way to invert which model face points at the camera. If a model shows its back instead of its front, rotate the model 180° on Y (`Quaternion.fromEulerDegrees(0, 180, 0)`). On a parent-Billboard + child-model setup, apply the rotation to the **child** — the Billboard owns the parent's rotation.
-
-### Face another entity — `targetEntity`
-
-`Billboard` has an optional `targetEntity?: Entity` field. When set, the entity reorients to face **that target entity** instead of the camera.
-
-```typescript
-// Face a specific entity instead of the camera
-Billboard.create(card, { targetEntity: sphere })
-
-// Yaw-only tracking of a target (BM_Y respected while targeting)
+// Yaw-only tracking of a target
 Billboard.create(card, { targetEntity: target, billboardMode: BillboardMode.BM_Y })
 
 // Retarget at runtime
 Billboard.getMutable(card).targetEntity = otherEntity
 ```
 
-- **Unset (default)** → faces the main camera.
-- Setting `targetEntity` to the **camera reserved entity** (`engine.CameraEntity`, id `2`) is equivalent to leaving it unset.
-- `billboardMode` still applies: `BM_Y` with a `targetEntity` yaws to face the target on the Y axis only.
-- **Gotcha:** if the referenced target entity does not exist or is deleted, billboard reorientation is **disabled** (the entity freezes at its last orientation) until the target exists again.
-- **Local `−Z` points at the target**, as it points at the camera without one (unity-explorer `BillboardSystem.cs` builds `LookRotation(billboardPos − targetPos)` for both), so model an arrow pointing along `−Z`. The mobile client supports `targetEntity` too (godot-explorer `billboard.rs`).
-- **Waypoint arrow over the player's head** (an attached arrow that points at a goal): `{baseDir}/references/rendering-patterns.md` → *Waypoint arrow over the player's head*.
-- **Multiplayer:** a camera-facing billboard is computed locally per player (each player sees it facing themselves, nothing is synced). A `targetEntity` billboard instead faces the same way for **all** players, because the target's position is scene state. Use `targetEntity` when every player must see the same orientation.
+- To face the player's avatar: `targetEntity: engine.PlayerEntity`. `engine.CameraEntity` is the same as leaving it unset.
+- Local `−Z` points at the target too, so model an arrow pointing along `−Z`.
+- **If the target entity does not exist or is deleted, the billboard freezes** at its last orientation until the target exists again.
+- **Multiplayer:** a camera-facing billboard is computed per player, so each player sees it facing them. A `targetEntity` billboard faces the same way for **all** players. Use it when everyone must see the same orientation.
 
 ## TextShape (3D Text)
-
-Render text directly in 3D space:
 
 ```typescript
 import { engine, Transform, TextShape, TextAlignMode } from '@dcl/sdk/ecs'
@@ -98,73 +72,45 @@ TextShape.create(label, {
   textColor: Color4.White(),
   outlineColor: Color3.Black(),
   outlineWidth: 0.1,
-  textAlign: TextAlignMode.TAM_MIDDLE_CENTER
+  textAlign: TextAlignMode.TAM_MIDDLE_CENTER  // TAM_{TOP,MIDDLE,BOTTOM}_{LEFT,CENTER,RIGHT}
 })
 ```
 
-- **`fontSize` is in world units, not pixels: `10` makes the text about 1 m tall** (SDK docs; the Explorer passes it straight to a world-space TextMeshPro, `TMPProSdkExtensions.cs`), and the parent `Transform.scale` multiplies it. `16–32` is big signage read from across a parcel; a monitor, plaque or label needs about `1–4`, or a small size under a scaled parent. Text spilling out of a monitor model (2026-10-08) was this unit mismatch, not a layout bug.
+- **`fontSize` is in world units, not pixels: `10` makes the text about 1 m tall**, and the parent `Transform.scale` multiplies it. `16–32` is big signage read from across a parcel; a monitor, plaque or label needs about `1–4`, or a small size under a scaled parent. Text that spills out of its model is usually this unit mismatch.
+- **Always add `outlineColor` and `outlineWidth`** for legibility against any background.
 - One idea per sign, ≤ 10 words, large type: **build-ui** → *Rules: show, don't tell*.
-- Always add `outlineColor` and `outlineWidth` for legibility against any background.
-- **Free-standing labels go in open air:** solid geometry occludes world-space text, so keep no solid model within 2 m horizontally, leave height clearance, and add `Billboard` with `billboardMode: BillboardMode.BM_Y`. A sign mounted flat on a wall needs no Billboard.
-- For a custom typeface, set `fontSrc` to a `.ttf` in the scene (or a Google Fonts family name, which the desktop client draws as the fallback), with `font` as the fallback. See **fonts** for the SDK version, client support, mobile limits, and previewing it.
-- **A TextShape faces its local -Z.** It reads correctly for a viewer standing on the entity's **-Z side**, so to label the **+Z face** of a model, parent the label to it at a small `+Z` offset and rotate it **180° about Y**. Observed in-world twice (SDK 7.30.1, 2026-10-12); get it wrong and the sign is mirrored or invisible from the side players approach.
-- **Text lying on a floor:** `rotation: Quaternion.fromEulerDegrees(90, 0, 0)` turns the readable −Z face up (`-90` points it into the floor); `fromEulerDegrees(90, 180, 0)` flips which side reads it upright. Lift it at least 3 cm above the floor mesh: at 1.5 cm it z-fought and vanished (in-world, Unity Explorer, 2026-10; the angles also follow from the −Z rule above and Unity's Euler convention).
-- **TextShape is unlit.** The Explorer renders it with TextMeshPro's Distance Field SSD shader (`Lighting Off`, transparent queue, no shadow-caster pass), and a custom `fontSrc` font copies that material, so `LightSource`s and the skybox ambient never touch it: white text stays full white in a dark scene, reads as glowing, and casts no shadow (source: unity-explorer font assets in `Font List.asset`, which set the shader, and `SceneFontAssetsFactory.cs`, which copies it for custom fonts; in-world, 2026-11-05). For text that darkens with the scene, put a dark `textColor` on a lit `MeshRenderer.setPlane` board, or bake the text into a PBR texture.
-- **Spaces do not align columns — not even with `Font.F_MONOSPACE`.** Padding a row with spaces to build a table renders with collapsed gaps (observed in-world on a 3-column board, SDK 7.30.1, 2026-10-12). Use **one TextShape per column**, each positioned at its own x and aligned with `TAM_MIDDLE_LEFT` / `TAM_MIDDLE_RIGHT`, and keep the rows as `\n`-separated lines inside each column.
-
-### Text Alignment Options
-
-```typescript
-TextAlignMode.TAM_TOP_LEFT
-TextAlignMode.TAM_TOP_CENTER
-TextAlignMode.TAM_TOP_RIGHT
-TextAlignMode.TAM_MIDDLE_LEFT
-TextAlignMode.TAM_MIDDLE_CENTER
-TextAlignMode.TAM_MIDDLE_RIGHT
-TextAlignMode.TAM_BOTTOM_LEFT
-TextAlignMode.TAM_BOTTOM_CENTER
-TextAlignMode.TAM_BOTTOM_RIGHT
-```
-
-For the floating-label pattern (Billboard + TextShape combined into a camera-facing label), see the **Floating Label (Billboard + TextShape)** section in `{baseDir}/references/rendering-patterns.md`.
+- **Free-standing labels go in open air:** solid geometry occludes world-space text, so keep no solid model within 2 m horizontally, leave height clearance, and add a `BM_Y` `Billboard`. A sign mounted flat on a wall needs no Billboard.
+- **A TextShape faces its local -Z**: it reads correctly for a viewer on the entity's **-Z side**. To label the **+Z face** of a model, parent the label to it at a small `+Z` offset and rotate it **180° about Y**; otherwise the sign is mirrored or invisible from the side players approach.
+- **Text lying on a floor:** `rotation: Quaternion.fromEulerDegrees(90, 0, 0)` turns the readable side up (`-90` points it into the floor); `fromEulerDegrees(90, 180, 0)` flips which side reads it upright. Lift it at least 3 cm above the floor mesh: at 1.5 cm it z-fights and vanishes.
+- **TextShape is unlit**, custom fonts included: `LightSource`s and the skybox ambient never touch it, so white text stays full white in a dark scene, reads as glowing, and casts no shadow. For text that darkens with the scene, put a dark `textColor` on a lit `MeshRenderer.setPlane` board, or bake the text into a PBR texture.
+- **Spaces do not align columns, not even with `Font.F_MONOSPACE`**: the gaps collapse. Use **one TextShape per column**, each at its own x and aligned with `TAM_MIDDLE_LEFT` / `TAM_MIDDLE_RIGHT`, with the rows as `\n`-separated lines.
+- **Custom typeface:** set `fontSrc` to a `.ttf` in the scene (or a Google Fonts family name, which the desktop client draws as the fallback), with `font` as the fallback. SDK version, client support, mobile limits and previewing: **fonts**.
 
 ### Fitting a screen or text onto a model's display
 
-A plane or `TextShape` dropped at a monitor model's origin sits in front of, behind or across the bezel. Read the geometry first: dump the GLB's vertices with the bounding-box script in **add-3d-models** (filter to the faces whose normal points at the viewer) and take the rectangle of the recessed display and its depth. Size the plane to that rectangle, put it 2–5 mm in front of the display surface (still behind the bezel face), and for text set `fontSize`, `width`/`height` and `textWrapping` to the same rectangle instead of guessing and asking the owner to look.
+A plane or `TextShape` dropped at a monitor model's origin sits in front of, behind or across the bezel. Read the geometry first:
+
+1. Dump the GLB's vertices with the bounding-box script in **add-3d-models**, filtered to the faces whose normal points at the viewer, and take the rectangle of the recessed display and its depth.
+2. Size the plane to that rectangle and put it 2–5 mm in front of the display surface, still behind the bezel face.
+3. For text, set `fontSize`, `width`/`height` and `textWrapping` to the same rectangle instead of guessing and asking the owner to look.
 
 ## Advanced PBR Materials
 
-### Metallic and Roughness
-
-```typescript
-import { engine, Transform, MeshRenderer, Material, MaterialTransparencyMode } from '@dcl/sdk/ecs'
-import { Color4, Color3 } from '@dcl/sdk/math'
-
-// Shiny metal
-Material.setPbrMaterial(entity, {
-  albedoColor: Color4.create(0.8, 0.8, 0.9, 1),
-  metallic: 1.0,
-  roughness: 0.1
-})
-
-// Rough stone
-Material.setPbrMaterial(entity, {
-  albedoColor: Color4.create(0.5, 0.5, 0.5, 1),
-  metallic: 0.0,
-  roughness: 0.9
-})
-```
+`Material.setPbrMaterial(entity, { albedoColor, metallic, roughness, ... })`: `metallic` and `roughness` are 0–1 scalars.
 
 ### Transparency
 
 ```typescript
-// Alpha blend — smooth transparency
+import { Material, MaterialTransparencyMode } from '@dcl/sdk/ecs'
+import { Color4 } from '@dcl/sdk/math'
+
+// Alpha blend: smooth transparency
 Material.setPbrMaterial(entity, {
   albedoColor: Color4.create(1, 0, 0, 0.5), // 50% transparent red
   transparencyMode: MaterialTransparencyMode.MTM_ALPHA_BLEND
 })
 
-// Alpha test — cutout (binary visible/invisible based on threshold)
+// Alpha test: cutout (binary visible/invisible based on threshold)
 Material.setPbrMaterial(entity, {
   texture: Material.Texture.Common({ src: 'assets/Images/cutout.png' }),
   transparencyMode: MaterialTransparencyMode.MTM_ALPHA_TEST,
@@ -172,67 +118,49 @@ Material.setPbrMaterial(entity, {
 })
 ```
 
-- `MTM_ALPHA_TEST` is cheaper than `MTM_ALPHA_BLEND` — use cutout when smooth transparency isn't needed.
-- **Dissolve with `alphaTest`** (a shape that erodes along a gradient instead of fading, with no sorting problems against water): `{baseDir}/references/rendering-patterns.md` → *Dissolve with alphaTest*.
+- `MTM_ALPHA_TEST` is cheaper than `MTM_ALPHA_BLEND`: use cutout when smooth transparency isn't needed.
 - An explicit `MTM_ALPHA_BLEND` stays blended (transparent queue, no depth write) even at albedo alpha 1; only auto mode turns opaque at alpha 1. Set `MTM_OPAQUE` to make it opaque.
 
-**How the desktop Explorer resolves texture transparency** — verified in its material systems and scene shaders (unity-explorer `dev`, 2026-11-04). Whether each behaviour is intended or a defect is unconfirmed, and other renderers may differ:
+**How the desktop Explorer resolves texture transparency** (other renderers may differ, and whether each behaviour is intended is unconfirmed):
 
-- **PBR (`setPbrMaterial`) — the reliable recipe.** Transparency comes from `texture`'s own alpha channel × `albedoColor` alpha, given an explicit `transparencyMode` (`MTM_ALPHA_TEST` + `alphaTest`, or `MTM_ALPHA_BLEND`). With the default auto mode the texture's alpha is ignored and the material blends only when `albedoColor` alpha < 1. `alphaTexture` is loaded but never bound to the PBR shader, so it has no effect here. Observed: PBR + `alphaTexture` + `MTM_ALPHA_BLEND` worked where the basic material below failed; per the source, the texture's own alpha did the work.
-- **Basic (`setBasicMaterial`) — `alphaTexture` decides everything.** With an `alphaTexture` the material alpha-blends; without one it is opaque, and `alphaTest` is never applied. So `texture` + `alphaTest` alone renders the transparent pixels' RGB, usually black (observed under local asset bundles; the cause is the material code, not the bundles).
-- **`alphaTexture` is read from RGB brightness, not its alpha channel:** `texture` alpha × `albedoColor` alpha × `saturate(length(alphaTexture.rgb))`, so in blend mode the colour texture's own alpha still multiplies in. Black is transparent, white opaque, and any single channel at full value counts as opaque. Pass a white-on-black mask; the colour texture used as its own mask cuts out every dark pixel (observed: black outlines vanished).
+- **PBR is the reliable recipe.** Transparency comes from `texture`'s own alpha channel × `albedoColor` alpha, given an explicit `transparencyMode` (`MTM_ALPHA_TEST` + `alphaTest`, or `MTM_ALPHA_BLEND`). In the default auto mode the texture's alpha is ignored and the material blends only when `albedoColor` alpha < 1. `alphaTexture` has no effect on PBR.
+- **Basic (`setBasicMaterial`): `alphaTexture` decides everything.** With one the material alpha-blends; without one it is opaque, and `alphaTest` is never applied. So `texture` + `alphaTest` alone renders the transparent pixels' RGB, usually black.
+- **`alphaTexture` is read from RGB brightness, not its alpha channel:** `texture` alpha × `albedoColor` alpha × `saturate(length(alphaTexture.rgb))`. Black is transparent, white opaque, and any single channel at full value counts as opaque. Pass a white-on-black mask; a colour texture used as its own mask cuts out every dark pixel, such as black outlines.
 
 ### Emissive (Glow Effects)
 
 ```typescript
-// Glowing material (emissiveColor uses Color3, not Color4)
-Material.setPbrMaterial(entity, {
-  albedoColor: Color4.create(0, 0, 0, 1),
-  emissiveColor: Color3.create(0, 1, 0),  // Green glow
-  emissiveIntensity: 2.0
-})
+import { Material } from '@dcl/sdk/ecs'
+import { Color3, Color4 } from '@dcl/sdk/math'
 
-// Emissive with texture
 Material.setPbrMaterial(entity, {
-  texture: Material.Texture.Common({ src: 'assets/Images/diffuse.png' }),
-  emissiveTexture: Material.Texture.Common({ src: 'assets/Images/emissive.png' }),
-  emissiveIntensity: 1.0,
-  emissiveColor: Color3.White()
+  albedoColor: Color4.create(0, 0, 0, 1),  // dark albedo: the glow reads strongest
+  emissiveColor: Color3.create(0, 1, 0),   // Color3, not Color4
+  emissiveIntensity: 2.0
 })
 ```
 
-- Use `emissiveColor` with a dark `albedoColor` for maximum glow visibility.
-- Pulsing or flashing emissive: at most 3 flashes per second, and a way to turn intense effects down — **lighting-environment** → *RULE: Photosensitivity*.
+- With an `emissiveTexture`, set `emissiveColor: Color3.White()` to show the texture's own colours.
+- Pulsing or flashing emissive: at most 3 flashes per second, and a way to turn intense effects down (**lighting-environment** → *RULE: Photosensitivity*).
 
-**GOTCHA — animating a glow, colour or alpha: never call `setPbrMaterial` per frame.** `setPbrMaterial` / `setBasicMaterial` are `createOrReplace`: the SDK sends the whole material on every call, identical values included (`@dcl/ecs` `lww-element-set-component-definition.ts`), and on the desktop client a changed value restarts that entity's material load (unity-explorer `StartMaterialsLoadingSystem`). A pulse on dozens of entities at frame rate, or even 20 Hz, is a steady stream of material rebuilds. Instead:
+**GOTCHA: to animate a glow, colour or alpha, never call `setPbrMaterial` per frame.** `setPbrMaterial` / `setBasicMaterial` send the whole material on every call, identical values included, and on the desktop client a changed value restarts that entity's material load. A pulse on dozens of entities, even at 20 Hz, is a steady stream of material rebuilds. Instead:
 
-- Quantise the pulse to a few steps per second and write only when the stepped value changes, through `Material.getFlatMutable(entity).emissiveIntensity = v` (a mutable write, which the SDK skips when the bytes did not change).
-- Or move something the renderer animates on its own, at no per-frame cost to the scene: a scrolling or tiling texture tween (*Texture Tweens* below), or a glow mesh scaled or moved by a `Tween` or a clip baked into the GLB.
-- Compare-then-write applies to every component: **optimize-scene** → *Write Components Only When the Value Changes*.
+- Quantise the pulse to a few steps per second and write only when the stepped value changes, through `Material.getFlatMutable(entity).emissiveIntensity = v` (**optimize-scene** → *Write Components Only When the Value Changes*).
+- Or move something the renderer animates on its own, at no per-frame cost to the scene: a texture tween, or a glow mesh scaled or moved by a `Tween` or a clip baked into the GLB.
 
 ### Texture Maps
 
-```typescript
-Material.setPbrMaterial(entity, {
-  texture: Material.Texture.Common({ src: 'assets/Images/diffuse.png' }),
-  bumpTexture: Material.Texture.Common({ src: 'assets/Images/normal.png' }),
-  emissiveTexture: Material.Texture.Common({ src: 'assets/Images/emissive.png' })
-})
-```
+The PBR material's texture slots are `texture`, `bumpTexture` (normal map) and `emissiveTexture`, plus the deprecated `alphaTexture`. There is **no metallic-roughness or occlusion (ORM) slot**, so a GLB material replaced from code (`Material` or a `GltfNodeModifiers` override) loses its ORM map: pick flat `metallic` / `roughness` values for it, or keep the GLB's own material.
 
-These three are the PBR material's texture slots (plus the deprecated `alphaTexture`): there is **no metallic-roughness or occlusion (ORM) slot** (`material.proto`, `PbrMaterial`). Metallic and roughness are scalars, so a GLB material replaced from code (`Material` or a `GltfNodeModifiers` override) loses its ORM map: pick flat `metallic` / `roughness` values for it, or keep the GLB's own material.
+**Normal maps (`bumpTexture`) set from code** arrive uncompressed on desktop, so subtle ones stay smooth. They need three checks, detailed in `{baseDir}/references/rendering-patterns.md` → *Normal maps set from code*:
 
-**Normal maps (`bumpTexture`) set from code** arrive uncompressed on desktop, so subtle ones stay smooth. They need three checks: the image path written as a literal in the `bumpTexture` expression (or the published scene ships it as a colour texture), a fallback for the mobile client (it does not render them), and a GLB mesh with tangents instead of a primitive: `{baseDir}/references/rendering-patterns.md` → *Normal maps set from code*.
+- the image path written as a literal in the `bumpTexture` expression, or the published scene ships it as a colour texture;
+- a fallback for the mobile client, which does not render them;
+- a GLB mesh with tangents instead of a primitive.
 
 ### castShadows
 
-Both `setPbrMaterial` and `setBasicMaterial` accept `castShadows: boolean` (default `true`). Set `false` to stop a surface from casting shadows without changing its appearance:
-
-```typescript
-Material.setPbrMaterial(entity, { albedoColor: Color4.Green(), castShadows: false })
-```
-
-For disabling shadows on a specific node inside a GLTF model, use `GltfNodeModifiers` with `castShadows: false` instead (next section).
+`setPbrMaterial` and `setBasicMaterial` accept `castShadows: boolean` (default `true`). For one node inside a GLB, use `GltfNodeModifiers` (next section).
 
 ## GltfNodeModifiers (Per-Node Overrides)
 
@@ -240,152 +168,76 @@ Override material or shadow casting on specific nodes within a GLTF model:
 
 ```typescript
 import { GltfNodeModifiers } from '@dcl/sdk/ecs'
+import { Color4 } from '@dcl/sdk/math'
 
 GltfNodeModifiers.create(entity, {
   modifiers: [
-    {
-      path: 'RootNode/Armor',     // GLTF hierarchy path
-      castShadows: false           // Disable shadow casting for this node
-    }
+    { path: 'RootNode/Armor', castShadows: false },  // no material needed
+    { path: 'RootNode/Cape', material: { material: { $case: 'pbr', pbr: { albedoColor: Color4.Red() } } } }
   ]
 })
 ```
 
-To override the material or shadow casting of the **entire** model (`path: ''`) — including the nested `material: { material: { $case: 'pbr' | 'unlit', ... } }` shape — see the **GltfNodeModifiers — Whole-Model Material Override** section in `{baseDir}/references/rendering-patterns.md`.
-
-**Modifier details** (from the `74,-8-gltfnodemodifier` test scene):
-
-- `path` is the GLTF node hierarchy path, `/`-separated (e.g. `Scene_root/shark_skeleton/Sphere/Sphere.001`). `path: ''` targets the whole model; a nested path targets one node and its descendants.
-- `material` accepts either `$case: 'pbr'` (full PBR: `albedoColor`, `emissiveColor`, `emissiveIntensity`, textures, …) or `$case: 'unlit'` (`diffuseColor`, …). Different nodes in the same `modifiers` array can use different cases.
-- Textures work here too, including video: `pbr: { texture: Material.Texture.Video({ videoPlayerEntity: someEntityWithVideoPlayer }) }`. A node override goes through the same material loader as `Material` on a primitive — avatar (`Material.Texture.Avatar`) and video textures included — and the node keeps its GLB material until the override's textures finish loading. A node that keeps its original look therefore has an unresolved `path` (check the Explorer log for `GLTF Node path '…' not found`) or a texture that never loaded: prove the texture on a `MeshRenderer.setPlane` + `Material.setPbrMaterial` first, then move the same texture into the modifier.
-- `castShadows: false` per node (no `material` needed) disables shadow casting for that node only.
-- One `modifiers` array can contain many entries, each targeting a different `path` in a single call.
-- **Finding node names**: read them from the GLB's `nodes` (the scripts in **add-3d-models** → `references/model-patterns.md` parse its JSON chunk). In-world, a `path` that does not exist logs `GLTF Node path '…' not found` (client category `GLTF_CONTAINER`, in `Player.log`) and leaves the model untouched; only when the model loaded as a raw GLTF in a local preview is the list of valid paths logged after it (unity-explorer `GltfNodeModifierSystemBase.FindRendererByPath`, `LoadGLTFSystem`). The desktop preview loads local asset bundles by default, so to get the list launch with raw GLTFs (Explorer flag `--lsd-raw-gltf`, the Creator Hub's **Load Raw GLTFs**: **create-scene** → `references/preview-options.md`), and remove the probe once read.
-- Update with `GltfNodeModifiers.createOrReplace(entity, { modifiers: [...] })`; remove all overrides with `GltfNodeModifiers.deleteFrom(entity)`. Each `createOrReplace` resends the whole array, even with identical values, and the renderer applies it again, so animate a fade or tint in a few steps per second, never every frame (**optimize-scene** → *Write Components Only When the Value Changes*). For a day/night or on/off look, add the override when the state changes and `deleteFrom` it to return to the GLB's material, and apply the current state when a new entity registers rather than only at the next transition. **For a blink or flash, keep the override on and change its values** (`emissiveIntensity`, `albedoColor`) per blink, then `deleteFrom` once at the end. Removal restores the GLB material at once, while a re-added override shows only after its textures load (unity-explorer `CreatePBRMaterialSystem.cs`; the local preview reloads them every time), so an override removed and re-added every 0.1 s can fail to show at all.
-- **An entity that never appears after repeated `[SomeSystem]` exceptions in the Explorer log is a suspended scene, not a material problem.** The Explorer suspends a scene's systems on the next engine-side exception once three have landed within a minute (`SceneExceptionsHandler`, state `EcsError`, a `SceneExecutionException` naming the system in the log); from then on nothing the scene creates renders. Read and fix (or report) the named exception before touching materials (observed 2026-08: a per-entity material override made the model 'invisible').
-
-Node paths are engine-visible names baked into the GLB, not arbitrary — if a target node has no material of the requested kind, the override may be ignored.
+- **`path`** is the GLTF node hierarchy path baked into the GLB, `/`-separated (e.g. `Scene_root/shark_skeleton/Sphere/Sphere.001`). It targets that node and its descendants; `path: ''` targets the whole model.
+- **`material`** takes `$case: 'pbr'` (full PBR) or `$case: 'unlit'` (`diffuseColor`, …). Entries in one `modifiers` array can mix cases. If a target node has no material of the requested kind, the override may be ignored.
+- **Textures** work here too, video and avatar included: `pbr: { texture: Material.Texture.Video({ videoPlayerEntity: someEntityWithVideoPlayer }) }`. The node keeps its GLB material until the override's textures finish loading.
+- **A node that keeps its original look** has an unresolved `path` (check the Explorer log for `GLTF Node path '…' not found`) or a texture that never loaded. Prove the texture on a `MeshRenderer.setPlane` + `Material.setPbrMaterial` first, then move it into the modifier.
+- **Update** with `GltfNodeModifiers.createOrReplace(entity, { modifiers: [...] })`; `GltfNodeModifiers.deleteFrom(entity)` removes all overrides. Each `createOrReplace` resends the whole array, so animate a fade or tint in a few steps per second, never every frame.
+- **Day/night or on/off look:** add the override when the state changes and `deleteFrom` it to return to the GLB's material. Apply the current state when a new entity registers, not only at the next transition.
+- **Blink or flash:** keep the override on and change its values (`emissiveIntensity`, `albedoColor`) per blink, then `deleteFrom` once at the end. Removal restores the GLB material at once, while a re-added override shows only after its textures load, so one removed and re-added every 0.1 s can fail to show at all.
+- **An entity that never appears after repeated `[SomeSystem]` exceptions in the Explorer log is a suspended scene, not a material problem.** After three engine-side exceptions within a minute, the next one suspends the scene's systems (state `EcsError`, a `SceneExecutionException` naming the system in the log), and nothing the scene creates from then on renders. Fix or report the named exception before touching materials.
 
 ## VisibilityComponent
 
-Show or hide entities without removing them:
-
 ```typescript
-import { engine, VisibilityComponent } from '@dcl/sdk/ecs'
+import { VisibilityComponent } from '@dcl/sdk/ecs'
 
-// Hide an entity
 VisibilityComponent.create(entity, { visible: false })
-
-// Toggle visibility
-const visibility = VisibilityComponent.getMutable(entity)
-visibility.visible = !visibility.visible
 ```
 
-**Hidden is not disabled: colliders stay.** `visible: false` turns off the entity's renderers only (the Explorer's visibility systems set `Renderer.enabled`); its `MeshCollider`, a GLB's `_collider` meshes and visible-mesh colliders keep blocking clicks and the player. To take a hidden object out of play, save its masks and set them to `ColliderLayer.CL_NONE` (`MeshCollider` `collisionMask`, `GltfContainer` `visibleMeshesCollisionMask` and `invisibleMeshesCollisionMask`, through `getMutable`), restoring them on show; store the saved masks in a custom component on the entity so they go when it does.
+**Hidden is not disabled: colliders stay.** `visible: false` turns off the entity's renderers only; its `MeshCollider`, a GLB's `_collider` meshes and visible-mesh colliders keep blocking clicks and the player. To take a hidden object out of play:
 
-`visible: false` hides only this entity's own mesh. Its children stay visible unless you also set `propagateToChildren: true` (default `false`). To hide a rig (a pivot with mesh children), write `{ visible: false, propagateToChildren: true }`. Hide it this way rather than scaling one axis of its parent to near zero: a squashed rig still shows a sliver.
+- Set its masks to `ColliderLayer.CL_NONE` through `getMutable`: `MeshCollider` `collisionMask`, `GltfContainer` `visibleMeshesCollisionMask` and `invisibleMeshesCollisionMask`.
+- Restore them on show. Save the old masks in a custom component on the entity, so they go when it does.
 
-- **The mobile client ignores `propagateToChildren`**: its `VisibilityComponent` hides only the entity's own visuals (godot-explorer `visibility.rs`), so the children of a hidden parent stay on screen there. For a rig that must hide on every client, give each mesh child its own `VisibilityComponent`, or set the root's `scale` to `Vector3.Zero()` on all three axes, which every client passes down to children.
-- **The desktop client does not hide a `ParticleSystem`** with `VisibilityComponent`: no visibility system handles particles (unity-explorer `Visibility/Systems`), while the mobile client does hide them. Stop an emitter with `active` / `playbackState` (**particle-system** → *Playback control*).
+**The desktop client does not hide a `ParticleSystem`** with `VisibilityComponent`; the mobile client does. Stop an emitter with `active` / `playbackState` (**particle-system** → *Playback control*).
 
 For distance-based LOD: **optimize-scene** → *Use LOD (Level of Detail)*.
 
 ### propagateToChildren
 
-Set `propagateToChildren: true` on a `VisibilityComponent` to apply visibility to all children in the hierarchy at once. Without it (the default), children of a hidden entity keep rendering:
+`visible: false` hides only this entity's own mesh. To hide a rig (a pivot with mesh children), set `propagateToChildren: true` (default `false`):
 
 ```typescript
 VisibilityComponent.create(parentEntity, { visible: false, propagateToChildren: true })
 ```
 
-Rules (verified against the `1,0-visibility-comp-propagation` test scene):
-- If a child has its **own** `VisibilityComponent`, that value wins regardless of what an ancestor propagates — even if the child's own `propagateToChildren` is `false`, the child stays at its own `visible` value and does not re-inherit the parent's.
-- If a child has **no** `VisibilityComponent`, it inherits from the nearest ancestor with `propagateToChildren: true`.
-- A child that overrides an invisible parent to `visible: true` can itself set `propagateToChildren: true` to force its own subtree visible again — propagation re-evaluates at each node that carries a `VisibilityComponent`.
-- Propagation follows the live `Transform.parent` hierarchy: re-parenting an entity at runtime changes which ancestor's propagated visibility applies to it.
-- **A `TextShape` does not inherit a propagated hide on the desktop Explorer.** Its visibility system re-enables the text every frame from the entity's **own** `VisibilityComponent`, or from nothing when it has none (unity-explorer `VisibilityTextShapeSystem.cs`, `origin/main` 2026-12-03), so a label under a hidden parent stays lit (observed 2026-11 on a timed popup). Give each `TextShape` entity its own `VisibilityComponent` and set it with the parent's. Mobile not checked.
+- **The mobile client ignores `propagateToChildren`**, so the children of a hidden parent stay on screen there. For a rig that must hide on every client, give each mesh child its own `VisibilityComponent`, or set the root's `scale` to `Vector3.Zero()`. Zero all three axes: a rig squashed on one axis still shows a sliver.
+- **A `TextShape` does not inherit a propagated hide on the desktop Explorer**: a label under a hidden parent stays lit. Give each `TextShape` entity its own `VisibilityComponent` and set it with the parent's. Mobile not checked.
+- A child with its **own** `VisibilityComponent` keeps its own `visible` value whatever an ancestor propagates. A child without one inherits from the nearest ancestor with `propagateToChildren: true`.
+- A child set to `visible: true` under a hidden parent can itself set `propagateToChildren: true` to show its own subtree again.
+- Propagation follows the live `Transform.parent` hierarchy, so re-parenting changes which ancestor applies.
 
 ## Textures
 
-### Avatar Texture
+- **Avatar portrait:** `Material.Texture.Avatar({ userId: '0x...' })` is a closeup of the player's face with the wearables they currently have on.
+- **Filter and wrap** are options of `Material.Texture.Common({ src, filterMode, wrapMode })`, enums from `@dcl/sdk/ecs`: `TextureFilterMode.TFM_POINT` (crisp pixels), `TFM_BILINEAR`, `TFM_TRILINEAR`; `TextureWrapMode.TWM_REPEAT` (tile), `TWM_CLAMP`, `TWM_MIRROR`.
+- **Box and plane primitives do not show every texture upright.** On a box, two of the four walls plus the floor and ceiling faces turn it 90° and the +z face 180°; a plane mirrors it when seen from +z. The docs list the plane `uvs` corners in the wrong order. Layout, corner order and fixes: `{baseDir}/references/rendering-patterns.md` → *Default UVs on box and plane primitives*.
+- **Texture tweens** (scroll, slide, zoom) need `wrapMode: TWM_REPEAT`: same file → *Texture Tweens*.
 
-Generate a texture from a player's avatar portrait:
+### Flat material accessors
 
-```typescript
-Material.setPbrMaterial(portraitFrame, {
-  texture: Material.Texture.Avatar({ userId: '0x...' })
-})
-```
-
-This will fetch a thumbnail image with a closeup of the player's face, wearing the wearables that this player currently has on.
-
-
-### Texture Modes
-
-Control how textures are filtered and wrapped:
+`Material.getFlat(entity)` and `Material.getFlatMutable(entity)` read and write material fields without the nested union, PBR or basic alike. Both throw if there is no material; `getFlatOrNull` and `getFlatMutableOrNull` return `null` instead.
 
 ```typescript
-import { TextureFilterMode, TextureWrapMode } from '@dcl/sdk/ecs'
-
-Material.setPbrMaterial(entity, {
-  texture: Material.Texture.Common({
-    src: 'assets/Images/pixel-art.png',
-    filterMode: TextureFilterMode.TFM_POINT,    // crisp pixels (no smoothing)
-    wrapMode: TextureWrapMode.TWM_REPEAT        // tile the texture
-  })
-})
-```
-
-Filter modes: `TFM_POINT` (pixelated), `TFM_BILINEAR` (smooth), `TFM_TRILINEAR` (smoothest).
-Wrap modes: `TWM_REPEAT` (tile), `TWM_CLAMP` (stretch edges), `TWM_MIRROR` (mirror tile).
-
-### Default UVs on box and plane primitives
-
-`MeshRenderer.setBox` / `setPlane` without `uvs` use the desktop Explorer's built-in layout (unity-explorer `BoxFactory.cs` / `PlaneFactory.cs`), and on a **box it differs per face**. With the box unrotated, and "upright" meaning the texture's top row is at the top as a viewer facing that face sees it:
-
-| Face | How the texture reads |
-| --- | --- |
-| −z | upright |
-| +z | rotated 180° |
-| −x and +x | rotated 90° (the texture's u axis runs vertically) |
-| top (+y) and bottom (−y) | rotated 90° (u runs along z, v along x; for a viewer facing +z) |
-
-So any texture with an orientation — lettering, brick courses, wood grain, a floor pattern — comes out turned on two of the four walls and on floors and ceilings. Yawing the box 90° only moves the problem to the other pair of walls. Fixes, best first: pass explicit `uvs` — 48 floats, 6 faces × 4 corners × (u, v), checked in preview since the docs helper's corner order is wrong for planes (below); or build the surface from `setPlane` entities, one per face; or ship a GLB.
-
-Custom plane `uvs` are 16 floats, two faces of 4 corners × (u, v), each face in the order **bottom-left, top-left, top-right, bottom-right** as seen from that face's own side; the default is `[0,0, 0,1, 1,1, 1,0,  1,0, 1,1, 0,1, 0,0]` (unity-explorer `PlaneFactory.cs`); the second face's default is what mirrors the texture from +z (below). The docs' Materials page lists the corners as lower-left, lower-right, upper-right, upper-left, which rotates and squashes the texture (Creator Fund review 2026-12: two teams found the same order).
-
-A **plane** is two-sided: u runs along local +x and v along local +y, so the texture reads upright and unmirrored from the −z side and mirrored left-to-right from the +z side (in-world, 2026-11-05, on a wall-mounted plane). Laid flat with `Quaternion.fromEulerDegrees(90, 0, 0)`, the unmirrored side faces up and the texture's top points to world +z [DERIVED, not checked in-world].
-
-### Texture Tweens
-
-For animated texture patterns (`Tween.setTextureMoveContinuous` scrolling, `Tween.setTextureMove` slide-once, `TMT_OFFSET` vs `TMT_TILING` movement types, and looping via `TweenSequence`) — all requiring a texture with `wrapMode: TWM_REPEAT` — see the **Texture Tweens** section in `{baseDir}/references/rendering-patterns.md`.
-
-
-### FlatMaterial Accessors
-
-The `Material` component provides shortcut methods that skip the nested union structure, making material access more ergonomic:
-
-| Method | Returns | Throws if no material? |
-|---|---|---|
-| `Material.getFlat(entity)` | Read-only `FlatMaterial` | Yes |
-| `Material.getFlatOrNull(entity)` | Read-only `FlatMaterial \| null` | No |
-| `Material.getFlatMutable(entity)` | Read/write `FlatMaterial` | Yes |
-| `Material.getFlatMutableOrNull(entity)` | Read/write `FlatMaterial \| null` | No |
-
-```typescript
-// Read a property safely
 const src = Material.getFlatOrNull(entity)?.texture?.src
-
-// Mutate a texture in-place without knowing PBR vs Basic
-Material.getFlatMutableOrNull(entity)!.texture = Material.Texture.Common({ src: 'assets/Images/new.png' })
+Material.getFlatMutable(entity).texture = Material.Texture.Common({ src: 'assets/Images/new.png' })
 ```
 
 ## Example scenes
 
-Engine-team test scenes exercising these APIs against the real runtime:
-
-- https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/74,-8-gltfnodemodifier — `GltfNodeModifiers` overriding PBR/unlit materials, video textures, per-node colors and `castShadows` on specific GLTF nodes; `createOrReplace`/`deleteFrom`; wrong-path console-dump debug trick.
-- https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/1,0-visibility-comp-propagation — `VisibilityComponent` `propagateToChildren` across a parent/child/grandchild hierarchy with runtime re-parenting, covering every override combination.
-- https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/1,1-billboard-target-entity — `Billboard.targetEntity`: unset (faces the camera), tracking a moving entity, a target deleted and re-created (orientation freezes while the target is absent, resumes when it returns), `BM_Y` vs `BM_ALL` against the same target, and `targetEntity: engine.CameraEntity` behaving identically to unset.
-- https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/0,3-texture-movement — texture tweens via `Tween.setTextureMove` with `TextureMovementType.TMT_OFFSET` and `TMT_TILING`, paired with `TweenSequence` loops; also `Billboard` + `TextShape`.
-- https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/52,-52-testing-gallery — PBR material sweeps (metallic/roughness/emissive/normal-map) and `GltfContainer` collision-mask combinations shown side by side.
+- https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/74,-8-gltfnodemodifier: node material, video texture and shadow overrides.
+- https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/1,0-visibility-comp-propagation: every `propagateToChildren` override combination, with re-parenting.
+- https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/1,1-billboard-target-entity: `targetEntity`, including a target deleted and re-created.
+- https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/0,3-texture-movement: texture tweens with `TMT_OFFSET`, `TMT_TILING` and loops.
+- https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/52,-52-testing-gallery: PBR material sweeps and `GltfContainer` collision masks side by side.
