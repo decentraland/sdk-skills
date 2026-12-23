@@ -1,6 +1,6 @@
 # Generating a REAPER project (.rpp) as text
 
-For the headless batch path in `sound-design.md` → *REAPER*. An `.rpp` is plain text; a recipe script writes it, `REAPER -newinst -nosplash -renderproject kit.rpp` renders it, and the user can open it to listen. Everything below rendered correctly in one sound kit of 30+ regions (REAPER 7.x, macOS, 2026-11). Values marked "copy as-is" are the working ones; their other fields were not individually verified.
+For the headless batch path in `sound-design.md` → *REAPER*. Everything below rendered correctly in one sound kit of 30+ regions (REAPER 7.x, macOS). Values marked "copy as-is" are the working ones; their other fields were not individually verified.
 
 ## Layout
 

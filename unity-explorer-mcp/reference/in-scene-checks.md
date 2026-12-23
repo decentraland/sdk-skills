@@ -7,5 +7,3 @@ Read when no MCP tool reads back the thing you must prove — whether an avatar 
 - When the property you care about is unreadable, **substitute a readable sibling**: the scene cannot ask whether an avatar is hidden, so it swaps in a `TriggerArea` drawn from the same collider pool and asserts on the enter event instead; for the camera it reads `CameraMode`. Keep the unreadable case as a short manual step in the same panel.
 - Every step logs with a `[checkName]` prefix, so `get_scene_logs` explains a FAIL without another screenshot.
 - Hold **Alt** to use a panel like this (pointer unlock), and keep probe geometry on a **separate entity** from the thing under test — a `MeshRenderer` on the tested entity misreports as soon as the test mutates it.
-
-Write the panel before you start clicking: a check that reports itself survives the session, a conclusion drawn from a screenshot does not.

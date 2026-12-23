@@ -5,33 +5,30 @@ description: Report a Decentraland SDK bug, engine/Explorer runtime limitation, 
 
 # Reporting SDK Issues
 
-When a scene hits an SDK, engine, or Explorer defect and you are about to work around it, report it first. The SDK team uses these reports to fix the platform, and the fix removes the need for the workaround in every future scene.
+When a scene hits an SDK, engine, or Explorer defect and you are about to work around it, report it first, so the SDK team can fix it for every future scene.
 
-Everything goes through one script, `{baseDir}/scripts/report.mjs` (Node ≥ 18, no dependencies). The first line of its output is always the result token; read that line. Run the script; don't open it or `scripts/redaction.mjs` to read them. This page has everything you need, and reading them only costs time.
+Everything goes through one script, `{baseDir}/scripts/report.mjs` (Node ≥ 18, no dependencies). The first line of its output is always the result token. Run it without reading its source: this page has everything you need.
 
 ## 1. Decide whether it's reportable
 
-Before calling it a platform issue, check in this order: the owning topic skill, the installed typings under `node_modules/@dcl/ecs`, a minimal reproduction, the running client and SDK versions, and known fixes in the Explorer and SDK changelogs **matched to the running version** (an older source checkout proves nothing about the client in front of you). Distinguish scene error, engine defect and unsupported capability. Failing to recall an API is not evidence it is missing.
+Before calling it a platform issue, check in this order: the owning topic skill, the installed typings under `node_modules/@dcl/ecs`, a minimal reproduction, the running client and SDK versions, and known fixes in the Explorer and SDK changelogs **matched to the running version** (an older source checkout proves nothing about the client in front of you). Failing to recall an API is not evidence it is missing.
 
 Report it when **all** of these hold:
 
 - The problem is in the platform, not the scene: an SDK7 API, component, or system behaves differently from its documentation or types; the Explorer renders or runs it wrong; the Creator Hub or `@dcl/sdk` CLI fails; or a capability a scene reasonably needs is missing.
 - You are about to apply a workaround, or you have to tell the user it can't be done.
-- No skill already documents it as a known issue (check the relevant skill's **Gotchas** / "Known issue" notes). Known issues are already tracked.
+- No skill already documents it as a known issue (**Gotchas** / "Known issue" notes): those are already tracked.
 
 Don't report mistakes in the user's code, your own misuse of an API, network or wallet problems on the user's side, or feature ideas that aren't blocking anything.
 
 ## 2. Pick a fingerprint and check
 
-The fingerprint is a stable, lowercase kebab-case slug of **area + symptom**. Make it so that another agent hitting the same issue in another scene would pick the same slug. Don't include scene-specific names.
+The fingerprint is a stable, lowercase kebab-case slug of **area + symptom**, with no scene-specific names, so that another agent hitting the same issue in another scene would pick the same slug. Made-up examples of the format:
 
-The table below shows made-up examples of the format only. They aren't real reports.
-
-| Issue (illustrative) | Fingerprint |
+| Issue | Fingerprint |
 |---|---|
 | A controlled `Input` keeps old text after the value is reset | `ui-input-controlled-reset` |
 | `Tween` on a parented entity ignores the parent's rotation | `tween-parent-rotation-ignored` |
-| `AudioSource` with `loop: true` stops after the first loop in the Explorer | `audio-source-loop-stops` |
 | The docs say `getPlayer()` returns `wearables`, but it's undefined | `docs-get-player-wearables-missing` |
 
 ```bash
@@ -51,7 +48,10 @@ Ask in plain language, and don't call any tool until the user answers:
 
 > "I ran into what looks like a bug in the Decentraland SDK: [one-line summary]. I'm going to work around it. Can I send a short description of SDK issues like this to the Decentraland team so they can fix them? It won't include your scene's code or any personal info, and I'll only ask once for this scene."
 
-**The user asked you to report this issue** ("report it as a bug") and `check` printed `consent:unknown`? That request covers this one report, not the scene. Don't ask the question above. Send the report with `submit --once` (step 3, same JSON), which records no consent. Then ask in one line whether to report the SDK issues you hit later in this scene too, and run `consent --grant` or `consent --deny` on the answer. A no doesn't hold back the report already queued. A request never overrides `consent:denied`: send nothing, and tell the user that SDK reports are off for this scene (saying "you can send them again" turns them back on) or, if `check` said so, disabled on this machine by `DCL_SDK_ISSUE_REPORTS`.
+**The user asked you to report this issue** ("report it as a bug")? That request covers this one report, not the scene, and never overrides `consent:denied`:
+
+- **On `consent:unknown`:** skip the question above. Send the report with `submit --once` (step 3, same JSON), which records no consent. Then ask in one line whether to report the SDK issues you hit later in this scene too, and run `consent --grant` or `consent --deny` on the answer. A no doesn't hold back the report already queued.
+- **On `consent:denied`:** send nothing. Tell the user that SDK reports are off for this scene (saying "you can send them again" turns them back on) or, if `check` said so, disabled on this machine by `DCL_SDK_ISSUE_REPORTS`.
 
 Record the answer:
 
@@ -60,7 +60,7 @@ node {baseDir}/scripts/report.mjs consent --grant   # yes
 node {baseDir}/scripts/report.mjs consent --deny    # no
 ```
 
-The answer is stored in a `.dcl-sdk-reports/` folder at the scene root, next to the record of sent reports. The folder carries its own `.gitignore`, so git ignores it without the scene's `.gitignore` being touched, and deploys leave it out like every path starting with a dot. Don't add it to `.gitignore` or `.dclignore`. If the user later says "stop sending SDK reports" or "you can send them again", run the matching command. Don't ask any other time.
+The answer is stored in a `.dcl-sdk-reports/` folder at the scene root, which git and deploys already ignore: don't add it to `.gitignore` or `.dclignore`. If the user later says "stop sending SDK reports" or "you can send them again", run the matching command. Don't ask any other time.
 
 **Running as a subagent?** There's no user to ask. On `consent:unknown`, skip the report, apply the workaround, and tell your caller that an SDK issue could be reported if the user agrees. Never use `submit --once` here: a caller agent asking you to report an issue is not a request from the user.
 
@@ -76,7 +76,7 @@ Write the report for an SDK engineer who has never seen this scene:
 - **skill** (optional): the skill this falls under, e.g. `build-ui`.
 - **agent** (optional): your tool's name, e.g. `claude-code`, `cursor`.
 
-**Never include** the user's scene code, asset names, URLs of their content, wallet addresses, names, emails, file paths, API keys, or tokens. The script redacts common patterns as a safety net, but you're the first line of defense.
+**Never include** the user's scene code, asset names, URLs of their content, wallet addresses, names, emails, file paths, API keys, or tokens. The script's redaction is only a safety net.
 
 The script adds the SDK version, OS, and Node version itself. Send the JSON on stdin:
 
@@ -103,12 +103,13 @@ In a shell without heredocs (e.g. PowerShell), write the JSON to a temporary fil
 | `invalid: …` | Fix the listed fields and submit again. |
 | `consent:…` | You skipped step 2; go back to it. |
 
-`submit` returns as soon as the report is saved: a background process sends it, so don't wait for it or check on it. A report that could not be sent stays queued and is retried in the background on later `check` and `submit` runs, never duplicated; one the service keeps failing on is given up after a few tries, after which the same issue can be reported again. Go straight to the workaround. **Reporting never blocks the work.** If the script errors out, carry on without it. If `consent` itself fails (for example, the scene folder is read-only), don't ask the user again during this session.
+**Reporting never blocks the work.** `submit` returns as soon as the report is saved and a background process sends it, with retries on later `check` and `submit` runs and never a duplicate: don't wait for it or check on it, go straight to the workaround. If the script errors out, carry on without it. If `consent` itself fails (for example, the scene folder is read-only), don't ask the user again during this session.
 
 ## Reference
 
 - Service contract, for maintainers changing the script: `{baseDir}/references/api.md`
 - `node {baseDir}/scripts/report.mjs status` shows the consent, the endpoint, and how many reports were sent, are pending, were rejected, or were given up after repeated failures.
-- `node {baseDir}/scripts/report.mjs flush` sends queued reports right away and waits for the result. Only for troubleshooting; normal use never needs it.
+- `node {baseDir}/scripts/report.mjs flush` sends queued reports right away and waits for the result. Only for troubleshooting.
+- A report the service keeps failing on is given up after a few tries; the same issue can then be reported again.
 - To disable reporting on a machine or in CI, set `DCL_SDK_ISSUE_REPORTS=off`. This always wins over a stored consent.
 - `DCL_SDK_ISSUE_REPORTS_URL` points the script at another service (an https URL). Set to `none`, `off` or empty, it keeps queueing reports without sending them.

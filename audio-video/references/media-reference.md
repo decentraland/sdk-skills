@@ -1,6 +1,8 @@
 # Media Components Reference
 
-## AudioSource — Full Fields
+Rules for using each component: `SKILL.md`. This file holds fields, event APIs and video materials.
+
+## AudioSource: Full Fields
 
 ```typescript
 import { AudioSource } from '@dcl/sdk/ecs'
@@ -16,67 +18,20 @@ AudioSource.create(entity, {
 })
 ```
 
-**Supported formats:** `.mp3` (recommended), `.ogg`, `.wav`
+Play and stop with `playSound` / `stopSound` (`SKILL.md` → *Playing and repeating a sound*). The low-level equivalent, `AudioSource.createOrReplace(entity, { audioClipUrl, playing: true })`, is also always sent.
 
-Audio is spatial by default — volume decreases with distance from the entity. Place the entity where the sound should originate.
+### Audio Events
 
-### Playback Control
+For `AudioSource` and `AudioStream` entities; import `audioEventsSystem` and `MediaState` from `@dcl/sdk/ecs`.
 
-```typescript
-const audio = AudioSource.getMutable(entity)
-audio.playing = true   // Play
-audio.playing = false  // Stop
-audio.volume = 0.5     // Adjust volume
-audio.pitch = 1.5      // Speed up
-```
+- `registerAudioEventsEntity(entity, callback)`: the callback receives a `PBAudioEvent` (`state: MediaState`, `timestamp: number`) only when the state changes.
+- `removeAudioEventsEntity(entity)`: unregisters. The entity is also unregistered when it is removed or loses its `AudioSource`/`AudioStream`.
+- `hasAudioEventsEntity(entity)`: `boolean`.
+- `getAudioState(entity)`: latest `PBAudioEvent | undefined`. `AudioStream.getAudioState` is the same read for streams only.
 
-### Retrigger / Replay (use the helpers)
+**MediaState values:** `MS_NONE`, `MS_ERROR` (the file failed to load), `MS_LOADING`, `MS_READY`, `MS_PLAYING`, `MS_BUFFERING`, `MS_SEEKING`, `MS_PAUSED`. `MS_PLAYING` → `MS_READY` = the sound stopped (natural finish for `AudioSource` clips).
 
-Use `playSound` / `stopSound` to play and stop. They write the whole component, so an update with identical parameters is still sent — hand-mutating `getMutable().playing` can be silently deduped by the LWW-CRDT when values are unchanged, so repeat clicks may do nothing. The Explorer ignores a repeat of the same clip while it is still playing (SKILL.md → *The same clip does not restart while it is still playing*); repeats that overlap need a pool of entities.
-
-```typescript
-// Signatures:
-//   AudioSource.playSound(entity, src: string, resetCursor = true): boolean  // creates the AudioSource if missing; always true
-//   AudioSource.stopSound(entity, resetCursor = true): boolean               // false if the entity has no AudioSource
-
-AudioSource.playSound(entity, 'assets/Audio/effect.mp3')        // play from 0 (desktop ignores it while this clip still plays)
-AudioSource.playSound(entity, 'assets/Audio/effect.mp3', false) // play from the currentTime last written (not the live position)
-AudioSource.stopSound(entity)                             // stop, write currentTime 0
-AudioSource.stopSound(entity, false)                      // stop, leave currentTime as last written
-```
-
-`playSound` sets `audioClipUrl = src`, `playing = true`, and (when `resetCursor`) `currentTime = 0`. Equivalent low-level pattern if you need full control: `AudioSource.createOrReplace(entity, { audioClipUrl, playing: true })` — always emits a CRDT PUT.
-
-**Retrigger semantics** (unity-explorer `UpdateAudioSourceSystem.HandleSDKChanges`): with the same clip still playing, `playing: true` seeks only when `currentTime` differs from the last value the Explorer applied, so resending `0` does nothing. A stopped source (stopped by the scene, or ended on its own) always seeks to `currentTime` (or 0) and plays. Changing `audioClipUrl` while playing stops the current clip and plays the new one once it loads. Pausing and resuming: SKILL.md → *Pausing needs your own clock*.
-
-Do NOT do this for retriggers — it works on the first click but may be swallowed afterward:
-```typescript
-const audio = AudioSource.getMutable(entity)
-audio.playing = true
-audio.currentTime = 0   // if playing/currentTime already had these values, LWW may dedup the PUT
-```
-
-### Audio Events (playback state changes, incl. finish detection)
-
-Mirrors `videoEventsSystem`, but for `AudioSource` and `AudioStream` entities. The event's `state` is a `MediaState` enum value (`MS_NONE`, `MS_ERROR`, `MS_LOADING`, `MS_READY`, `MS_PLAYING`, `MS_BUFFERING`, `MS_SEEKING`, `MS_PAUSED`).
-
-```typescript
-import { audioEventsSystem, MediaState } from '@dcl/sdk/ecs'
-
-audioEventsSystem.registerAudioEventsEntity(entity, (event) => {
-  // MS_PLAYING -> MS_READY = the sound stopped (natural finish for AudioSource clips)
-  // MS_ERROR = the file failed to load
-  console.log('audio state:', event.state, 'at', event.timestamp)
-})
-
-const latest = audioEventsSystem.getAudioState(entity)  // last reported PBAudioEvent | undefined
-audioEventsSystem.hasAudioEventsEntity(entity)          // is a callback registered
-audioEventsSystem.removeAudioEventsEntity(entity)       // unregister
-```
-
-For AudioSource clips the engine also flips the component's `playing` field back to `false` on natural finish — pollable with the read-only `AudioSource.get(entity).playing` (see SKILL.md).
-
-## AudioStream — Full Fields
+## AudioStream: Full Fields
 
 ```typescript
 import { AudioStream } from '@dcl/sdk/ecs'
@@ -85,53 +40,53 @@ AudioStream.create(entity, {
   url: 'https://stream.example.com/radio.mp3',  // Streaming URL (required)
   playing: true,                                   // Start/stop stream
   volume: 0.5,                                     // Volume 0.0 to 1.0
-  spatial: false,                                  // default false: same volume everywhere
+  spatial: false,                                  // default false: same volume everywhere; true needs a Transform
   spatialMinDistance: 0,                           // default 0
   spatialMaxDistance: 60                           // default 60
 })
 ```
 
-**Supported stream formats:** HTTP/HTTPS audio streams (`.mp3`, `.ogg`, `.aac`)
-
-AudioStream is global by default: it plays at the same volume regardless of player distance, which suits background music. With `spatial: true` it fades with distance between the two spatial distances (`PBAudioStream` fields 4–6); the Unity Explorer applies `spatial` only when the entity also has a `Transform`. It has no playback position and cannot seek.
-
-## VideoPlayer — Full Fields
+## VideoPlayer: Full Fields
 
 ```typescript
 import { VideoPlayer } from '@dcl/sdk/ecs'
 
 VideoPlayer.create(entity, {
-  src: 'assets/Videos/clip.mp4',    // Local file or external URL (required)
+  src: 'assets/Videos/clip.mp4',    // Local file or external HTTPS URL (required)
   playing: true,              // Start/stop playback
   loop: false,                // Loop when finished
   volume: 1.0,                // Volume 0.0 to 1.0
   playbackRate: 1.0,          // Playback speed
-  position: 0                 // Start time in seconds
+  position: 0,                // Start time in seconds
+  spatial: false,             // default false: same volume everywhere
+  spatialMinDistance: 0,      // default 0
+  spatialMaxDistance: 60      // default 60
 })
 ```
 
-**Supported formats:**
-- `.mp4` (H.264) — most compatible
-- `.webm` — good quality, smaller files
-- `.ogg` — open format
-- `.m3u8` (HLS) — live streaming, most reliable for streams
+`src` for live video: an HLS URL (`https://example.com/stream.m3u8`), or `livekit-video://current-stream` for the scene's stream key, DCL Cast or a Cast presentation. To know whether that stream is live and from what source, use `@dcl/sdk/cast` (`cast-and-admin-screens.md`).
 
 ### Video Texture Setup
 
-VideoPlayer alone doesn't display video. You must create a video texture and apply it to a mesh:
-
 ```typescript
-// 1. Create mesh surface
-MeshRenderer.setPlane(entity)
+import { engine, Transform, VideoPlayer, Material, MeshRenderer } from '@dcl/sdk/ecs'
+import { Color3, Vector3 } from '@dcl/sdk/math'
 
-// 2. Create video texture referencing the VideoPlayer entity
-const videoTexture = Material.Texture.Video({ videoPlayerEntity: entity })
+const screen = engine.addEntity()
+Transform.create(screen, {
+  position: Vector3.create(8, 3, 15.9),
+  scale: Vector3.create(8, 4.5, 1), // 16:9 ratio
+})
+MeshRenderer.setPlane(screen)
+VideoPlayer.create(screen, { src: 'https://example.com/video.mp4', playing: true, loop: true })
 
-// 3. Apply as basic material (best performance)
-Material.setBasicMaterial(entity, { texture: videoTexture })
+const videoTexture = Material.Texture.Video({ videoPlayerEntity: screen })
 
-// OR as PBR material with emissive (self-lit screen)
-Material.setPbrMaterial(entity, {
+// Basic material (best performance)
+Material.setBasicMaterial(screen, { texture: videoTexture })
+
+// OR a PBR material with emissive (brighter, self-lit screen)
+Material.setPbrMaterial(screen, {
   texture: videoTexture,
   roughness: 1.0,
   specularIntensity: 0,
@@ -142,68 +97,29 @@ Material.setPbrMaterial(entity, {
 })
 ```
 
-### Live Streaming
+A second screen showing the same video needs only a mesh and a material with the same `videoTexture`, no `VideoPlayer`.
+
+### Video on glTF Model
+
+`GltfNodeModifiers` swaps the material of a GLTF model for a video texture (`path: ''` = the whole model):
 
 ```typescript
-// HLS stream
-VideoPlayer.create(entity, {
-  src: 'https://example.com/stream.m3u8',
-  playing: true
-})
+VideoPlayer.create(myEntity, { src: 'https://example.com/stream.m3u8', playing: true })
 
-// LiveKit video stream: the scene's stream key, DCL Cast or a Cast presentation
-VideoPlayer.create(entity, {
-  src: 'livekit-video://current-stream',
-  playing: true
+GltfNodeModifiers.create(myEntity, {
+  modifiers: [
+    {
+      path: '',
+      material: {
+        material: {
+          $case: 'pbr',
+          pbr: { texture: Material.Texture.Video({ videoPlayerEntity: myEntity }) },
+        },
+      },
+    },
+  ],
 })
 ```
-
-To know whether that stream is live, from what source, and to drive DCL Cast from code, use `@dcl/sdk/cast` (next section).
-
-### Live stream and DCL Cast (`@dcl/sdk/cast`)
-
-`@dcl/sdk` 7.35.1+. Source: dcl-one `library/js-sdk-toolchain/packages/@dcl/sdk/src/cast/` (`README.md`, `machine.ts`, `runtime.ts`).
-
-Exports: `openCast`, `contain`, `ratio`, and the types `Cast`, `CastError`, `Code`, `Command`, `Following`, `Key`, `Kind`, `Playback`, `Retry`, `Role`, `Show`, `Size`, `Slides`, `State`, `Stream`, `StreamKey`, `Video`.
-
-```typescript
-import { openCast } from '@dcl/sdk/cast'
-
-// screen: an entity with Transform (scale = the max size), a plane mesh and Material.Texture.Video({ videoPlayerEntity: screen })
-const cast = openCast('admin')
-cast.show(screen) // VideoPlayer.src = 'livekit-video://current-stream', scale fitted to the picture
-cast.onChange((state) => {
-  if (state.tag !== 'following') return
-  if (state.stream.tag === 'live') console.log('live from', state.stream.source.kind)
-  if (state.show.tag === 'showing') console.log(`slide ${state.show.slides.slide + 1}/${state.show.slides.count}`)
-  if (state.error) console.log(state.error.of, state.error.code)
-})
-cast.send({ do: 'slide', to: 'next' })
-```
-
-**Roles and commands** (`Command<R>`; a command above the role fails with `error.code: 'forbidden'`, and the TypeScript type withholds `send` from a viewer):
-
-| Role | Reads | `send(cmd)` |
-| --- | --- | --- |
-| `'viewer'` | room tracks, slide state (no server request) | none |
-| `'admin'` | + presenters, while a stream is live | `{ do: 'promote' \| 'demote', who: string }`, `{ do: 'slide', to: 'next' \| 'prev' \| number }`, `{ do: 'play', video: number }`, `{ do: 'pause' }`, `{ do: 'stop' }` |
-| `'owner'` | + stream key | + `{ do: 'generate' \| 'reset' \| 'revoke' \| 'link' }`, `{ do: 'present', file: string }` |
-
-- `slide` / `play` / `pause` / `stop` are published to the presentation bot; they do nothing while `show.tag` is `'none'`.
-- Server writes go one at a time: another write while one is pending fails with `code: 'busy'` and `retry: { tag: 'at', ms }`. `present` needs a held stream key (`code: 'noKey'` otherwise).
-- The module never promotes a wallet on its own; an admin joins as presenter with `{ do: 'promote', who: state.me }`.
-
-**State** (`State`):
-- `{ tag: 'connecting', role, at, tries }` → realm read pending, retried with backoff.
-- `{ tag: 'unavailable', error }` → `error.code === 'preview'` in local preview; final.
-- `Following`: `role`, `me` (lowercased address), `stream: { tag: 'off' } | { tag: 'live', source: { identity, kind, size? } }` with `kind: 'presentation' | 'screen' | 'cast' | 'rtmp' | 'other'`; `video: 'loading' | 'playing' | 'stalled' | 'paused' | 'error'` (from the first shown screen's `videoEventsSystem` state); `key` (`'hidden'` for non-owners; owner: `'unknown' | 'none' | 'expired' | 'revoked'`, or `'active' | 'expiring' | 'replaced'` with `key: { key, endsAt, url?, links?: { stream, watch } }`; `'expiring'` = under 24 h left, `'replaced'` = another admin made a new key); `presenters: string[]`; `show: { tag: 'none' | 'detected' } | { tag: 'showing', slides: { id, file, slide, count, videos, video, size? } }` (`slides.video: 'idle' | 'loading' | 'playing' | 'paused' | 'error'`); `error?: CastError`.
-- `{ tag: 'closed' }` after `close()`.
-
-**`CastError`**: `{ code, of, status, message, retry }`, `code: 'preview' | 'forbidden' | 'pending' | 'live' | 'busy' | 'noKey' | 'timeout' | 'rejected' | 'unavailable' | 'invalid'`, `retry: { tag: 'never' } | { tag: 'at', ms }`. A failed read retries no sooner than its period, then with backoff up to 5 min.
-
-**Budget per handle**: tracks once a second and slide packets four times a second (both local to the explorer), each server read (stream key, presenters) at most once a minute, one write at a time. Several handles share one subscription to the `presentation` comms topic.
-
-**Screen shape**: `ratio(state)` is the slide size while a presentation shows, else the stream's size where the explorer reports it (Unity does, the web Explorer does not), else `0`. `contain([w, h], ratio)` returns the largest `[w, h]` of that ratio inside the box. `show(screen, false)` leaves the scale alone; calling it on a fitted screen restores its original size.
 
 ### Video Events
 
@@ -211,52 +127,19 @@ cast.send({ do: 'slide', to: 'next' })
 import { videoEventsSystem, VideoState } from '@dcl/sdk/ecs'
 
 videoEventsSystem.registerVideoEventsEntity(entity, (event) => {
-  console.log('State:', event.state)          // VideoState enum
-  console.log('Time:', event.currentOffset)   // Current playback time
-  console.log('Length:', event.videoLength)    // Total duration
+  if (event.state === VideoState.VS_ERROR) console.log('video failed')
+  console.log('Time:', event.currentOffset, 'of', event.videoLength) // seconds
 })
 
-// Poll current state
-const state = videoEventsSystem.getVideoState(entity)
+videoEventsSystem.getVideoState(entity)          // latest PBVideoEvent | undefined, without a callback
+videoEventsSystem.hasVideoEventsEntity(entity)   // boolean
+videoEventsSystem.removeVideoEventsEntity(entity)
 ```
 
-**VideoState values:** `VS_READY`, `VS_PLAYING`, `VS_PAUSED`, `VS_ERROR`, `VS_BUFFERING`, `VS_SEEKING`, `VS_LOADING`, `VS_NONE`
+**VideoState values:** `VS_NONE`, `VS_ERROR`, `VS_LOADING`, `VS_READY`, `VS_PLAYING`, `VS_BUFFERING`, `VS_SEEKING`, `VS_PAUSED`.
 
-### Multiple Screens, One Video
+**Re-registration preserves the last-reported state:** calling `registerVideoEventsEntity` on an already-registered entity replaces the callback, and the new one does not replay a state change already reported. The same holds for `assetLoadLoadingStateSystem.registerAssetLoadLoadingStateEntity`: re-registering keeps the count of already-reported events.
 
-```typescript
-// One VideoPlayer, shared across screens
-VideoPlayer.create(screen1, { src: 'assets/Videos/shared.mp4', playing: true })
-const tex = Material.Texture.Video({ videoPlayerEntity: screen1 })
-Material.setBasicMaterial(screen1, { texture: tex })
-Material.setBasicMaterial(screen2, { texture: tex })
-```
+### Confirm the preview loop limitation
 
-### Video Limits
-
-| Quality Setting | Max Simultaneous Videos |
-|----------------|------------------------|
-| Low | 1 |
-| Medium | 5 |
-| High | 10 |
-
-## AudioAnalysis (Advanced)
-
-Real-time amplitude + 8-band frequency data from any `AudioSource`, `AudioStream`, or `VideoPlayer`. Used for music visualizers, reactive environments, and beat-synced animations. Desktop: all three sources. Mobile: `AudioSource` only (`AudioStream`/`VideoPlayer` read 0; band values differ by a constant factor).
-
-```typescript
-import { AudioAnalysis, AudioAnalysisView } from '@dcl/sdk/ecs'
-
-// Enable on an entity that already has AudioSource / AudioStream / VideoPlayer
-AudioAnalysis.createAudioAnalysis(audioEntity)
-
-// Pre-allocate the view ONCE; reuse every frame
-const view: AudioAnalysisView = { amplitude: 0, bands: new Array<number>(8) }
-
-engine.addSystem(() => {
-  AudioAnalysis.readIntoView(audioEntity, view)
-  // view.amplitude (number) and view.bands[0..7] are now populated
-})
-```
-
-For full coverage (modes, gains, gotchas, and a complete visualizer example) see the dedicated `audio-analysis` skill.
+For a scene-local video that does not loop in local preview (`SKILL.md` → *VideoPlayer*): take the file's `hash` from `GET /content/entities/scene?pointer=<x,y>` on the preview server, then request `/content/contents/<hash>` with `Range: bytes=0-127`. The preview route ignores `Range` and returns the whole file with `200`; `200` instead of `206` is this limitation. Deployed scenes' content servers answer ranges with `206`.

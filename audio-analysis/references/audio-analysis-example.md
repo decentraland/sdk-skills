@@ -1,17 +1,6 @@
 # AudioAnalysis — Music Visualizer Example
 
-Full reference scene from the merged `sdk7-goerli-plaza/audio-visualization` example. Plays a music track, drives a pulsing sphere from `amplitude`, and an 8-bar equalizer from `bands[0..7]`.
-
-## File layout
-
-```
-src/
-  components.ts   — custom tag components (VisualAmplitude, VisualBar)
-  factory.ts      — entity factories for the visual elements
-  index.ts        — main(): wires audio + analysis + reactive systems
-assets/Audio/
-  Vexento.mp3     — source audio file
-```
+Plays a music track, drives a pulsing sphere from `amplitude`, and an 8-bar equalizer from `bands[0..7]` (from `decentraland/sdk7-goerli-plaza/audio-visualization`).
 
 ## src/components.ts
 
@@ -21,8 +10,6 @@ import { Schemas, engine } from '@dcl/sdk/ecs'
 export const VisualAmplitude = engine.defineComponent('amplitude', {})
 export const VisualBar = engine.defineComponent('bar', { index: Schemas.Number })
 ```
-
-`VisualAmplitude` is a tag (no fields) that marks the sphere reacting to overall amplitude. `VisualBar` carries a band index (0..7) so each bar knows which band to read.
 
 ## src/factory.ts
 
@@ -129,21 +116,12 @@ export function main() {
 }
 ```
 
-## Why the systems are split
-
-System 1 reads the analysis into the shared `currentAnalysis` view.
-Systems 2 and 3 are pure consumers — they read from the view but never call `readIntoView` themselves.
-
-This is the canonical pattern: **one read-into-view system per analyzed entity per frame, N consumer systems**. It avoids duplicate component reads when many systems react to the same audio source.
+Keep this split: **one read-into-view system per analyzed entity per frame, N consumer systems** that only read the view.
 
 ## Variations
 
 - **Tint instead of scale** — replace `Material.setPbrMaterial` calls in consumer systems with a per-frame mutation: `Material.getMutable(entity).material.pbr.albedoColor = Color4.create(amp, 0, 1 - amp, 1)`. Be aware mutating Material every frame is expensive — prefer scale/position changes.
 - **Light reactivity** — drive `LightSource.intensity` from `view.amplitude * peakIntensity`.
 - **Particle reactivity** — drive `ParticleSystem.rate` from a band, e.g. `ParticleSystem.getMutable(fx).rate = 10 + view.bands[0] * 100` for bass-driven sparks.
-- **VideoPlayer source** — swap `AudioSource.create(...)` for `VideoPlayer.create(...)` on the same entity; analysis still works because the renderer's MediaPlayerComponent exposes the same audio frame buffer.
+- **VideoPlayer source** — swap `AudioSource.create(...)` for `VideoPlayer.create(...)` on the same entity (desktop only: it reads `0` on mobile).
 - **Smoothing** — bands jitter frame-to-frame. Lerp toward the new value: `smoothed[i] += (raw[i] - smoothed[i]) * 0.2 * dt * 60` for a noticeably calmer animation.
-
-## Source
-
-Adapted from the merged example at `decentraland/sdk7-goerli-plaza/audio-visualization`.

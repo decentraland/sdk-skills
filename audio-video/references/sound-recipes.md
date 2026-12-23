@@ -1,6 +1,6 @@
 # Sound recipes from real recordings
 
-Layer recipes a creator approved for a horror scene, several called "excellent" (2026-11). Every layer is a real field recording (sources: `free-audio-sources.md`). Rates are **varispeed**: pitch and speed change together (`ffmpeg` `asetrate`, or a REAPER item `PLAYRATE` with preserve-pitch off; `sound-design.md` → *Processing*).
+Layer recipes a creator approved for a horror scene. Every layer is a real field recording (sources: `free-audio-sources.md`). Rates are **varispeed**: pitch and speed change together (`ffmpeg` `asetrate`, or a REAPER item `PLAYRATE` with preserve-pitch off; `sound-design.md` → *Processing*).
 
 | Sound | Made from |
 |---|---|
