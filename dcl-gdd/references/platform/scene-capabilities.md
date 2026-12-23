@@ -77,7 +77,7 @@ pointer capture, so plan recovery.
   pointer handler can take input meant for the world. Validate touch targets and overlap with client
   controls on the device.
 - **Labels above players:** `AvatarNametag` (SDK **7.28.0+**) shows roles, teams or public status above the
-  normal name, without changing the account or team state. Mobile support is missing or partial: plan a UI
+  normal name, without changing the account or team state. The mobile app never draws it on other players: plan a UI
   roster or attached world label. If hiding names matters, check the target renderer
   ([nametag evidence](sdk-scene-examples.md#nametag-evidence)).
 - **World labels and groups:** labels keep stations readable; hiding a group can reveal a clue set or a

@@ -56,7 +56,7 @@ Trailers and footage posts show the game, not Decentraland's interface. **Record
 
 1. **Index** before cutting: copy `{baseDir}/scripts/footage_index.py` to `promote/tools/` and run `python3 promote/tools/footage_index.py [<other folders>]` (not while the scene's Explorer preview is up: it writes `promote/footage/_index/`, or pass `--out` outside the scene).
 2. `INDEX.md` lists every recording (size, shape, length, fps, date) with contact sheets of one timestamped frame per second, and a notes column kept across re-runs: note there what each recording shows and which moments are first-session. Pick `trimStart` from a sheet's timestamp; re-run after adding recordings (unchanged files are kept).
-3. **Screen the chosen windows at 1 frame per second** for what must stay out: spoilers, other players' names or chat with personal details, and anything the post's rules exclude.
+3. **Screen the chosen windows at 1 frame per second** for what must stay out: spoilers, other players' names, chat or avatars unless they consented, any personal details, and anything the post's rules exclude.
 4. Phone captures are wider than 16:9: `objectFit: cover` crops the sides, so check the subject is still in frame.
 
 ## Rung 2: record takes from the Explorer
@@ -69,7 +69,7 @@ Trailers and footage posts show the game, not Decentraland's interface. **Record
 
 Both frame sources end as the same `$CAPTURE_OUT/<take>.mp4` (1920×1080, constant 30 fps, H.264, no audio unless `--audio-device` is given):
 
-- **Screen recording, preferred** (`take … --screen --display N`, macOS): smooth motion at the display's own rate. **Read `{baseDir}/references/screen-recording-macos.md` first**: the permission check, privacy, and launching and placing the window. On Windows or Linux the creator records with OBS while the script drives the takes. It records whatever UI is up, so hide it first.
+- **Screen recording, preferred** (`take … --screen --display N`, macOS): smooth motion at the display's own rate. **Read `{baseDir}/references/screen-recording-macos.md` first**: the permission check, privacy, and launching and placing the window. On Windows or Linux the creator records with OBS while the script drives the takes. **Privacy, on every OS:** first ask the creator to turn on Do Not Disturb and move chats, mail and private windows off the recorded display. It records whatever UI is up, so hide it first.
 - **Frame bursts, when screen recording is unavailable** (`take …` without `--screen`): 12–14 frames/s at 1920 wide on Apple Silicon, world-only (no HUD, no letterbox bars), real-time but stepped motion (`assemble … --smooth` interpolates, better for pans than for cuts). `Recorder(ex, world_only=False)` in your own driver keeps the game's HUD (combo, fuel, timer, pickup toasts), which suits an ad.
 
 ### Driving the player

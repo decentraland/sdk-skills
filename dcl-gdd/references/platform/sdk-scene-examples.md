@@ -11,7 +11,8 @@ The file to read is `src/index.ts` unless another is named.
 **What an example proves.** The code was read, not built or played. An entry points to an API and a
 pattern, not a finished mechanic; a test's expected result or label is not an observed result.
 Ownership, shared state, cancellation, cleanup and target-client checks stay your work. Most packages
-declare `^7.24.5`, which proves neither the version that ran nor mobile support. Check code and asset
+declare `^7.24.5`, which proves neither the version that ran nor mobile support; some use
+`latest`, `auth-server` or a feature-branch build. Copy the pattern, not the `package.json`. Check code and asset
 licenses before copying: no license was found in the repository root.
 
 Choose a game task: [nearby actions and sight](#nearby-actions-and-sight-queries) ·

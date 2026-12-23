@@ -110,7 +110,7 @@ Audience fit over trend: a format from r/gaming's front page is not a model for 
 
 - `experiment`: the one small, cheap thing to run first (a challenge, a hosted night, a role, a post in one venue), with the venue named.
 - `first_20`: how the creator finds and messages 20 of the 100 by hand (which thread, which mods, which small creators), no spam. Genuine outside players, not colleagues.
-- `got_it`: the five checks (joined · got it · enjoyed it · returned within 7 days · brought anyone) and what "got it" means for this game (completed the first room, finished one round).
+- `got_it`: only what "got it" means for this game (completed the first room, finished one round). `build_kit.py` adds the five checks (joined · got it · enjoyed it · returned within 7 days · brought anyone) itself.
 - `stop_rule`: written before the test. "Fewer than 6 of 20 return in a week: change the pitch or the venue, do not buy ads." The deck: if 20 hand-picked players do not enjoy it, 2,000 of ads will not fix it.
 - `days`: the seven-day assignment adapted to this scene (defaults in `build_kit.py`: find three places → collect evidence → name the 100 and design for them → make contact and launch one experiment → watch what players do → report and recommend repeat, change or stop).
 
