@@ -1,12 +1,12 @@
 # Coded UI — free-form React-ECS
 
-Read this only when **Choosing the mode** in `SKILL.md` sent a UI (or one panel of it) to the coded path: the UI is data-driven or dynamic in a way the Creator Hub UI editor cannot represent. Everything in `SKILL.md` about elements, sizing, placement and pointer blocking still applies. This file adds the freedom the editor takes away — and the rules that come with it. Full prop tables live in `ui-components.md`.
+Read this only when **Choosing the mode** in `SKILL.md` sent a UI (or one panel of it) to the coded path. Everything in `SKILL.md` about elements, sizing, placement and pointer blocking still applies. Prop tables: `ui-components.md`.
 
 ## Setup
 
 ### File: src/ui.tsx
 
-Use this path only in a scene with no editable component under `src/ui/`. Once one exists, the Creator Hub moves `src/ui.tsx` to `src/ui.tsx.bak` and deletes it on every aggregator regeneration, so the coded UI disappears without an error: put it in a module outside `src/ui/` registered with `addUiRenderer` instead (**Hybrid scenes** below).
+Use this path only in a scene with no editable component under `src/ui/`: the Creator Hub deletes the file otherwise (`SKILL.md` → **Setup (editable)**), so there the coded UI goes in a module outside `src/ui/` (**Hybrid scenes** below).
 
 ```tsx
 import ReactEcs, { ReactEcsRenderer, UiEntity, Label, Button } from '@dcl/sdk/react-ecs'
@@ -21,8 +21,6 @@ const MyUI = () => (
       alignItems: 'center'
     }}
   >
-    {/* Labels always declare an explicit box — an unset text dimension is
-        measured on Bevy but contributes 0 to layout on Unity. */}
     <Label value="Hello Decentraland!" fontSize={24} uiTransform={{ width: 400, height: 40 }} />
   </UiEntity>
 )
@@ -32,93 +30,56 @@ export function setupUi() {
 }
 ```
 
-### File: src/index.ts
-
-```typescript
-import { setupUi } from './ui'
-
-export function main() {
-  setupUi()
-}
-```
-
-Canonical renderer call — use verbatim unless the user specifies otherwise:
-
-```tsx
-ReactEcsRenderer.setUiRenderer(MyUI, { virtualWidth: 1920, virtualHeight: 1080 })
-```
-
-Only one `setUiRenderer` per scene. **A second call does not throw — it silently overwrites the first** (`system.ts` just assigns `uiComponent = ui`), so only the last root renders and the earlier UI vanishes with no error. Independent modules go through `addUiRenderer` (below). The renderer function may also return an **array** — `setUiRenderer(() => [PanelA(), PanelB()])` — where later items render on top of earlier ones.
+Call `setupUi()` from `main()` in `src/index.ts`. The `setUiRenderer` call above is the canonical one: use it verbatim unless the user specifies otherwise, and only once per scene.
 
 ## DEFAULT RULE: always set the virtual screen size to 1920x1080
 
-The SDK uses a virtual screen to scale UI consistently across display resolutions: when a virtual size is active, all pixel values in `uiTransform` are relative to the virtual canvas, not the physical screen.
+With a virtual size active, every pixel value in `uiTransform` is relative to the virtual canvas, not the physical screen. **Pass `{ virtualWidth: 1920, virtualHeight: 1080 }` to `setUiRenderer` and `addUiRenderer` by default, without waiting for the user to ask.** Deviate only if the user explicitly requests another reference resolution. Stating the size is version-safe: the layout is the same on both sides of the version gate below.
 
-**Whenever you generate coded UI, pass `{ virtualWidth: 1920, virtualHeight: 1080 }` to `setUiRenderer` and `addUiRenderer` by default — without waiting for the user to ask.** Only deviate if the user explicitly requests a different reference resolution. (The editable aggregator is generated without options and gets the platform default — the same canvas.)
-
-Why: pixel values are only meaningful against a reference resolution. Stating it pins the layout intent instead of leaving it to a per-platform default that differs between mobile and desktop. `1920x1080` matches the most common displays and the assumption in most community examples.
-
-The options argument is optional at the API level. **On SDK 7.26.0+, omitting it does not mean "no scaling"** — a platform default applies:
+What each case gives on SDK 7.26.0+:
 
 | Case | Resulting virtual screen |
 |---|---|
-| No virtual size passed, non-mobile | `1920x1080` |
-| No virtual size passed, mobile | `1600x720` |
-| A 16:9 size passed (e.g. `1920x1080`), mobile | overridden to `1600x720`, logged once to console |
+| No virtual size passed | `1920x1080`; `1600x720` on mobile |
+| A 16:9 size passed (e.g. `1920x1080`) | used as is; overridden to `1600x720` on mobile, logged once to console |
 | A non-16:9 size passed | used as-is on every platform |
-| A size with any value `<= 0` | virtual screen **disabled** — raw canvas pixels, no scaling. Silent: this is the documented opt-out |
-| Only one of the two dimensions passed | also **disabled** (both are required), and logged once per size — treated as a mistake, not an opt-out |
+| A size with any value `<= 0` | virtual screen **disabled**: raw canvas pixels, no scaling. This is the silent, documented opt-out (`{ virtualWidth: 0, virtualHeight: 0 }`); only if the user explicitly asks |
+| Only one of the two dimensions passed | also **disabled**, logged once per size. Never emit a single dimension |
 
-The mobile 16:9 override exists because phone screens are much wider than 16:9 — a 16:9 canvas would letterbox the UI there.
-
-So on 7.26.0+, `{ virtualWidth: 0, virtualHeight: 0 }` — not omitting the options — is how you opt into raw-pixel layout. Only do that if the user explicitly asks. **Below 7.26.0 there are no defaults: omitting the options is what disables scaling.** Because the default rule has you pass the size explicitly either way, generated code behaves identically on both sides of that boundary.
-
-The virtual size is scene-wide, resolved as: the size on `setUiRenderer` wins → else the first `addUiRenderer` that passed one → else the platform default. Options carrying only a `screenInset` or `zIndex` don't count as a passed size. `setUiRenderer` wins the arbitration if it mentions *either* dimension, even when the size is incomplete and therefore invalid — `setUiRenderer(ui, { virtualWidth: 1920 })` disables the virtual screen for the whole scene and discards a valid size passed to any `addUiRenderer`. Never emit a single dimension.
-
-API (verified against `@dcl/react-ecs` `src/system.ts`):
+The virtual size is scene-wide: the size on `setUiRenderer` wins → else the first `addUiRenderer` that passed one → else the platform default. Options carrying only a `screenInset` or `zIndex` don't count as a passed size. `setUiRenderer` wins if it mentions *either* dimension, so `setUiRenderer(ui, { virtualWidth: 1920 })` disables the virtual screen for the whole scene and discards a valid size passed to any `addUiRenderer`.
 
 ```ts
 type UiScreenInset = 'device' | 'interactable' | 'none'
 type UiRendererOptions = {
-  virtualWidth?: number   // optional
-  virtualHeight?: number  // optional
-  screenInset?: UiScreenInset  // defaults to 'device'
-  zIndex?: number              // 7.29.0+; stacking between renderers, higher in front. Default: first-render order, main UI at the back within a tick
+  virtualWidth?: number
+  virtualHeight?: number
+  screenInset?: UiScreenInset  // 7.26.0+, per renderer; defaults to 'device'
+  zIndex?: number              // 7.29.0+, per renderer; stacking between renderers, higher in front
 }
 setUiRenderer(ui: UiComponent, options?: UiRendererOptions): void
 addUiRenderer(entity: Entity, ui: UiComponent, options?: UiRendererOptions): void
 ```
 
-`screenInset` picks the area a renderer's UI is positioned in and is **per renderer**; `zIndex` stacks whole renderers. Both are detailed in `ui-components.md` (→ screenInset, → Renderer zIndex). **Do NOT wrap UI in `<ScreenInsetArea>` / `<InteractableArea>` while leaving the matching `screenInset` on the renderer** — the inset is applied twice. Rely on `screenInset`, or pass `screenInset: 'none'` and place the wrapper yourself.
+`screenInset` and the wrapper components (never both): `ui-components.md` → *screenInset, ScreenInsetArea and InteractableArea*. Stacking: → *Renderer zIndex*.
 
 ## SDK VERSION GATE: 7.26.0 changed three UI-layout behaviors
 
-**Check the scene's `@dcl/sdk` version in its `package.json` before relying on any row below.** `"latest"`, `"^7.x"` or a fresh `create-scene` project means current, so assume 7.26.0+ unless the pin says otherwise. (The editable path requires 7.26.0+ outright, so this gate only matters for coded UI on older scenes.)
+**Check the scene's `@dcl/sdk` version in its `package.json` before relying on any row below.** `"latest"`, `"^7.x"` or a fresh `create-scene` project means current, so assume 7.26.0+ unless the pin says otherwise.
 
 | Behavior | 7.26.0 and later | Below 7.26.0 |
 |---|---|---|
-| **Virtual screen default** | Omitting the size applies `1920x1080` (`1600x720` mobile); a 16:9 size is overridden to `1600x720` on mobile; `<= 0` disables scaling | No default at all — omitting the size means raw canvas pixels, no scaling. `virtualWidth` / `virtualHeight` are **required** when the options object is passed |
-| **`screenInset` option** | Exists, defaults to `'device'` — UI is inset from the device safe area automatically | **Does not exist.** Passing it is a type error. To inset UI you must wrap it in `<ScreenInsetArea>` / `<InteractableArea>` yourself |
+| **Virtual screen default** | the table above | No default: omitting the options means raw canvas pixels, no scaling. `virtualWidth` / `virtualHeight` are **required** when the options object is passed |
+| **`screenInset` option** | Exists, defaults to `'device'` | **Does not exist** (passing it is a type error). Wrap in `<ScreenInsetArea>` / `<InteractableArea>` yourself |
 | **UI scale factor and `vw` / `vh`** | `Math.min(canvasWidth / virtualWidth, canvasHeight / virtualHeight)`; `1vw` is 1% of canvas width, as in CSS | Both additionally divide by `devicePixelRatio`, so the same pixel value renders smaller on a high-density screen |
 
-What this means when writing code:
-
-- **Passing the virtual size explicitly is version-safe** — same layout on both sides. Prefer it always.
-- **`screenInset` is not version-safe.** Only emit it on 7.26.0+. Below that, wrap in `<ScreenInsetArea>` instead — the wrapper is *correct* there, since there is no renderer-level inset to double up with. The renderer `zIndex` option is 7.29.0+.
-- **Any code that recomputes the scale factor by hand must match the scene's SDK version** — most commonly drag sliders. Below 7.26.0 the `devicePixelRatio` divisor belongs in that formula; from 7.26.0 it does not. See `drag-slider.md`.
-- **When migrating a scene up to 7.26.0+**, expect two visible shifts: UI that previously had no scaling now scales against a default virtual screen, and UI gains a device inset on mobile. An existing `<ScreenInsetArea>` wrapper starts double-applying — drop it or pass `screenInset: 'none'`.
+- **Code that recomputes the scale factor by hand must match the scene's SDK version** (most commonly drag sliders, `drag-slider.md`).
+- **When migrating a scene up to 7.26.0+**, expect UI that had no scaling to scale against a default virtual screen, and UI to gain a device inset on mobile. An existing `<ScreenInsetArea>` wrapper starts double-applying: drop it or pass `screenInset: 'none'`.
 
 ## Convention: root `<UiEntity>` sets `width: '100%', height: '100%'`
 
-Set it on the root returned to `setUiRenderer` / `addUiRenderer` whenever the UI uses absolute positioning. Do this by default. Rationale (**empirically verified**, tested in-engine June 2026):
+Do this by default on the root returned to `setUiRenderer` / `addUiRenderer`. Without a full-canvas root, absolute-positioned children may fail to render: a `top-right` child disappeared while a `bottom-left` one rendered correctly. A UI laid out only with flow / `margin` works with a smaller root, but the full-canvas root never hurts.
 
-- Without a full-canvas root, absolute-positioned children using `position: { top, right }` may fail to render entirely. In testing, a root with no explicit `width`/`height` caused a `top-right` positioned child to disappear while a `bottom-left` child rendered correctly. Adding the size fixed it.
-- A full-canvas root gives absolute-positioned children a known, full-screen positioning context — the implicit assumption most HUD code makes.
-- It avoids edge-case layout surprises with Yoga's default sizing for unspecified `width`/`height`.
-
-Some engine test scenes that lay everything out with flow / `margin` (no absolute children) use a smaller root (`90%`, `50%`) and render fine — a full-canvas root is the safe default and never hurts.
-
-**The corollary: that full-canvas root — and every other `100%`×`100%` wrapper — must stay pointer-transparent.** `uiTransform` and `uiBackground` only; never a listener, never `pointerFilter: 'block'` (`SKILL.md` → **Pointer blocking**).
+That root, and every other `100%`×`100%` wrapper, must stay pointer-transparent (`SKILL.md` → **Pointer blocking**).
 
 ## addUiRenderer (independent UI modules)
 
@@ -126,9 +87,7 @@ Some engine test scenes that lay everything out with flow / `margin` (no absolut
 
 A scene that only ever calls `addUiRenderer` still gets the platform default virtual screen and the default `'device'` inset — the defaults are not tied to the main renderer. The virtual size passed here is ignored if `setUiRenderer` already passed one; `screenInset` and `zIndex` are honored per renderer.
 
-Register renderers at startup without waiting for the platform: react-ecs resolves the virtual size from the options and `isMobile()` on every tick (`resolveVirtualSize` in `system.ts`), so a renderer registered before the explorer answers moves to `1600x720` by itself on a phone. Wait for `getPlatform()` only for values your own code computes from it (a per-window scale, a layout table).
-
-By convention the root returned to `addUiRenderer` follows the same shape as `setUiRenderer`: a full-canvas wrapper containing any absolute-positioned children.
+Register renderers at startup without waiting for the platform: react-ecs resolves the virtual size from the options and `isMobile()` on every tick, so a renderer registered before the explorer answers moves to `1600x720` by itself on a phone. Wait for `getPlatform()` only for values your own code computes from it (a per-window scale, a layout table).
 
 ```tsx
 import ReactEcs, { ReactEcsRenderer, UiEntity, Label } from '@dcl/sdk/react-ecs'
@@ -151,14 +110,12 @@ export function setupWidget() {
 // ReactEcsRenderer.removeUiRenderer(owner)
 ```
 
-Renderers stack in the order they first render, the latest on top (main UI at the back within a tick). To pin a module in front or behind regardless, pass `zIndex` in the options (SDK 7.29.0+; `0` means "unset", use a negative value to push behind):
+To pin a module in front of or behind the others, pass `zIndex` (7.29.0+; `0` means "unset"; stay below `1000`: `ui-components.md` → *Renderer zIndex*):
 
 ```tsx
 // A modal registered at module load, but meant to cover every later HUD element
 ReactEcsRenderer.addUiRenderer(owner, Modal, { virtualWidth: 1920, virtualHeight: 1080, zIndex: 100 })
 ```
-
-Keep scene renderers below `1000` — the Admin Tools smart item's toolkit UI lives there (`ui-components.md` → Renderer zIndex).
 
 **Mount a large panel only while it is open.** `addUiRenderer` on open and `removeUiRenderer` once its exit animation has finished: a closed panel then costs nothing per frame, and the re-added renderer is the newest, so it lands on top of whatever opened since. Guard the delayed removal with a token so a quick reopen is not torn down:
 
@@ -193,8 +150,8 @@ export function main() {
 }
 ```
 
-- The aggregator passes no size, so the `addUiRenderer` size becomes the scene-wide virtual size: `1920x1080` on desktop, overridden to `1600x720` on mobile — identical to the platform defaults the editable roots are designed against, so nothing shifts (follows from `getActiveVirtualSize` / `resolveVirtualSize` in `system.ts`).
-- The coded renderer gets the default `'device'` inset once (no extra wrapper), while the editable `device` roots are inset twice on mobile (`SKILL.md` → **The aggregator**). On desktop both are zero.
+- The aggregator passes no size, so the `addUiRenderer` size becomes the scene-wide one. `1920x1080` equals the platform defaults the editable roots are designed against, so nothing shifts.
+- The coded renderer gets the default `'device'` inset once, while editable `device` roots are inset twice on mobile (`editor-behavior.md` → *Scene Inset*).
 - Use the renderer `zIndex` option to put the coded panel above or below the editable HUD deterministically instead of relying on registration order.
 - Keep the coded module's own state and systems in its file; the editable roots' `state` objects stay the driver's business. Tell the user which panel is not editable and why.
 
@@ -221,7 +178,7 @@ const GameUI = () => (
     {/* Menu - conditionally shown */}
     {showMenu && (
       <UiEntity
-        uiTransform={{ width: 300, height: 400, positionType: 'absolute', position: { top: '50%', left: '50%' } }}
+        uiTransform={{ width: 300, height: 400, positionType: 'absolute', position: { top: '50%', left: '50%' }, margin: { top: -200, left: -150 } }}
         uiBackground={{ color: Color4.create(0.1, 0.1, 0.1, 0.9) }}
       >
         <Label value="Game Menu" fontSize={24} textWrap="nowrap" uiTransform={{ width: '100%', height: 40, margin: { bottom: 12 } }} />
@@ -235,9 +192,12 @@ export function addScore(points: number) { score += points }
 export function toggleMenu() { showMenu = !showMenu }
 ```
 
-`display: 'none'` hides an element without removing it. UI renders as a 2D overlay on top of the 3D scene.
+The render function runs every frame, as a system at priority 100000 with no `dt`, so keep it to reading values:
 
-The render function runs every frame, as a system at priority 100000 with no `dt`, so keep it to reading values. Game state, timers and countdowns advance in your own systems, never in the render callback; and nothing in it may change on every call (`Math.random()`, `Date.now()` text), or every UI element it touches is re-sent every frame. Resolve atlas UVs, `UiTexture` objects and lookup tables once (at init or on first open) into module variables, and rebuild strings and colours only when their input changes. Replace an object you change, never mutate it in place: react-ecs diffs props by reference, then by `JSON.stringify`, so a `Color4` or `uvs` array changed in place is never seen (`SKILL.md` → **The driver pattern**). The same goes for a cache of `UiTexture` objects keyed by `src` alone: a caller that sets `filterMode` on the shared object changes it for every user of that image, unseen by the renderer. Key the cache by every texture field, or hand out copies.
+- Game state, timers and countdowns advance in your own systems, never in the render callback.
+- Nothing in it may change on every call (`Math.random()`, `Date.now()` text), or every UI element it touches is re-sent every frame.
+- Resolve atlas UVs, `UiTexture` objects and lookup tables once (at init or on first open) into module variables; rebuild strings and colours only when their input changes.
+- Replace an object you change, never mutate it in place (`SKILL.md` → **The driver pattern**). A cache of `UiTexture` objects keyed by `src` alone has the same trap: a caller that sets `filterMode` on the shared object changes it for every user of that image, unseen by the renderer. Key the cache by every texture field, or hand out copies.
 
 **`display: 'none'` skips the draw, not the render function.** A hidden element's props are still evaluated every frame, so every getter a pooled slot calls must answer before its feature is initialised and for an index past the current data: return a shared empty object (`EMPTY_ROW`), never `undefined.field`, and allocate nothing.
 
@@ -250,7 +210,7 @@ let health = 100
 
 const HealthBar = () => (
   <UiEntity
-    uiTransform={{ width: 200, height: 20, positionType: 'absolute', position: { bottom: 20, left: '50%' } }}
+    uiTransform={{ width: 200, height: 20, positionType: 'absolute', position: { bottom: 20, left: '50%' }, margin: { left: -100 } }}
     uiBackground={{ color: Color4.create(0.3, 0.3, 0.3, 0.8) }}
   >
     <UiEntity
@@ -317,7 +277,7 @@ The `100%`×`100%` backdrop deliberately has **no** pointer handler and no `poin
 
 ### Full-screen modal that hides the touch controls
 
-For UI that interrupts gameplay (scoreboard, results, shop, rules card). On mobile the native jump / E / F / interaction buttons are drawn **over** the interactable area, so a large panel is partly covered and taps there go to the client. Hide the controls while the modal is open and restore them on close. `TouchScreenControls` is a no-op on desktop, so no `isMobile()` guard is needed. Optional: freeze the avatar too with `InputModifier` (desktop and mobile; no effect only in the legacy web explorer). **If the modal is dismissed with a key (`IA_PRIMARY` on a title or ending card), hiding the controls removes the only way forward on mobile** — give the card a tappable `uiInputBinding={{ actions: [InputAction.IA_PRIMARY] }}` button, or bind the card itself, or leave the controls visible (`SKILL.md` → **Placement**, item 3). In a scene that uses the UI Designer's MobileHUD panel, this runtime toggle fights the panel's static call (`SKILL.md` → **MobileHUD**).
+For UI that interrupts gameplay (scoreboard, results, shop, rules card): hide the native controls while it is open and restore them on close. Why, the `showDefault()` / `showAll()` versions, and the tap path a key-dismissed card needs: `SKILL.md` → **Placement**, items 3 and 4. `TouchScreenControls` is a no-op on desktop, so no `isMobile()` guard is needed. In a scene with a MobileHUD panel this toggle fights the panel's static call (`SKILL.md` → **MobileHUD**).
 
 ```tsx
 import { engine, InputModifier, TouchScreenControls } from '@dcl/sdk/ecs'
@@ -336,7 +296,7 @@ export function openScoreboard() {
 
 export function closeScoreboard() {
   scoreboardOpen = false
-  TouchScreenControls.showDefault()  // 7.32.0+; restores the scene's starting button set, icons intact (showAll() would reveal all eight and drop the icons). Below 7.32.0 use showAll()
+  TouchScreenControls.showDefault()  // 7.32.0+; below it use showAll()
   TouchScreenControls.showJoystick()
   InputModifier.deleteFrom(engine.PlayerEntity)
 }
@@ -361,7 +321,7 @@ const Scoreboard = () => {
 }
 ```
 
-Always route every close path (close button, timer, leaving the area) through `closeScoreboard()` so the controls are never left hidden. `InputModifier` on the player is a single component shared by every feature, so this `deleteFrom` also lifts a lock that a cutscene or another panel set: in a scene with other movement locks, take and release the lock through one owner (**advanced-input** → *One owner for the player lock*). If the modal is a **rules card**, keep its content to 3–5 short lines or a diagram image (`{baseDir}/SKILL.md` → *Rules: show, don't tell*).
+Always route every close path (close button, timer, leaving the area) through `closeScoreboard()` so the controls are never left hidden. `InputModifier` on the player is a single component shared by every feature, so this `deleteFrom` also lifts a lock that a cutscene or another panel set: in a scene with other movement locks, take and release the lock through one owner (**advanced-input** → *One owner for the player lock*). If the modal is a **rules card**, keep its content to 3–5 short lines or a diagram image (`SKILL.md` → **Rules: show, don't tell**).
 
 ### Timed announcement
 
@@ -384,8 +344,7 @@ const Announcement = () => {
     <UiEntity
       uiTransform={{ width: '100%', height: '100%', positionType: 'absolute', alignItems: 'center', justifyContent: 'center' }}
     >
-      {/* Dark backing panel keeps white text legible over any background. Explicit sizes,
-          not auto-sizing from the text: an unset text dimension contributes 0 on Unity. */}
+      {/* Dark backing panel keeps white text legible over any background */}
       <UiEntity
         uiTransform={{ width: 900, height: 64, padding: { top: 8, bottom: 8, left: 24, right: 24 } }}
         uiBackground={{ color: Color4.create(0, 0, 0, 0.6) }}
@@ -412,7 +371,7 @@ Several toasts at once, queued per screen position. Rules (no `.map()` over a gr
 
 ### Scrollable container
 
-Set `overflow: 'scroll'` on a parent with fixed dimensions; content that exceeds it scrolls via drag or mouse wheel. The desktop client always draws both scrollbars on a scroll container, even when there is nothing to scroll (unity-explorer `UiElementUtils.cs`; react-ecs exposes no prop to hide them), and the scroll view takes the clicks over its area. Set `'scroll'` only while the content is taller than the box, and `'hidden'` otherwise. Values: `'hidden'` (clip), `'visible'` (overflow extends beyond parent), `'scroll'`.
+Set `overflow: 'scroll'` on a parent with fixed dimensions; content that exceeds it scrolls via drag or mouse wheel. The desktop client always draws both scrollbars on a scroll container, even when there is nothing to scroll (react-ecs has no prop to hide them), and the scroll view takes the clicks over its area. Set `'scroll'` only while the content is taller than the box, and `'hidden'` otherwise. Values: `'hidden'` (clip), `'visible'` (overflow extends beyond parent), `'scroll'`.
 
 ```tsx
 <UiEntity uiTransform={{ width: 300, height: 400, overflow: 'scroll', flexDirection: 'column' }}>
@@ -428,7 +387,7 @@ Set `overflow: 'scroll'` on a parent with fixed dimensions; content that exceeds
 </UiEntity>
 ```
 
-A typed function component rejects `key` (`TS2322`) unless its props type declares `key?: string | number`: React-ECS's JSX types have no `IntrinsicAttributes`. Add it to the props type; the component doesn't need to read it.
+A typed function component rejects `key` (`TS2322`) unless its props type declares `key?: string | number`. The component doesn't need to read it.
 
 Fixed header + scrollable body with `flexGrow: 1`:
 
@@ -458,22 +417,11 @@ For a collection that can grow large, render a fixed pool of slots addressed by 
       key={i}
       uiTransform={{ width: 70, height: 70, margin: 5, alignItems: 'center', justifyContent: 'center' }}
       uiBackground={{ color: Color4.create(0.3, 0.3, 0.3, 1) }}
-      uiText={{ value: item.name, fontSize: 10 }}
+      uiText={{ value: item.name, fontSize: 16 }}
       onMouseDown={() => selectItem(i)}
     />
   ))}
 </UiEntity>
-```
-
-### Hover events (hand-tracked)
-
-```tsx
-<UiEntity
-  uiTransform={{ width: 100, height: 40 }}
-  onMouseEnter={() => { isHovered = true }}
-  onMouseLeave={() => { isHovered = false }}
-  uiBackground={{ color: isHovered ? Color4.White() : Color4.Gray() }}
-/>
 ```
 
 ### Tween-driven motion
@@ -531,7 +479,7 @@ function getFrameUVs(col: number, row: number, totalCols: number, totalRows: num
 />
 ```
 
-**Rotating a UI image.** `uiTransform` has no rotation, so rotate the *sampled texture* instead: the explorer draws a stretched background as one 4-vertex quad that takes the four UV pairs verbatim, so spinning the UV quad around (0.5, 0.5) spins the image inside a box that never moves. Only the picture turns: the element's bounds, hit area, children and text stay axis-aligned. Keep the element square (the texture would squash on a non-square box) and keep the art inside the inscribed circle with a transparent margin: past 45° the corners of the quad sample outside 0–1 and the explorer clamps to the edge pixels (`wrapMode` defaults to `'clamp'` in the Unity explorer and is forwarded when set), so an opaque edge smears. Pattern from the [ui-animations](https://github.com/decentraland/sdk7-goerli-plaza/tree/main/ui-animations) example (`ui_components/UISpinner.tsx`, degrees); radians below.
+**Rotating a UI image.** `uiTransform` has no rotation, so rotate the *sampled texture*: spinning the UV quad around (0.5, 0.5) spins the image inside a box that never moves. Only the picture turns: bounds, hit area, children and text stay axis-aligned. Keep the element square (the texture would squash otherwise) and the art inside the inscribed circle with a transparent margin: past 45° the quad's corners sample outside 0–1 and clamp to the edge pixels (`wrapMode` defaults to `'clamp'`), so an opaque edge smears. Another worked example: [ui-animations](https://github.com/decentraland/sdk7-goerli-plaza/tree/main/ui-animations) (`ui_components/UISpinner.tsx`, degrees; radians below).
 
 ```tsx
 function rotate2D(angle: number, x: number, y: number, cx: number, cy: number): number[] {
@@ -567,7 +515,7 @@ engine.addSystem((dt: number) => { spinnerAngle = (spinnerAngle + dt * 5) % (Mat
 />
 ```
 
-### Stacked panels via array return (verified in test scene 81,-3)
+### Stacked panels via array return
 
 ```tsx
 ReactEcsRenderer.setUiRenderer(() => [Panel4(), Panel3(), Panel2(), Panel1()],
@@ -576,21 +524,11 @@ ReactEcsRenderer.setUiRenderer(() => [Panel4(), Panel3(), Panel2(), Panel1()],
 
 Each panel is a full-canvas root; later items render on top.
 
-### Uncontrolled input — clear trick (verified in test scene 81,-3)
-
-```tsx
-let clearInput = false
-function Panel() {
-  const inputValue = clearInput ? ' ' : ''
-  if (clearInput) clearInput = false
-  return <Input value={inputValue} onChange={(v) => { typed = v }} />
-}
-// on submit: typed = ''; clearInput = true
-```
-
 ### Responsive sizing from UiCanvasInformation
 
-For a share of the screen, use a percent literal (`width: '80%'`). A percent is never multiplied by the UI scale factor, while numbers and `px` are (`@dcl/react-ecs` `uiTransform/utils.ts`): a `%` box holding fixed-px children overflows whenever the screen is narrower or wider than the virtual canvas. Size a box that holds px content in px. `UiCanvasInformation.width` / `height` are raw canvas pixels, and every px value in `uiTransform` is multiplied by the UI scale factor, so feeding canvas pixels (or your own `canvas / 1920` factor) into a size applies the fit twice: far too big on a high-density screen, too small in a small window. When code needs the screen size in the units it lays out in (to place one element against another), divide by the same contain-fit factor react-ecs uses:
+- For a share of the screen, use a percent literal (`width: '80%'`). A percent is never multiplied by the UI scale factor, while numbers and `px` are, so a `%` box holding fixed-px children overflows whenever the screen is narrower or wider than the virtual canvas. Size a box that holds px content in px.
+- `UiCanvasInformation.width` / `height` are raw canvas pixels. Feeding them (or your own `canvas / 1920` factor) into a size applies the fit twice: far too big on a high-density screen, too small in a small window.
+- When code needs the screen size in the units it lays out in (to place one element against another), divide by the same contain-fit factor react-ecs uses:
 
 ```typescript
 // index.ts: canvas size in virtual px, refreshed each frame
@@ -617,18 +555,9 @@ Only with the virtual screen disabled (`{ virtualWidth: 0, virtualHeight: 0 }`, 
 
 **A cursor position goes through the same factor.** `PrimaryPointerInfo.screenCoordinates` is in canvas pixels: in a `screenInset: 'none'` renderer the virtual position is `x / scale`, `y / scale` with the one `scale` above, read every frame (the window can be resized). Mapping each axis on its own (`x / c.width * 1920`, `y / c.height * 1080`) drifts from the cursor on any window that is not 16:9, and the constants are wrong on mobile's `1600x720`. In an inset renderer, also subtract that area's margins first.
 
-### Dropdown driven externally
-
-Drive `selectedIndex` from a module variable to control it from prev/next buttons:
-
-```tsx
-<Dropdown options={['Option A', 'Option B', 'Option C']} selectedIndex={selectedIdx}
-  onChange={(idx) => { selectedIdx = idx }} fontSize={14} color={Color4.White()} disabled={false} />
-```
-
 ## Editable equivalents
 
-Every coded pattern above has an editable form; use it unless the pattern is genuinely data-driven.
+Use the editable form unless the pattern is genuinely data-driven.
 
 | Coded pattern | Editable form |
 |---|---|
@@ -642,4 +571,4 @@ Every coded pattern above has an editable form; use it unless the pattern is gen
 | computed UVs (spinner) | driver writes a `number[]` state variable bound to `uvs` |
 | `canvasInfo.width * 0.8` | a percent literal (`'80%'`), or a driver px variable converted to virtual px (Responsive sizing above) |
 | array-return stacking | tree order inside one root, or separate roots in the aggregator |
-| `TouchScreenControls` on open/close | driver reacts to `state.visible`; MobileHUD panel owns the static config |
+| `TouchScreenControls` on open/close | driver reacts to `state.visible` |

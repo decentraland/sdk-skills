@@ -1,8 +1,6 @@
 # Adapting an existing coded UI
 
-Recipes from porting a shipped production scene's UI (Genesis Plaza central plaza — ten HUD elements: skip hint, parkour timer, message banner, cinematic letterbox, confetti HUD, bookshelf popup, NPC dialog, error toast, position readout, show-debug panel). Eight of ten ported faithfully, one needed a mechanical redesign, one was out of reach. Every recipe below is what actually made the difference.
-
-Work through them in this order — each one removes a class of blocker, and later recipes assume the earlier ones are done.
+Work through these recipes in order: each one removes a class of blocker, and later ones assume the earlier ones are done.
 
 ## 0. Split the files first
 
@@ -33,7 +31,7 @@ ui.timeLabel = formatTime(elapsed)     // padStart / rounding lives here
 ui.playerCount = count + 1             // arithmetic lives here
 ```
 
-Multi-line `\n` literals inside the template are fine, so a whole debug block can be one Label. Markup like `<b>${state.score}</b>` is fine — it is literal text around a bare reference.
+Multi-line `\n` literals and markup like `<b>${state.score}</b>` are fine inside the template, so a whole debug block can be one Label.
 
 ## 2. Tween-driven animations → driver-eased bound variables
 
@@ -60,7 +58,7 @@ banner.panelColor = { ...banner.panelColor, a: t } // replace the object: an in-
 banner.textColor = { ...banner.textColor, a: t }
 ```
 
-Two practical limits found in the port:
+Two practical limits:
 
 - **Fading a whole subtree** needs one bound `Color4` per faded node. Fade the two or three load-bearing colors (card fill, border, body text) and let small accents pop in with the display gate instead of adding a variable per node.
 - **Animated font size** is bindable in principle but rarely worth a state variable per text node. Drop it.
@@ -86,8 +84,6 @@ const nextButton = useInteraction({
 <UiEntity {...nextButton}>
 ```
 
-The module-level flags and their pointer plumbing disappear entirely.
-
 ## 4. Visibility conditionals → active display gates
 
 ```tsx
@@ -108,7 +104,7 @@ const panel = useInteraction(
 </UiEntity>
 ```
 
-**Do not put the gate on the enclosing `100%`×`100%` wrapper**, even though the conditional you are replacing wrapped the whole subtree. `useInteraction` returns all four pointer listeners unconditionally — a base+active gate is still a handler-bearing element — and a full-screen element with a listener captures clicks over the entire screen, so the player can no longer click any other UI or anything in the world. The wrapper stays a plain literal-styled `UiEntity` doing positioning only; the gate sizes itself to the panel it hides. This was a real top-severity bug in a shipped scene; see `SKILL.md` → **Interaction layers** and `component-template.md` §4.
+**Do not put the gate on the enclosing `100%`×`100%` wrapper**, even though the conditional you are replacing wrapped the whole subtree: it would capture every click on screen (`SKILL.md` → **Pointer blocking**). The wrapper only positions; the gate sizes itself to the panel it hides.
 
 If the original kept rendering during a fade/shrink-out, use the two-variable pattern (`visible` intent + driver-owned `hidden` gate) so the exit animation stays visible — see `driver-pattern.md` §3.
 
@@ -171,9 +167,9 @@ Static percent **literals** in unbound keys (`width: '90%'`, `position: { left: 
 
 Write every size and position as a plain px number against the virtual canvas (desktop `1920x1080`, mobile `1600x720`) — any arithmetic in a style value freezes the node. If the source computed its sizes, evaluate the arithmetic once at the reference resolution and write the resulting number. The virtual canvas handles resolution scaling at runtime, so nothing needs to scale sizes in code.
 
-**This includes every `Label`**: give each one an explicit `uiTransform` `width` **and** `height`, and an explicit height to any container that stacks labels — never auto-size a panel from its text children. Coded UI leans on text intrinsic sizing constantly, and that is engine-dependent: Bevy measures rendered text into the layout, Unity gives an unset text dimension ~0 while still drawing the glyphs, so ported labels overlap and panels collapse on Unity while looking correct on Bevy. Wrapped text needs a height for its line count. The `<Label value={…} />` fragments earlier in this file show only the attribute under discussion and omit the box for brevity — real code always carries it.
+**This includes every `Label`**: coded UI leans on text intrinsic sizing constantly, so give each label, and each container that stacks labels, an explicit box (`SKILL.md` → **Sizing and mobile**). The `<Label value={…} />` fragments in this file omit it for brevity.
 
-While you are re-deriving the numbers, do the mobile pass: pressables at least ~48 px, body text ≥ 16 (≥ 20 for anything read while moving), and check that the vertical stack survives the shorter `1600x720` canvas. Where the structure genuinely cannot survive it, add a platform variant instead of shrinking everything.
+Do the mobile pass at the same time (same section). Where the structure cannot survive the shorter `1600x720` canvas, add a platform variant instead of shrinking everything.
 
 ## 10. What survives untouched
 
