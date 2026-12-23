@@ -1,6 +1,6 @@
 ---
 name: audio-video
-description: "Sound and video in Decentraland scenes with AudioSource, AudioStream and VideoPlayer. Use when the user wants sound effects (including UI click sounds), music, ambience, radio, live streams or DCL Cast presentations, or video screens, needs audio clips sourced or sound designed (real recordings, REAPER), or wants a soundscape with silences and stingers. For emotes see player-avatar; for audio-reactive visuals see audio-analysis."
+description: "Sound and video in Decentraland scenes (AudioSource, AudioStream, VideoPlayer): effects, UI clicks, music, ambience, radio, live streams, DCL Cast, video screens. Also for finding audio clips or designing a soundscape. Audio-reactive visuals → audio-analysis."
 ---
 
 # Audio and Video in Decentraland

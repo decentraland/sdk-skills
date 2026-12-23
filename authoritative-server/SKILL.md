@@ -1,6 +1,6 @@
 ---
 name: authoritative-server
-description: Build multiplayer Decentraland scenes with a headless Multiplayer Server, and debug deployed ones. Use when the user wants authoritative multiplayer, anti-cheat, server-side validation, persistent storage, or server messages, or asks to search/tail deployed server logs, investigate errors or restarts, or diagnose server CPU, memory or performance of a deployed Multiplayer Server. Do NOT use for basic CRDT multiplayer without a server (see multiplayer-sync).
+description: "Decentraland's headless Multiplayer Server: server-validated state, anti-cheat, persistent Storage and client/server messages. Also for investigating a deployed server's logs, errors, restarts, CPU or memory. Shared state without a server → multiplayer-sync."
 ---
 
 # Multiplayer Server

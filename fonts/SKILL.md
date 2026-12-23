@@ -1,6 +1,6 @@
 ---
 name: fonts
-description: "Fonts for Decentraland SDK7 text: the three built-in faces and custom fonts (fontSrc), either a .ttf shipped with the scene or a Google Fonts family name, for 3D and UI text. Use when the user wants a custom or branded typeface, wants to change a text's font, ships a .ttf, names a Google font, or asks why a custom font isn't showing. For text layout see build-ui; for placing 3D text see advanced-rendering."
+description: "Custom fonts (`fontSrc`) and the built-in faces for Decentraland 3D and UI text: ship a .ttf, name a Google Fonts family, or find out why a font is not showing. UI text layout → build-ui; placing 3D text → advanced-rendering."
 ---
 
 # Fonts in Decentraland

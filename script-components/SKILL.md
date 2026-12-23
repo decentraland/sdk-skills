@@ -1,6 +1,6 @@
 ---
 name: script-components
-description: "Writing .ts script files for the Creator Hub Script component — self-contained classes attached to individual entities. Use when the user wants to create a custom smart item, a reusable scripted entity, or write code that runs on a Creator Hub Script component. Do NOT use for regular scene index.ts code or global systems (see scene-runtime, add-interactivity)."
+description: "Write .ts scripts for the Creator Hub Script component: a class attached to one entity, with editor parameters, actions and events. Use for a custom Smart Item or a reusable scripted entity. Global systems and `src/index.ts` code → scene-runtime, add-interactivity."
 ---
 
 # Writing Script Components for Creator Hub

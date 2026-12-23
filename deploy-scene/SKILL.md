@@ -45,7 +45,7 @@ Before deploying, verify:
    npm install
    ```
 
-   `@dcl/sdk` and `@dcl/js-runtime` name an exact version in `package.json`, not `latest` or a caret range (a Multiplayer Server scene: the `auth-server` tag, **authoritative-server** → Setup), and `package-lock.json` is committed, so the deploy builds what you tested: **sdk-scenes** → *A feature that needs a newer SDK* → *Pin the SDK*.
+   `@dcl/sdk` and `@dcl/js-runtime` name an exact version in `package.json`, not `latest` or a caret range (a Multiplayer Server scene: the `auth-server` tag, **authoritative-server** → Setup), and `package-lock.json` is committed, so the deploy builds what you tested: `{baseDir}/../sdk-scenes/references/sdk-versions.md` → *Pin the SDK*.
 
 6. **Assets are within limits** — see the **optimize-scene** skill for full limit formulas per parcel count (triangles, entities, materials, textures) and the height limit, which on LAND is far lower than in the preview. Keep scene load time under 15 seconds by optimizing assets.
 

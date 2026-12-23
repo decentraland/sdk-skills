@@ -1,6 +1,6 @@
 ---
 name: advanced-input
-description: System-level input polling, player movement control, platform and language detection, and mobile on-screen controls in Decentraland. Covers inputSystem, InputModifier, PointerLock, PrimaryPointerInfo, getPlatform/getPlayerLanguage, and TouchScreenControls. Use when the user wants continuous key polling, WASD-controlled entities, to freeze the player during a cutscene, FPS-style cursor lock, multi-key combo patterns, mobile-specific behavior, localized text in the player's language, or to hide/customize the mobile joystick, crosshair, or on-screen buttons. For event-driven clicks and hover on entities see add-interactivity.
+description: "Poll input every frame and control the player's controls in a Decentraland scene: held keys and combos (inputSystem), freezing the player (InputModifier), cursor lock and pointer position, platform and language detection, and the mobile joystick and on-screen buttons (TouchScreenControls). Clicks and hover on an entity → add-interactivity."
 ---
 
 # Advanced Input Handling in Decentraland

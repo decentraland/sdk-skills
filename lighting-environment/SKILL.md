@@ -1,6 +1,6 @@
 ---
 name: lighting-environment
-description: "Lights and sky in Decentraland scenes - LightSource point and spot lights, shadows and gobos, a light that does not show, light budgets on desktop and mobile, SkyboxTime and day/night cycles, a custom sky image, sky, cloud, star, sun and fog colors (Skybox, Sun, EnvironmentFog), a dimmed, fixed or hidden sun, complete darkness, fixtures that glow and cast light, strobe and flash effects (photosensitivity limit). For emissive, metallic, roughness or transparent materials see advanced-rendering."
+description: "Lights and sky in Decentraland scenes: point and spot lights, shadows, gobos, light budgets, a light that does not show, strobes, day/night and fixed time (SkyboxTime), custom sky images, sky, sun and fog colors, total darkness. Emissive materials without a light → advanced-rendering."
 ---
 
 # Lighting and Environment in Decentraland

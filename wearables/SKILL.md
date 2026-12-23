@@ -1,6 +1,6 @@
 ---
 name: wearables
-description: Create Decentraland wearable files — the skinned avatar clothing and accessory GLBs (and facial-feature PNGs) uploaded to the Builder. Covers starting from the official base meshes (which file is male vs female), category triangle/material/texture limits, armature and skinning rules, rigid parts, texturing that reads well on the toon-shaded avatar, the glTF export call, verifying the GLB, the 256 px thumbnail, one representation per body shape, and uploading to a Builder collection. Use when the user wants to make a wearable, model clothing/hats/helmets/accessories for avatars, fix a wearable that fails in the Builder or deforms wrong, or needs the wearable GLB for a smart wearable. Do NOT use for scene models (see add-3d-models), emotes (see avatar-animations), the code side of a smart wearable (see smart-wearables), or the scene code that dresses players in a GLB (see player-avatar).
+description: "Create Decentraland wearable files in Blender: skinned clothing, hats and accessories (.glb) or facial features (.png), from the official base meshes through export, thumbnail and Builder upload. Also for a wearable the Builder rejects or that deforms wrong. Code that runs while worn → smart-wearables; scene code that dresses players → player-avatar."
 ---
 
 # Wearables
