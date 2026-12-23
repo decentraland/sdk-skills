@@ -281,9 +281,13 @@ Full door example: `interactivity-patterns.md` → *Proximity Door Example*.
   queryType: RaycastQueryType.RQT_HIT_FIRST,  // first hit (NOT necessarily closest); RQT_QUERY_ALL = all; RQT_NONE = skip
   originOffset: Vector3.create(0, 0.5, 0),     // offset from entity world origin (parent chain applied)
   collisionMask: ColliderLayer.CL_PHYSICS | ColliderLayer.CL_CUSTOM1,
-  continuous: false  // true = every frame, false = one-shot
+  continuous: false, // true = every frame, false = one-shot
+  shape: RaycastShape.RS_RAY, // default; RS_AVATAR sweeps the avatar's collider shape along the ray
+  includeWorld: false         // default; true also hits colliders of other scenes
 }
 ```
+
+`shape` and `includeWorld` (`RaycastShape` from `@dcl/sdk/ecs`) reach the `Raycast` component from the `raycastSystem` helpers on `@dcl/sdk` 7.36.0+; earlier helpers dropped them. Only the Bevy web client honours them (bevy-explorer `raycast_result.rs`). The desktop client and the mobile app ignore both fields (neither unity-explorer nor godot-explorer reads them), so game logic that must work for every player keeps to the default ray.
 
 ### Camera Raycast
 

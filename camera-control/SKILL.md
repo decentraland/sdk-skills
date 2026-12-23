@@ -27,6 +27,8 @@ engine.addSystem(trackCamera)
 
 There is no camera-shake API for the player's own camera. `Physics.applyImpulseToPlayer` moves the avatar, not the camera: an upward impulse of magnitude m launches it at m m/s, a visible hop that players read as jumping. Under the player camera, shake the world or the HUD instead (props, lights, a sky flash, a UI panel offset). **A scene `VirtualCamera` can shake:** the scene owns its `Transform`, so add a small decaying offset to its rotation (or position) each frame while aiming, raycasts and the world-to-screen math keep using the clean pose. Offer a steady-camera option that removes or reduces it. Code: `{baseDir}/references/camera-patterns.md` → *Shake on a scene camera*.
 
+**Field of view:** `getCameraFov({})` from `~system/Runtime` (`@dcl/sdk` 7.36.0+, no SDK helper) gives the active camera's **vertical** field of view in **radians** (unlike `VirtualCamera.fov`, in degrees). With the camera Transform it projects a world point to the screen. **Accept both result shapes:** the protocol declares `{ fov }`, but the Bevy web client resolves a bare number (dcl-one `dcl_js/src/modules/Runtime.js`), so `const { fov } = await getCameraFov({})` gives `undefined` there. Read it as `const r: any = await getCameraFov({}); const fov = typeof r === 'number' ? r : r.fov`. Only the Bevy web client implements the call; the desktop client and the mobile app have no such call (unity-explorer and godot-explorer `Runtime.js`), so call it inside `try`/`catch` and fall back to a fixed value there.
+
 ## Camera Mode Detection
 
 Check whether the player is in first-person or third-person:

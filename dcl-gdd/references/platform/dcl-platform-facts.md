@@ -123,6 +123,10 @@ cross-scene progress. Keep their role in the game explicit instead of adding the
 separate destination. LAND deployment may use ownership, rental or permission from an owner.
 World deployment and private access have their own permissions. These choices affect arrival,
 neighbours, control and operating commitments, not only scenery.
+A custom sky image also stays sharper in a World (up to 4096x2048 when its file name ends in
+`_skybox`, against 1024x512 in Genesis City), a reason to prefer a World for a sky-heavy scene;
+implementation: `lighting-environment`
+([Sky image size](https://github.com/decentraland/docs/blob/4034bd5c932b17e0e15bb72ec3452703f4ab8ef6/creator/sdk7/interactivity/skybox-control.md#sky-image-size)).
 [Sources: Publishing Options](https://github.com/decentraland/docs/blob/5a25e287f0440486196afa2bb3067608249547a8/creator/sdk7/publishing/publishing-options.md),
 [Worlds API Overview](https://docs.decentraland.org/apis/apis/worlds/overview).
 
