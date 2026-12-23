@@ -37,7 +37,7 @@ Valid positions: **X in [0, maxX], Z in [0, maxZ]**. Negative or larger values d
 
 **A model's `Transform.position` is its local origin, NOT its visual extent.** Trees commonly extend 6–12 m _beyond_ their origin in one or more directions: one placed at x=2 can render at x=–10, outside the scene. A column may reach under 1 m.
 
-- **Measure per model** with the bounding-box script in `{baseDir}/../add-3d-models/references/model-patterns.md` → *Bounding Box Calculation Script*. It applies node-level transforms (raw accessor `min`/`max` alone are not reliable: a model whose accessors say 0.6 m can carry a 24× node scale and render at 14 m), and its safe-zone formula converts the printed glTF extents to DCL axes (the engine mirrors glTF X).
+- **Measure per model** with the bounding-box script in `{baseDir}/../add-3d-models/references/model-patterns.md` → *Bounding Box Calculation Script*. It applies node-level transforms (raw accessor `min`/`max` alone are not reliable: a model whose accessors say 0.6 m can carry a 24× node scale and render at 14 m), and **add-3d-models** → *RULE: Check bounding boxes before placing models* converts the printed glTF extents to DCL axes (the engine mirrors glTF X).
 - Place a model only where its whole box, plus a margin of at least 1 m, fits inside `[0, maxX]` × `[0, maxZ]`.
 - **Size architecture for the third-person camera, not realistic scale**, at bounds time, since oversized rooms change how much area a floorplan needs: **add-3d-models** → "RULE: Scale interiors up for the third-person camera".
 
