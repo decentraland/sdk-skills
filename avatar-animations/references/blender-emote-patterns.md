@@ -11,7 +11,7 @@ Run headless like this:
 
 ## Helper module (`dclrig.py`)
 
-Import this from your build script. It handles the three things that bite every time: slotted actions, resetting to the *idle* pose rather than identity, and rotating about world axes.
+Import this from your build script.
 
 ```python
 """Helpers for authoring Decentraland emotes on Avatar_File.blend (Blender 5.x)."""
@@ -114,7 +114,7 @@ def new_action(name):
 
 ## Mirroring one side onto the other
 
-Blender's **Paste X-Flipped** mirrors the legs and feet exactly but not the upper body. The rig animator's fix — negate **X and Z**, keep Y, on every pasted shoulder/arm/hand/finger control — makes it exact (measured 0.000 m; see `{baseDir}/references/avatar-rig.md` → "Mirroring"). This does both steps for every `CTRL_*.src` control, plus the per-side `FK > IK` properties. The pose operators work headless too; the armature just has to be in Pose mode.
+Pastes X-Flipped and applies the upper-body fix (why, accuracy, and raw values to use without the operators: `{baseDir}/references/avatar-rig.md` → "Mirroring") for every `CTRL_*.src` control, plus the per-side `FK > IK` properties. The pose operators work headless too; the armature just has to be in Pose mode.
 
 ```python
 LEG_CTRL = ('CTRL_FK_Avatar_UpLeg', 'CTRL_FK_Avatar_Leg', 'CTRL_FK_Avatar_Foot', 'CTRL_FK_Avatar_ToeBase',
@@ -143,11 +143,9 @@ def mirror_side(src='L'):
     vl.update()
 ```
 
-Verified: arm chain and fingers 0.000 m, IK legs 0.000 m, FK legs within ~3 cm (left/right rest rolls differ slightly). Without the operators, setting `.R` directly from the raw `.L` values: upper body `(w, −x, −y, z)` and location `(x, y, −z)`, legs `(w, x, −y, −z)` and location `(−x, y, z)` — within ~1 mm for the arms, ~5–10 cm for FK legs, since the flipped paste compensates the roll differences and a raw sign flip does not.
-
 ## Sign detection for a single joint
 
-When you pose one joint rather than mirroring, rotate the control by a small test angle, measure which way a downstream bone actually moved, and cache the sign. Cheaper and more reliable than eyeballing renders for every joint.
+When you pose one joint rather than mirroring, rotate the control by a small test angle, measure which way a downstream bone actually moved, and cache the sign.
 
 ```python
 def auto_sign(bone, axis, metric, prep=None):
@@ -216,9 +214,7 @@ def fist(s, k=1.0):
         rl('CTRL_Avatar_HandThumb%d.%s' % (j, s), 'Z', S['thumbcurl' + s] * deg * k)
 ```
 
-Measured on `Avatar_File.blend`: +Z curls toward the palm on all four fingers and both sides, and +X on Thumb1 closes the thumb on `.L` but opens it on `.R`. Detect the signs anyway, since they come from the rig's bone rolls. The index sign is reused for the other three fingers.
-
-Which axis bends what, and the locks, are in the skill doc's RULE "Elbows and knees hinge on local X — fingers curl on local Z". Elbows and knees bend on **local X**; finger and thumb curls on **local Z**; Thumb1 crosses the palm on **local X**; the wrist has no locks. A script ignores the rig's rotation locks, so stay on those axes yourself. Upper arms: set the *direction* with `rw()` on world axes (local X is tilted and sweeps the arm across the chest), then **twist** with `rl(..., 'Y', deg)` — local Y is the bone axis and the only way to roll the arm — and fine-tune locally. See the RULE in the skill doc.
+The index sign is reused for the other three fingers. Which axis bends what, and how to direct and twist the upper arms: the two RULEs in `SKILL.md`. Measured signs per side: `avatar-rig.md` → "Joint signs".
 
 ## Semantic pose vocabulary + a parametric default pose
 
@@ -255,7 +251,7 @@ for frame, kw in CLIP:
     key_all(frame, deform=(frame == 1 or frame == last))
 ```
 
-**A world-axis verb is only "semantic" for the arm direction it was named on.** `arm_side` spreads *hanging* arms outward for positive values, but once the arm points overhead the same world roll closes the V — an overhead reach (yoga) needs **negative** `arm_side`. Likewise, at the default `IsoRot Arm  FK L/R` = `1.0` the FK arm turns *with* the torso: after an 80° `spine_fwd` (forward fold) a hanging arm points backward, and it is `arm_fwd(+90)` that brings it down to hang toward the floor. At `0.0` it keeps hanging down (measured 2026-10-28; `avatar-rig.md` → "Custom properties"). Read the `report()` numbers instead of trusting the verb's name when the pose is far from idle.
+**A world-axis verb is only "semantic" for the arm direction it was named on.** `arm_side` spreads *hanging* arms outward for positive values, but once the arm points overhead the same world roll closes the V — an overhead reach (yoga) needs **negative** `arm_side`. Likewise, at the default `IsoRot Arm  FK L/R` = `1.0` the FK arm turns *with* the torso: after an 80° `spine_fwd` (forward fold) a hanging arm points backward, and it is `arm_fwd(+90)` that brings it down to hang toward the floor. At `0.0` it keeps hanging down (`avatar-rig.md` → "Custom properties"). Read the `report()` numbers instead of trusting the verb's name when the pose is far from idle.
 
 **Standing clips: keep the legs in IK** (the rig's default) and step, lunge or crouch by moving the reverse-foot controls in world metres while lowering the COG — `move('CTRL_IK_Foot.R', dy=-0.30)` steps the right foot forward, `move('CTRL_Avatar_Knee.R', ...)` aims the knee, `move('CTRL_Avatar_UpperBody', dz=-0.30, dy=-0.12)` drops into the lunge. Switch to FK only for a leg that leaves the ground (see the FK/IK rule in SKILL.md).
 
@@ -409,7 +405,7 @@ res.filepath_raw = out; res.file_format = 'PNG'; res.save()
 
 ## Hand and finger check
 
-Body-scale renders hide finger mistakes. A fist curled on the wrong axis (local X) folded the fingers sideways in the plane of the palm, and only the owner caught it in-world. Check hands with numbers and close-ups whenever a clip poses the fingers.
+Body-scale renders hide finger mistakes. Check hands with numbers and close-ups whenever a clip poses the fingers.
 
 **Numbers.** `finger_report` gives each tip's offset from its knuckle, in cm, in the hand's own frame (`hand_frame` above). A curl keeps **side ≈ 0**, pulls fwd down and keeps palm positive. Several cm of side is the wrong axis:
 
@@ -472,7 +468,7 @@ def hand_closeups(full, out_dir, dist=0.55):
 
 ## Export — one clip per file
 
-Strip the file down to the armature, drop `Starting_Pose`, then export each action on its own.
+Save the editable `.blend` first, with the rig named exactly `Armature` (`SKILL.md` → "Export one clip per file"). This strips the file down to the armature, drops `Starting_Pose`, then exports each action on its own.
 
 ```python
 import os
@@ -517,7 +513,7 @@ Older Blender builds reject some keywords. Wrap in `try/except TypeError` and re
 
 ## Verify the exported GLB (plain Python, no Blender)
 
-Parse the GLB's JSON chunk and assert the invariants. Run this on every file before handing it to a scene.
+Run this on every file before handing it to a scene. It covers armature-only clips; an emote with props has two animations and meshes (`emote-props.md`).
 
 ```python
 # python3 verify_emote_glb.py assets/animations/*.glb
@@ -554,13 +550,7 @@ for path in sys.argv[1:]:
     assert path.lower().endswith('_emote.glb'), 'runtime requires the _emote.glb suffix'
 ```
 
-Reference output from seven shipped clips (Blender 5.1.1, `export_frame_step=1`):
-
-```
-hold_cards_emote.glb:    animations=1 meshes=0 nodes=63 skins=1 channels={'translation': 62, 'rotation': 62, 'scale': 62} duration=4.000s   77 KB
-play_power_card_emote.glb: animations=1 meshes=0 nodes=63 skins=1 channels={'translation': 62, 'rotation': 62, 'scale': 62} duration=2.467s   92 KB
-pick_up_card_emote.glb:  animations=1 meshes=0 nodes=63 skins=1 channels={'translation': 62, 'rotation': 62, 'scale': 62} duration=1.167s   74 KB
-```
+A good clip prints `animations=1 meshes=0 nodes=63 skins=1 channels={'translation': 62, 'rotation': 62, 'scale': 62}`.
 
 `duration` must equal `(last_frame - first_frame) / 30`. A mismatch means the scene FPS was not 30 or the frame range was wrong.
 

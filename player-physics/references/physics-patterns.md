@@ -1,21 +1,9 @@
 # Player Physics Patterns & Code Examples
 
-```typescript
-import { Physics } from '@dcl/sdk/ecs'
-import { Vector3 } from '@dcl/sdk/math'
-```
+Signatures and numbers are in SKILL.md.
 
-## Impulse (One-Shot Push)
+## Launch pad
 
-```typescript
-// Launch straight up
-Physics.applyImpulseToPlayer(Vector3.create(0, 50, 0))
-
-// Direction + magnitude separately (direction auto-normalized)
-Physics.applyImpulseToPlayer(Vector3.create(0, 1, 0), 50)
-```
-
-### Launch Pad Example
 ```typescript
 import { engine, Physics, TriggerArea, triggerAreaEventsSystem, ColliderLayer, MeshRenderer, MeshCollider, Transform } from '@dcl/sdk/ecs'
 import { Vector3 } from '@dcl/sdk/math'
@@ -45,10 +33,6 @@ triggerAreaEventsSystem.onTriggerEnter(launchZone, () => {
 import { Physics, KnockbackFalloff } from '@dcl/sdk/ecs'
 import { Vector3 } from '@dcl/sdk/math'
 
-// Basic knockback
-Physics.applyKnockbackToPlayer(Vector3.create(8, 1, 8), 40)
-
-// With radius and falloff
 Physics.applyKnockbackToPlayer(
   Vector3.create(8, 1, 8),
   40,                          // magnitude
@@ -57,22 +41,10 @@ Physics.applyKnockbackToPlayer(
 )
 ```
 
-## Continuous Force
+## Wind tunnel
 
 ```typescript
-// Apply
-Physics.applyForceToPlayer(windZoneEntity, Vector3.create(10, 0, 0))
-
-// With direction + magnitude
-Physics.applyForceToPlayer(windZoneEntity, Vector3.create(0, 1, 0), 50)
-
-// Remove
-Physics.removeForceFromPlayer(windZoneEntity)
-```
-
-### Wind Tunnel Example
-```typescript
-import { Physics, TriggerArea, triggerAreaEventsSystem, ColliderLayer, MeshRenderer, MeshCollider, Transform } from '@dcl/sdk/ecs'
+import { engine, Physics, TriggerArea, triggerAreaEventsSystem, ColliderLayer, MeshRenderer, Transform } from '@dcl/sdk/ecs'
 import { Vector3 } from '@dcl/sdk/math'
 
 const windTunnel = engine.addEntity()
@@ -93,24 +65,10 @@ triggerAreaEventsSystem.onTriggerExit(windTunnel, (result) => {
 })
 ```
 
-## Timed Force
-
-```typescript
-import { Physics, timers } from '@dcl/sdk/ecs'
-import { Vector3 } from '@dcl/sdk/math'
-
-const gustEntity = engine.addEntity()
-
-Physics.applyForceToPlayerForDuration(gustEntity, 1.5, Vector3.create(0, 50, 0))
-
-// With direction + magnitude
-Physics.applyForceToPlayerForDuration(gustEntity, 1.5, Vector3.create(0, 1, 0), 50)
-```
-
 ## Repulsion Force
 
 ```typescript
-import { Physics, timers } from '@dcl/sdk/ecs'
+import { engine, Physics, timers, Transform } from '@dcl/sdk/ecs'
 import { Vector3 } from '@dcl/sdk/math'
 
 const repulsionSource = engine.addEntity()
@@ -178,9 +136,9 @@ export function release() {
 }
 ```
 
-The speed is measured over a short window for the reason in **player-avatar** → *Player speed*: the player's `Transform` does not advance every tick, so a per-tick speed swings between 0 and about double. The window here is 0.15 s rather than that section's 0.5 s because a control loop needs a fresh reading: 0.15 s spans several ticks, enough to even out the skipped ones, and the learned `trim` changes slowly, so what noise is left barely moves it.
-
-The same loop steers horizontally (carry the player along a rail, pull them toward a point) with a horizontal target velocity and no learned term. Pair it with a walk-only `InputModifier` so the movement keys don't fight the force (**advanced-input** → *Behavior when frozen*), and read the keys with `inputSystem.isPressed`, which keeps reporting while movement is locked.
+- **Measure speed over a short window, never per tick:** the player's `Transform` does not advance every tick, so a per-tick speed swings between 0 and about double (**player-avatar** → *Player speed*). The window is 0.15 s rather than that section's 0.5 s because a control loop needs a fresh reading.
+- **`trim` learns only near the target** (anti-windup), and not across a teleport or while the glider may be open.
+- The same loop steers horizontally (carry the player along a rail, pull them toward a point) with a horizontal target velocity and no learned term. Pair it with a walk-only `InputModifier` so the movement keys don't fight the force (**advanced-input** → *Behavior when frozen*), and read the keys with `inputSystem.isPressed`, which keeps reporting while movement is locked.
 
 ## Coordinate Conversion (Local to World Direction)
 
@@ -194,6 +152,6 @@ Physics.applyImpulseToPlayer(worldDir, 20)
 
 ## Example scenes
 
-No engine-team test scene exercises the `Physics.*` API directly. For the `TriggerArea` + `ColliderLayer` behavior these patterns depend on (which avatar fires a trigger, per-layer semantics), see:
+No engine-team test scene calls the `Physics.*` API. For which avatar fires a trigger per layer:
 
-- [5,5-collider-layers](https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/5,5-collider-layers) — `TriggerArea`, `Raycast`, `MeshCollider`, and `GltfContainer` across every `ColliderLayer`. `CL_MAIN_PLAYER` = local player only, `CL_PLAYER` = every avatar (local and remote), `CL_PHYSICS` = scene mesh (never fires for avatars), `CL_POINTER` = cursor clicks; masks combine with `|`.
+- [5,5-collider-layers](https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/5,5-collider-layers): `TriggerArea`, `Raycast` and colliders across every `ColliderLayer`.

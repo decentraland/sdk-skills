@@ -12,35 +12,49 @@ This is a reference pin, not a requirement to downgrade another installed revisi
    for reproducibility. Manual copying may record the commit in a project note rather than creating `SOURCE.json`.
 2. Use guides/examples from that installed or recorded revision. If local references were removed or were never
    installed, resolve them from the recorded `SOURCE.json.url` scene URL (use its repository/ref, and a blob URL
-   for a file). For the official module, the file base is
-   `https://github.com/decentraland/sdk7-test-scenes/blob/<ref>/scenes/96,-11-htn-planner/`.
-   If the exact revision is unknown, say so and use the pinned public baseline below for exploration;
-   verify its APIs/configuration against the installed code before editing. Do not silently assume main matches it.
+   for a file).
+   If the exact revision is unknown, say so and explore with the pinned baseline; verify its APIs/configuration
+   against the installed code before editing. Do not silently assume main matches it.
 3. Determine whether this is a game-owned consumer or the full source scene. Read actual npm scripts and each
    tool's `--help`; tools listed in source documentation are not all installed into a creator's game.
 
 ## Guides
 
-These public links use the baseline pin. Prefer the matching local files or replace the commit with the recorded ref.
+Prefer the matching local files. The public copy of each path below is this base plus the path; replace the commit with
+the recorded ref: `https://github.com/decentraland/sdk7-test-scenes/blob/122a3ff2e87b7e89a6c6ea415eb140dd51716125/scenes/96,-11-htn-planner/`
 
-| Need | Source-scene path / public fallback |
+| Need | Path in the source scene |
 |---|---|
-| Install, generation, notices, ownership, update | [src/htn-planner/README.md](https://github.com/decentraland/sdk7-test-scenes/blob/122a3ff2e87b7e89a6c6ea415eb140dd51716125/scenes/96,-11-htn-planner/src/htn-planner/README.md) |
-| Capsule/custom body, facts/actions, startup preparation | [src/htn-planner/HOW-TO.md](https://github.com/decentraland/sdk7-test-scenes/blob/122a3ff2e87b7e89a6c6ea415eb140dd51716125/scenes/96,-11-htn-planner/src/htn-planner/HOW-TO.md) |
-| Language/decomposition semantics | [src/htn-planner/htn/README.md](https://github.com/decentraland/sdk7-test-scenes/blob/122a3ff2e87b7e89a6c6ea415eb140dd51716125/scenes/96,-11-htn-planner/src/htn-planner/htn/README.md) |
-| Perception, hearing, executor/replan/body/spawn contracts | [src/htn-planner/npc/README.md](https://github.com/decentraland/sdk7-test-scenes/blob/122a3ff2e87b7e89a6c6ea415eb140dd51716125/scenes/96,-11-htn-planner/src/htn-planner/npc/README.md) |
-| Domain design and source CLI recipes | [docs/htn-guidance.md](https://github.com/decentraland/sdk7-test-scenes/blob/122a3ff2e87b7e89a6c6ea415eb140dd51716125/scenes/96,-11-htn-planner/docs/htn-guidance.md) |
-| Lint rules and domain profiles | [docs/htn-lint.md](https://github.com/decentraland/sdk7-test-scenes/blob/122a3ff2e87b7e89a6c6ea415eb140dd51716125/scenes/96,-11-htn-planner/docs/htn-lint.md) |
-| World invariants | [docs/htn-world-invariants.md](https://github.com/decentraland/sdk7-test-scenes/blob/122a3ff2e87b7e89a6c6ea415eb140dd51716125/scenes/96,-11-htn-planner/docs/htn-world-invariants.md) |
-| Game-owned scenarios and shared-host stories | [docs/consumer-testing.md](https://github.com/decentraland/sdk7-test-scenes/blob/122a3ff2e87b7e89a6c6ea415eb140dd51716125/scenes/96,-11-htn-planner/docs/consumer-testing.md) |
-| Game-owned planning measurements | [docs/consumer-benchmark.md](https://github.com/decentraland/sdk7-test-scenes/blob/122a3ff2e87b7e89a6c6ea415eb140dd51716125/scenes/96,-11-htn-planner/docs/consumer-benchmark.md) |
-| Source host/action measurements (`htn:perf`, fixed workloads) | [docs/performance-measurements.md](https://github.com/decentraland/sdk7-test-scenes/blob/122a3ff2e87b7e89a6c6ea415eb140dd51716125/scenes/96,-11-htn-planner/docs/performance-measurements.md) |
-| Source examples, provenance and teaching limits | [docs/htn-examples-catalog.md](https://github.com/decentraland/sdk7-test-scenes/blob/122a3ff2e87b7e89a6c6ea415eb140dd51716125/scenes/96,-11-htn-planner/docs/htn-examples-catalog.md) |
+| Install (*Install by copying*), generation, notices, ownership, update | `src/htn-planner/README.md`; the scene's own `README.md` holds a ready prompt for an agent-driven install |
+| Capsule/custom body, facts/actions, startup preparation | `src/htn-planner/HOW-TO.md` |
+| Language/decomposition semantics | `src/htn-planner/htn/README.md` |
+| Perception, hearing, executor/replan/body/spawn contracts | `src/htn-planner/npc/README.md` |
+| Domain design and source CLI recipes | `docs/htn-guidance.md` |
+| Lint rules and domain profiles | `docs/htn-lint.md` |
+| World invariants | `docs/htn-world-invariants.md` |
+| Game-owned scenarios and shared-host stories | `docs/consumer-testing.md` |
+| Game-owned planning measurements | `docs/consumer-benchmark.md` |
+| Source host/action measurements (`htn:perf`, fixed workloads) | `docs/performance-measurements.md` |
+| Source examples, provenance and teaching limits | `docs/htn-examples-catalog.md` |
+
+## What the module supplies
+
+- **Host:** `GuardSquad` (`new GuardSquad({ planner: plannerFor(guardDomain), reasoning: 'reasoning' })`, then
+  `guards.spawn([{ id, route, body }])`) registers one system for many NPCs. Call `guards.despawn()` when the encounter ends.
+- **Bodies:** `createCapsuleBody` gives a model-free first guard; `possessEntityBody` drives an existing
+  entity by writing its `Transform` every frame; clips and sound stay the game's job. An `AvatarShape` walks toward each
+  written position and faces its own travel, so it does not hold the planner's facing [UNVERIFIED in-world].
+  Positions and routes are **scene coordinates**.
+- **Kit:** sight (range, FOV cone, raycast line of sight), hearing (player footsteps and landings, noise bus), a seeded
+  RNG and a pausable scene clock; example domains for a guard and a stalker.
+- **Generated code:** commit `.domain` sources, `htn.config.json` and the `.htn.ts` output together; never edit the output.
+- **Not supplied:** obstacle-aware pathfinding (`npc-navigation`) and multiplayer sync. The sample runs its NPCs on each client.
 
 ## Installation and workspace boundaries
 
 Follow the module README's whole-folder copy setup in an existing SDK7 scene, or its optional installer
-from a downloaded source scene. Preserve entrypoint, assets, settings, valid scripts and project instructions.
+from a downloaded source scene: the library, the domain compiler, the notice command, the game-owned guard files,
+the package scripts/hooks and the `.dclignore` exclusions. Preserve entrypoint, assets, settings, valid scripts and project instructions.
 The library/compiler folders are module-owned; domains, executors and test cases belong to the game.
 Keep the library/compiler revision together, preserve both MIT notices and record the source pin.
 

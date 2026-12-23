@@ -5,75 +5,43 @@ description: "Control the camera in Decentraland scenes: read camera state, forc
 
 # Camera Control in Decentraland
 
+`{baseDir}/references/camera-patterns.md` holds the worked patterns. Read its section when the task is:
+
+| Task | Section |
+| --- | --- |
+| Frame a conversation or a "click to watch this screen" close-up | *Dialog shots* |
+| End a shot that faces away from the player's view, or that starts with or follows a teleport | *Smooth handback* |
+| Aim or look through a scope in first person, briefly | *First person for a moment* |
+| Track an NPC with the camera | *Following an NPC* |
+| FPS-style mouse camera (desktop only) | *Mouselook Camera* |
+| Free-roaming, director or replay camera | *Spectate Mode* |
+| Camera shake on impact | *Shake on a scene camera* |
+| Scene camera behind the player that must not go through walls | *Follow camera that stops at walls* |
+| Scenery hides the player | *Fade occluders* |
+| Off-screen arrows, framing several players, a UI reticle over a 3D target | *World-to-screen projection* |
+
 ## Reading Camera State
 
-Access the camera's current position and rotation via the reserved `engine.CameraEntity`:
+`Transform.get(engine.CameraEntity)` gives the camera's position and rotation, read-only. Guard the first ticks with `Transform.has(engine.CameraEntity)`, and poll it in a system for camera-triggered events. To know what the player looks at, raycast (**add-interactivity**).
 
-```typescript
-import { engine, Transform } from '@dcl/sdk/ecs'
-
-function trackCamera() {
-	if (!Transform.has(engine.CameraEntity)) return
-
-	const cameraTransform = Transform.get(engine.CameraEntity)
-	console.log('Camera position:', cameraTransform.position)
-	console.log('Camera rotation:', cameraTransform.rotation)
-}
-
-engine.addSystem(trackCamera)
-```
-
-`engine.CameraEntity`'s Transform is read-only (to move a camera, see VirtualCamera below).
-
-There is no camera-shake API for the player's own camera. `Physics.applyImpulseToPlayer` moves the avatar, not the camera: an upward impulse of magnitude m launches it at m m/s, a visible hop that players read as jumping. Under the player camera, shake the world or the HUD instead (props, lights, a sky flash, a UI panel offset). **A scene `VirtualCamera` can shake:** the scene owns its `Transform`, so add a small decaying offset to its rotation (or position) each frame while aiming, raycasts and the world-to-screen math keep using the clean pose. Offer a steady-camera option that removes or reduces it. Code: `{baseDir}/references/camera-patterns.md` → *Shake on a scene camera*.
-
-**Field of view:** `getCameraFov({})` from `~system/Runtime` (`@dcl/sdk` 7.36.0+, no SDK helper) gives the active camera's **vertical** field of view in **radians** (unlike `VirtualCamera.fov`, in degrees). With the camera Transform it projects a world point to the screen. **Accept both result shapes:** the protocol declares `{ fov }`, but the Bevy web client resolves a bare number (dcl-one `dcl_js/src/modules/Runtime.js`), so `const { fov } = await getCameraFov({})` gives `undefined` there. Read it as `const r: any = await getCameraFov({}); const fov = typeof r === 'number' ? r : r.fov`. Only the Bevy web client implements the call; the desktop client and the mobile app have no such call (unity-explorer and godot-explorer `Runtime.js`), so call it inside `try`/`catch` and fall back to a fixed value there.
+**There is no camera-shake API for the player's own camera.** `Physics.applyImpulseToPlayer` moves the avatar, not the camera: players read it as jumping. Shake the world or the HUD instead (props, lights, a sky flash, a UI panel offset). A scene `VirtualCamera` can shake, because the scene owns its `Transform`. Always offer a steady-camera option that removes or reduces the shake.
 
 ## Camera Mode Detection
 
-Check whether the player is in first-person or third-person:
+`CameraMode.get(engine.CameraEntity).mode` is `CameraType.CT_FIRST_PERSON` (0) or `CameraType.CT_THIRD_PERSON` (1, the default); check `CameraMode.has` first. To react to a change:
 
 ```typescript
-import { engine, CameraMode, CameraType } from '@dcl/sdk/ecs'
-
-function checkCameraMode() {
-	if (!CameraMode.has(engine.CameraEntity)) return
-
-	const cameraMode = CameraMode.get(engine.CameraEntity)
-	if (cameraMode.mode === CameraType.CT_FIRST_PERSON) {
-		console.log('First person camera')
-	} else if (cameraMode.mode === CameraType.CT_THIRD_PERSON) {
-		console.log('Third person camera')
-	}
-}
-
-engine.addSystem(checkCameraMode)
-```
-
-### Camera Mode Values
-
-```typescript
-CameraType.CT_FIRST_PERSON // First-person view
-CameraType.CT_THIRD_PERSON // Third-person view (default)
-```
-
-### React to Camera Mode Changes
-
-Use `CameraMode.onChange` to get notified only when the player toggles between first and third person — cheaper than polling every frame:
-
-```typescript
-import { CameraMode, engine } from '@dcl/sdk/ecs'
+import { CameraMode, CameraType, engine } from '@dcl/sdk/ecs'
 
 CameraMode.onChange(engine.CameraEntity, (camera) => {
 	if (!camera) return
-	// camera.mode is 0 for first person, 1 for third person
-	console.log('Camera mode changed:', camera.mode)
+	console.log('First person:', camera.mode === CameraType.CT_FIRST_PERSON)
 })
 ```
 
 ## CameraModeArea (Force Camera in a Region)
 
-Force a specific camera mode when the player enters an area (e.g. force first-person in tight indoor spaces):
+There is no API to set the camera mode directly; an area forces it while the player is inside, and the camera reverts to their preferred mode when they leave.
 
 ```typescript
 import { engine, Transform, CameraModeArea, CameraType } from '@dcl/sdk/ecs'
@@ -88,25 +56,17 @@ CameraModeArea.create(fpArea, {
 })
 ```
 
-When the player leaves the area, the camera reverts to their preferred mode.
+- **Size the area to the design.** A scene played entirely in one mode can cover the whole scene. With a lobby or social space, cover only the space where the mode matters (the arena, the corridor, the cockpit), so visitors keep their own camera elsewhere.
+- **A whole-experience restriction needs whole-experience coverage:** the full horizontal *and* vertical play space, including debug jumps and death/restart positions. Test every transition in-world: spawn, teleport, death/restart, alternate height, unlock/relock and cinematic handback. When handing control back, restore the mode the scene intends, not a generic third person.
+- **The volume is invisible and has no collider.** Where the switch is part of the experience (a doorway, a crawlspace, a cockpit), show the footprint: a translucent plate or box on the same centre and size, or the room geometry itself.
+- **Resize the region through `area`** (`CameraModeArea.getMutable(e).area`). A non-zero `area` fixes the size: scaling the entity or its parents does not resize it (an axis scaled to 0 still collapses it). Full rule: **player-avatar** → Avatar Modifier Areas.
+- **Mobile:** players switch mode by pinching or in **Settings** > **Gameplay**; inside the area both are blocked. The phone's camera also returns to third person after every loading screen, so a first-person scene must force the mode with an area.
 
-**Mobile:** players switch mode by pinching or in **Settings** > **Gameplay**; inside the area both are blocked (the dropdown is greyed out, "set by the creator"). The phone's camera also returns to third person after every loading screen unless the scene sets it, so a first-person scene that leaves the mode to the player starts in third person on a phone after each loading screen, until the player pinches back: force it with an area.
-
-**Force first person for a moment** (aiming a throw, peering through a scope) with an area that follows the player: `{baseDir}/references/camera-patterns.md` → *First person for a moment*.
-
-**Size the area to the design.** A scene played entirely in one camera mode (a first-person game) can cover the whole scene. When the scene also has a lobby or social space, cover only the space where the mode matters (the arena, the corridor, the cockpit), so visitors keep their own camera elsewhere.
-
-**The volume is invisible and has no collider** — the player walks in and the camera changes with nothing on screen to explain it. Where the switch is part of the experience (a doorway, a crawlspace, a cockpit), give the footprint its own visual: a translucent plate or box entity on the same centre and size, or the room geometry itself (`9,99-modifier-areas` and `149,149-synthetic-input-showcase` S7 both draw one).
-
-**Resize the region through `area`.** A non-zero `area` fixes the region size for the life of the component: scaling the entity or its parents does not resize it (an axis scaled to 0 still collapses it), so write `CameraModeArea.getMutable(e).area`. Full rule: **player-avatar** → Avatar Modifier Areas.
-
-**A whole-experience restriction needs whole-experience coverage.** An area that covers only the spawn route proves nothing once the scene teleports, respawns, jumps the player to an alternate height, or hands the camera back after a cinematic. Size the area to the full horizontal *and* vertical play space (including debug jumps and death/restart positions), then test every transition in-world: spawn, teleport, death/restart, alternate height, unlock/relock and cinematic handback. When handing control back, restore the mode the scene intends (first person for a first-person scene), not a generic third person.
-
-**Creator Hub / Inspector support:** the inspector has a `CameraModeArea` panel with a `mode` dropdown (`First Person` / `Third Person`; Cinematic is omitted — use `VirtualCamera` for that), and the asset catalog has a "Camera Modifier Area" smart item (utils category, translucent placeholder cube). Default init: `{ area: {1,1,1}, mode: CameraType.CT_FIRST_PERSON }`. The editor mirrors `area` from the entity's `Transform.scale` when you resize with the gizmo; that is an editor-time write, so at runtime `area` stands alone. After `place_smart_item`, confirm with `entity_detail` that the entity carries `core::CameraModeArea` (one placement arrived without it); if it is missing, `set_component` it, sized to the room.
+**Creator Hub / Inspector:** there is a `CameraModeArea` panel with a `mode` dropdown (`First Person` / `Third Person`), and a "Camera Modifier Area" smart item in the catalog (utils category, translucent placeholder cube). Default: `{ area: {1,1,1}, mode: CameraType.CT_FIRST_PERSON }`. The editor writes `area` from `Transform.scale` when you resize with the gizmo; at runtime `area` stands alone. After `place_smart_item`, confirm with `entity_detail` that the entity carries `core::CameraModeArea`; if it is missing, `set_component` it, sized to the room.
 
 ## VirtualCamera (Cinematic Cameras)
 
-Create scripted camera positions for cutscenes or special views:
+You cannot move the player's real camera. Drive the `Transform` of a `VirtualCamera` entity instead (by Tween, or each frame): while it is the `MainCamera.virtualCameraEntity`, the player sees through it. Pair it with `InputModifier` through the scene's lock owner (**advanced-input** → *One owner for the player lock*) when WASD should drive the camera instead of the avatar.
 
 ```typescript
 import { engine, Transform, VirtualCamera, MainCamera } from '@dcl/sdk/ecs'
@@ -139,65 +99,41 @@ MainCamera.getMutable(engine.CameraEntity).virtualCameraEntity = undefined
 
 ### Transition Modes
 
-```typescript
-VirtualCamera.Transition.Speed(5) // metres per second: duration = distance / speed
-VirtualCamera.Transition.Time(2) // Time-based transition (2 seconds)
-```
+- `VirtualCamera.Transition.Time(2)`: seconds. 1 to 2 s reads well.
+- `VirtualCamera.Transition.Speed(5)`: metres per second, so at `Speed(1)` a camera 20 m away takes 20 s.
+- No `defaultTransition`: the view cuts.
 
-Use `Time` (1 to 2 s reads well) when you want a known length: at `Speed(1)` a camera 20 m away takes 20 s. With no `defaultTransition` the view cuts.
+**A timed transition out of the player's camera follows the mouse:** the player can still turn the live camera it blends from, so the view swings wildly. For a move that starts at the player's view (a turn toward a door, a push-in):
 
-**A timed transition out of the player's camera follows the mouse.** It blends from the live player camera, which the player can still turn, so mouse movement during the blend makes the view swing wildly (2026-10). For a move that starts at the player's view (a turn toward a door, a push-in), cut instead: create the virtual camera at `Transform.get(engine.CameraEntity)`'s exact position and rotation with `Transition.Time(0)` (nothing visible changes, and the mouse no longer moves the view), then animate it with Tweens. One Tween per entity, so put the position on a rig parent (`Tween.Mode.Move`) and the rotation on the camera child (`Tween.Mode.Rotate`).
+1. Create the virtual camera at `Transform.get(engine.CameraEntity)`'s exact position and rotation with `Transition.Time(0)`. Nothing visible changes, and the mouse no longer moves the view.
+2. Animate it with Tweens. One Tween per entity: position on a rig parent (`Tween.Mode.Move`), rotation on the camera child (`Tween.Mode.Rotate`).
 
 ### Look-At Target
 
-Make the virtual camera track an entity:
+`lookAtEntity: target` keeps the camera aimed at an entity, `engine.PlayerEntity` included. For a fixed direction, put `Quaternion.fromLookAt(cameraPosition, targetPosition)` in the camera's `Transform` instead.
 
-```typescript
-const target = engine.addEntity()
-Transform.create(target, { position: Vector3.create(8, 1, 8) })
-
-VirtualCamera.create(cinematicCam, {
-	lookAtEntity: target,
-	fov: 60,
-	defaultTransition: {
-		transitionMode: VirtualCamera.Transition.Speed(2.0),
-	},
-})
-
-// Activate
-MainCamera.createOrReplace(engine.CameraEntity, { virtualCameraEntity: cinematicCam })
-```
-
-`lookAtEntity` can be `engine.PlayerEntity` to keep the camera aimed at the moving player (verified: `2,22-virtual-cameras`). To bake a fixed look direction into the camera's own rotation instead, use `Quaternion.fromLookAt(cameraPosition, targetPosition)` in the camera's `Transform`.
-
-**The desktop client resolves `lookAtEntity` only when the camera is activated and when the field changes** (unity-explorer `VirtualCameraUtils.cs`, `MainCameraSystem.cs`). If the target is unknown to the renderer at that moment, has no `Transform`, or sits within 0.25 m of the camera, the camera shows its own `Transform` rotation and keeps doing so until `lookAtEntity` changes or the camera is activated again; a target that appears later is not picked up. So:
+**The desktop client resolves `lookAtEntity` only when the camera is activated and when the field changes.** If the target is unknown to the renderer at that moment, has no `Transform`, or sits within 0.25 m of the camera, the camera shows its own `Transform` rotation, and a target that appears later is not picked up. So:
 
 - Create the target with its `Transform` at least a tick before activating the camera, and keep the camera more than 0.25 m from it.
-- Also aim the camera's own rotation at the target (`Quaternion.fromLookAt`). Then the fallback frames the same shot instead of pointing straight ahead.
+- Also aim the camera's own rotation at the target (`Quaternion.fromLookAt`), so the fallback frames the same shot.
 
-`VirtualCamera.create(entity, { fov: 60 })` with no other config is valid — useful for a camera whose Transform you drive manually (see the controllable-camera pattern below).
+### Field of view
 
-`VirtualCamera` accepts an optional `fov?: number` field (field of view in **degrees**). **Set it explicitly on every VirtualCamera.** The desktop client applies no default: when `fov` is omitted it leaves the lens alone, and virtual camera instances are pooled without a lens reset, so a camera without `fov` inherits whatever lens the last user of that instance set (observed: an aerial camera opened at the previous camera's zoomed-in lens and showed a sliver of the map).
+`fov` is the field of view in **degrees**.
 
-Choosing a value:
+- **Set it explicitly on every VirtualCamera.** The desktop client applies no default: a camera without `fov` inherits the lens of whichever camera used that instance last.
+- **It is read only when the camera becomes the active `MainCamera.virtualCameraEntity`.** Changing it on the active camera, or re-assigning the same entity, does nothing. To zoom, make one VirtualCamera per zoom level and switch between them.
+- Higher (e.g. 90) shows more and adds a sense of speed: racing and vehicles. Lower (e.g. 35-45) zooms in and flattens perspective: aiming down sights, cinematic shots. Very wide values distort at the frame edges, so keep a fixed framing camera near 60 unless the distortion is the point.
 
-- **Wider (higher, e.g. 90)** — shows more of the scene at once and creates a sense of speed. Good for racing and vehicle cameras.
-- **Narrower (lower, e.g. 35-45)** — zooms in and flattens perspective. Good for aiming down sights and cinematic shots.
-- Very wide values distort at the frame edges; keep a fixed framing camera near 60 unless the distortion is the point.
-
-**`fov` is read only when the camera becomes the active `MainCamera.virtualCameraEntity`.** Changing `fov` on the camera that is already active does nothing until the camera is switched away and back. To zoom, make one VirtualCamera per zoom level and switch `virtualCameraEntity` between them. Re-assigning the same entity is a no-op too: the client skips a re-assignment to the already-active entity (`MainCameraSystem.HandleVirtualCameraChange`). Source: unity-explorer `VirtualCameraUtils.ConfigureVirtualCameraFOV` (returns early without `fov`), called only from `MainCameraSystem.TryApplyVirtualCamera`.
-
-**Mobile:** apps before 1.16.5 ignore `fov` (always about 60°); for players on those, emulate zoom by moving the camera along the aim line. Whether the local avatar stays visible under a scene VirtualCamera inside a hide-avatars `AvatarModifierArea` is disputed (observed 2026-11; source keeps the hide). A scene VirtualCamera is also what makes taps land where the finger is: under the player camera a tap on the world fires no pointer event. This and other mobile gaps: `{baseDir}/../sdk-scenes/references/mobile-parity.md`.
-
-You cannot move the player's real camera directly. To move a camera under scene control, drive the Transform of an active VirtualCamera entity each frame; while it is the `MainCamera.virtualCameraEntity`, the player sees through it (verified: `2,22-virtual-cameras` controllable camera). Pair with `InputModifier` (advanced-input) to disable avatar movement so WASD drives the camera instead.
+**Mobile:** apps before 1.16.5 ignore `fov` (always about 60°); for players on those, emulate zoom by moving the camera along the aim line. Under a scene VirtualCamera taps land where the finger is, while under the player camera a tap on the world fires no pointer event. Whether a hide-avatars `AvatarModifierArea` hides the local avatar under a scene camera is disputed, so check on a device. Details and other gaps: `{baseDir}/../sdk-scenes/references/mobile-parity.md`.
 
 ### Handing control back
 
-Returning to the first-person, third-person or drone camera ignores `defaultTransition`: it is always a fixed 0.5 s ease-in-out blend on desktop (unity-explorer `Character Camera Blends.asset`, custom blends from any camera) and a fixed 0.35 s blend on mobile (godot-explorer `camera_controller.rs`), which reads as a jump from a shot far from the player. Clearing the binding and deleting the camera entity in the wrong order also breaks the view: deleting it in the same frame makes the view **jump**, and deleting it *before* clearing `MainCamera.virtualCameraEntity` binds the engine to a dead entity and drops the view to the player's feet.
+The blend back to the player's camera ignores `defaultTransition`: it is a fixed 0.5 s on desktop and 0.35 s on mobile, which reads as a jump from a shot far from the player. Deleting the camera entity in the same frame as the release makes the view **jump**; deleting it *before* clearing `MainCamera.virtualCameraEntity` drops the view to the player's feet.
 
-1. *(Optional, for a smooth handback)* Tween the virtual camera to the player camera's pose, read from `Transform.get(engine.CameraEntity)` **just before the tween starts** (an early pose is stale if the avatar moved during the shot). Tween the entity that carries the camera's world pose: on a parented rig, unparent the camera first or tween the rig root so the camera ends on that pose, because a tween on a child runs in its parent's local space. About 0.9 s works.
-   - A shot that ends facing away from the player camera, or that follows a teleport, needs extra steps (pre-aim the player camera, wait for the landed pose): `{baseDir}/references/camera-patterns.md` → *Smooth handback*.
-2. Set `MainCamera.virtualCameraEntity = undefined` **only if it still points at your camera**: `if (MainCamera.getOrNull(engine.CameraEntity)?.virtualCameraEntity === myCam)`. Another feature (a dialog, a cutscene) may have taken the view since, and an unconditional release throws its player back to the avatar camera mid-shot. For the same reason, a short camera move (a glide, a look-at) does not start while `virtualCameraEntity` holds someone else's camera.
+1. *(Optional, for a smooth handback)* Tween the virtual camera to the player camera's pose, read from `Transform.get(engine.CameraEntity)` **just before the tween starts**; about 0.9 s works. Tween the entity that carries the camera's world pose: on a parented rig, unparent the camera first or tween the rig root, because a child's tween runs in its parent's local space.
+   - A shot that ends facing away from the player camera, or that follows a teleport, needs extra steps: `{baseDir}/references/camera-patterns.md` → *Smooth handback*.
+2. Set `MainCamera.virtualCameraEntity = undefined` **only if it still points at your camera**. Another feature (a dialog, a cutscene) may have taken the view since, and an unconditional release breaks its shot. For the same reason, do not start a short camera move while `virtualCameraEntity` holds someone else's camera.
 3. Remove the `VirtualCamera` entity (and its rig parents) about **1 second later**, so the renderer can blend back. Skip this step for a camera you reuse.
 
 ```typescript
@@ -215,13 +151,13 @@ function endShot() {
 }
 ```
 
-**Release on every exit path.** A game can drive the camera from its very start (one played entirely through its own camera) or bind `virtualCameraEntity` only for a shot or mode; either way, release it when the activity ends, restarts, throws (`finally`) or the local player leaves. Leaving the scene disables the active virtual camera on the desktop client (unity-explorer `MainCameraSystem.OnSceneIsCurrentChanged`); clear the binding yourself in `onLeaveScene` so the scene's state agrees. Input locks taken with it follow the same rule: **advanced-input** → *One owner for the player lock*.
+**Release on every exit path:** when the activity ends, restarts, throws (`finally`) or the local player leaves. Leaving the scene disables the active virtual camera on the desktop client; clear the binding yourself in `onLeaveScene` so the scene's state agrees. Input locks taken with it follow the same rule: **advanced-input** → *One owner for the player lock*.
 
-**Never release across a teleport.** The 0.5 s blend back runs toward the player camera's *new* pose, so releasing just before or after a `movePlayerTo` flies the view across the scene. Release behind a cover (a loading screen) or once the player has landed. The same holds for a blend *in* from the avatar camera before a teleport; the cut-in, cut-out sequence for a shot that starts with a teleport: `{baseDir}/references/camera-patterns.md` → *Smooth handback*.
+**Never release across a teleport.** The blend back runs toward the player camera's *new* pose, so releasing just before or after a `movePlayerTo` flies the view across the scene. Release behind a cover (a loading screen) or once the player has landed. The same holds for a blend *in* before a teleport.
 
-**Give every player-triggered camera an auto-release deadline.** A toggle, a cutscene or a spectate mode that only releases on a second click, an end event or a trigger exit strands the player's view whenever that path is missed — a closed panel, an early exit, a thrown handler — and from an overhead or detached camera they cannot play or reach the control that would release it. Record a deadline when you activate and release on it in a system or `timers.setTimeout`, alongside the normal release path (`149,149-synthetic-input-showcase` S7 uses an 8 s auto-off, and its reset releases too). Make the deadline longer than the longest intended shot so it never cuts a legitimate one.
+**Give every player-triggered camera an auto-release deadline.** A toggle, cutscene or spectate mode that only releases on a second click, an end event or a trigger exit strands the player's view whenever that path is missed. Record a deadline when you activate and release on it in a system or `timers.setTimeout`, alongside the normal release. Make it longer than the longest intended shot.
 
-**Write only `undefined` or an entity that has a `VirtualCamera` into `virtualCameraEntity`; never `0`.** The engine releases the player camera only when the field is *absent*: `undefined` is omitted from the message, and `MainCameraSystem` then clears the binding. A *present* value whose entity carries no `VirtualCamera` (`0` is `engine.RootEntity`) makes the engine retry every frame and keep the **currently active** virtual camera: if a rig was active, the view stays stuck on it even after input is restored (if none was active, nothing changes). This bites save/restore code: the field is `optional`, so a fresh `MainCamera` reads `undefined` — you only ever get `0` from a saved value scene code wrote, typically a `?? 0` / `|| 0` fallback — and writing that `0` back later sticks the camera. Treat both `undefined` and `0` as "no previous camera":
+**Write only `undefined` or an entity that has a `VirtualCamera` into `virtualCameraEntity`; never `0`.** `0` is `engine.RootEntity`: the engine retries every frame and keeps the **currently active** virtual camera, so the view stays stuck on it even after input is restored. It usually comes from save/restore code with a `?? 0` / `|| 0` fallback. Treat both `undefined` and `0` as "no previous camera":
 
 ```typescript
 function restoreCamera(previous: Entity | undefined) {
@@ -232,15 +168,11 @@ function restoreCamera(previous: Entity | undefined) {
 }
 ```
 
-Then verify the handback in-world (`get_player_state` → `camera.mode` back to a retail mode), including the interrupted and respawn paths — a headless test cannot see a stuck view.
-
-## Tracking Camera Position
-
-Poll camera position each frame by reading `Transform.get(engine.CameraEntity).position` inside a system. For a full worked zone-tracking system (`cameraZoneSystem`), see `{baseDir}/references/camera-patterns.md` → "Tracking Camera Position (camera zone system)".
+Then verify the handback in-world (`get_player_state` → `camera.mode` back to a retail mode), including the interrupted and respawn paths: a headless test cannot see a stuck view.
 
 ## Camera and Colliders
 
-A mesh blocks the third-person camera only when the same geometry carries both `CL_PHYSICS` and `CL_POINTER`. The default `GltfContainer` masks do (both layers on the invisible collider geometry); splitting physics and pointer across the visible and invisible meshes lets the camera pass through.
+**A mesh blocks the third-person camera only when the same geometry carries both `CL_PHYSICS` and `CL_POINTER`.** The default `GltfContainer` masks do (both on the invisible collider geometry); splitting them across the visible and invisible meshes lets the camera pass through.
 
 ```ts
 // Blocks the camera: both layers on the same (visible) geometry
@@ -250,33 +182,17 @@ GltfContainer.create(wall, {
 })
 ```
 
-A collision mesh blocks the camera from its front side only: a single-sided sheet (an invisible roof collider, a ceiling) lets a camera that meets it from behind pass, for example under the eaves (observed 2026-11). Build such sheets with both windings — **add-3d-models** → `references/blender-authoring.md` → RULE: Collision sheets are one-sided.
-
-The third-person camera responds to colliders, but not always well: when the collider is a thin wall, the camera can end up on the opposite side of the wall from the player (reported 2026-12; a spawn point near a cabin's back wall put the view outside the room, in-world 2026-12-14). Keep spawn points, and any spot where the scene hands the camera back, clear of thin walls, with room behind the avatar for the camera (*Handing control back*).
+- **A collision mesh blocks the camera from its front side only.** A single-sided sheet (an invisible roof collider, a ceiling) lets a camera that meets it from behind pass, for example under the eaves. Build such sheets with both windings: **add-3d-models** → `references/blender-authoring.md` → RULE: Collision sheets are one-sided.
+- **Thin walls can leave the camera on the opposite side from the player.** Keep spawn points, and any spot where the scene hands the camera back, clear of thin walls, with room behind the avatar for the camera.
+- A scene `VirtualCamera` ignores colliders altogether, and the desktop client clamps it to the scene's edges.
 
 Mask patterns and collider checks: **add-3d-models** → RULE: Always check for built-in colliders.
 
-## Common Patterns
-
-For full worked patterns, see `{baseDir}/references/camera-patterns.md`:
-
-- **Camera-Triggered Events** — use camera position/proximity to trigger actions when the player looks at an area.
-- **Dialog shots (NPC conversations, focus on a screen)** — reusable look-at rig, framing from the NPC's facing, hiding the player's own avatar, one release function for every exit path. See `{baseDir}/references/camera-patterns.md` → "Dialog shots".
-- **Smooth handback** — pre-aim the player camera before a shot that ends facing elsewhere, wait for the landed pose after a teleport, and cut in and out around a teleport. See `{baseDir}/references/camera-patterns.md` → "Smooth handback".
-- **First person for a moment** — a small `CameraModeArea` that follows the player while aiming or looking through a scope. See `{baseDir}/references/camera-patterns.md` → "First person for a moment".
-- **Following an NPC (camera-follows-NPC)** — track an NPC by driving a VirtualCamera's Transform each frame (guardrail on why this works lives in the VirtualCamera section above).
-- **Mouselook Camera (FPS-style)** — `PrimaryPointerInfo.screenDelta` drives a VirtualCamera's yaw/pitch; desktop only. Sign convention: **advanced-input** → Cursor Position and World Ray. See `{baseDir}/references/camera-patterns.md` → "Mouselook Camera".
-- **Shake on a scene camera** — decaying rotation offset on the VirtualCamera, clean pose for aim, steady-camera option. See `{baseDir}/references/camera-patterns.md` → "Shake on a scene camera".
-- **Follow camera that stops at walls** — a scene camera passes through geometry; cast from the pivot toward the wanted spot and pull the camera in front of the first hit. See `{baseDir}/references/camera-patterns.md` → "Follow camera that stops at walls".
-- **Fade what blocks the view** — rays from the subject to the camera every ~55 ms (~85 ms on mobile); swap each blocking model for a pre-loaded translucent copy, restore it 0.18 s after the last hit. Works under the player camera too. See `{baseDir}/references/camera-patterns.md` → "Fade occluders".
-- **World-to-screen projection** — where a world point lands on screen, from the scene camera's pose, its `fov` and `UiCanvasInformation`: off-screen warning arrows, auto-framing several players, a 2D reticle over a 3D target. See `{baseDir}/references/camera-patterns.md` → "World-to-screen projection".
-- **Spectate Mode (observer / director / replay camera)** — toggle the player from avatar movement into a free-roaming or player-following camera: two-entity yaw/pitch rig, WASD/E/F/1/2 controls, `onEnterScene`/`onLeaveScene` player roster, InputModifier freeze, and parcel-bounds clamping (the desktop client clamps a VirtualCamera to the scene's edges). To restrict who can enter spectate mode, gate it with a server-verified admin check (**authoritative-server**). See `{baseDir}/references/camera-patterns.md` → "Spectate Mode".
-
 ## Example scenes
 
-- https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/2,22-virtual-cameras — multiple VirtualCameras: static, `Speed`/`Time` transitions, `lookAtEntity: engine.PlayerEntity`, a Tween-driven moving camera, a WASD-controllable camera (driving the VirtualCamera Transform each frame), plus `CameraModeArea` and `AvatarModifierArea`.
-- https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/0,5-primary-cursor-info — activating/deactivating VirtualCameras with `MainCamera` toggled by key input, combined with InputModifier.
-- https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/32,20-virtual-camera-mouse-look — mouselook camera: `PrimaryPointerInfo.screenDelta` driving VirtualCamera yaw/pitch while pointer is locked, with `InputModifier` disableAll and PointerLock control. Reference implementation for the mouselook pattern.
-- https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/33,20-spectate-mode — spectate mode: free-roaming / player-following camera in one self-contained module (`src/spectate.ts`): two-entity yaw/pitch rig, player roster, WASD/E/F/1/2 controls, parcel-bounds clamping, the delayed-teardown sequence in Handing control back, and full `TouchScreenControls` mobile parity (its README documents only the desktop bindings — the mobile handling is in the source). Reference implementation for the spectate pattern.
-- https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/149,149-synthetic-input-showcase — `src/stations/s7_camera.ts`: a `CameraModeArea` with a translucent plate drawn over its footprint, and a `VirtualCamera` toggle with an auto-release deadline and a reset path (`Transition.Time(0.5)`, hand-back by writing `undefined` through `MainCamera.getMutableOrNull`).
-- https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/9,99-modifier-areas — `CameraModeArea` forcing `CameraType.CT_FIRST_PERSON` inside a rotated 4x4x4 volume, rendered as a translucent box so the trigger volume is visible. A click handler moves the area's `Transform` to show the area follows the entity; a commented-out branch shows mutating `mode` in place via `CameraModeArea.getMutable()`. Sits alongside an `AvatarModifierArea` in the same scene.
+- [2,22-virtual-cameras](https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/2,22-virtual-cameras): static, look-at, tweened and WASD-driven cameras.
+- [0,5-primary-cursor-info](https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/0,5-primary-cursor-info): toggling `MainCamera` by key, with InputModifier.
+- [32,20-virtual-camera-mouse-look](https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/32,20-virtual-camera-mouse-look): reference mouselook camera.
+- [33,20-spectate-mode](https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/33,20-spectate-mode): reference spectate module, with full `TouchScreenControls` mobile parity (in the source, not its README).
+- [149,149-synthetic-input-showcase](https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/149,149-synthetic-input-showcase): `src/stations/s7_camera.ts`, a visible `CameraModeArea` and a camera toggle with an 8 s auto-release.
+- [9,99-modifier-areas](https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/9,99-modifier-areas): rotated `CameraModeArea` drawn as a translucent box and moved at runtime.

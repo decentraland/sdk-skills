@@ -1,9 +1,9 @@
 # Compose tasks, capabilities and roles
 
 Read this when adding a character variant, sharing behaviour between goals, or coordinating agents.
-For the choice between SDK actions, FSM/HFSM, HTN and hybrids, use
-the `npcs` skill's `references/behavior-selection.md`; load that skill by name rather than assuming a sibling folder.
-If it is unavailable, explain the controller tradeoffs from the current task and offer the optional skill.
+For the choice between SDK actions, FSM/HFSM, HTN and hybrids, load the `npcs` skill by name (it may not be a sibling
+folder) and read its `references/behavior-selection.md`. If it is unavailable, explain the tradeoffs from the current
+task and offer that skill.
 
 ## Share intent, vary the method
 
@@ -66,11 +66,3 @@ test that game-owned policy; this module supplies no generic utility allocator o
 For shared claims or waiting teammates, also define participant-loss/cancellation cleanup and notify affected
 members through actual host facts/events. Follow the [host ownership contracts](module-reference.md#host-contracts-to-carry-into-game-integration)
 and test progress/termination for every participant.
-
-## Source ideas and limits
-
-This is an application to the SDK module, not a port of another AI stack.
-Tim Johan Verweij's [HTN Planning in Decima (2024)](https://www.guerrilla-games.com/read/htn-planning-in-decima),
-slides/notes 11 and 27–31, motivates parameterized plan context and role-specific behaviour.
-Milind Tambe's [Towards Flexible Teamwork (1997)](https://arxiv.org/abs/cs/9709101), STEAM team-operator
-termination discussion, motivates shared exit knowledge. Its joint-intention machinery is not supplied here.

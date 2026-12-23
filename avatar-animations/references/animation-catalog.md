@@ -1,12 +1,8 @@
 # Avatar Animation Catalog — built-in emotes + Creator Hub Avatar Animations pack
 
-Ready-made avatar animations for the **player** (`triggerEmote` / `triggerSceneEmote`, API in **player-avatar**) and for `AvatarShape` NPCs (**npcs**). Check here **before** authoring a custom clip in Blender. Order of preference:
+Ready-made avatar animations for the **player** (`triggerEmote` / `triggerSceneEmote`, API in **player-avatar**) and for `AvatarShape` NPCs (**npcs**). Try section 1 first (built-in, nothing to download), then section 2 (45 downloadable files), and author a custom clip only when neither fits (**avatar-animations** SKILL.md).
 
-1. **Built-in emote** (section 1) — play by name, nothing to download, works in every scene. 32 names, plus `cry`, `dance` and 5 embedded-only ids.
-2. **Avatar Animations pack file** (section 2) — 45 `_emote.glb` clips from the Creator Hub asset packs, available to every Creator Hub user. Download into the scene and play with `triggerSceneEmote`.
-3. **Custom clip** — only when neither fits: author it on the official rig (**avatar-animations** SKILL.md).
-
-Search: `grep -i "keyword" animation-catalog.md`. Every row ends with an animated `preview:` (looping .webp) — fetch it to look at the motion before choosing. Neither kind needs a `scene.json` permission.
+Search: `grep -i "keyword" animation-catalog.md`. Rows end with an animated `preview:` (looping .webp) where one exists: fetch it to look at the motion before choosing. Neither kind needs a `scene.json` permission.
 
 ## 1. Built-in emotes (play by name)
 
@@ -16,9 +12,10 @@ triggerEmote({ predefinedEmote: 'wave' })               // one-shot
 triggerEmote({ predefinedEmote: 'sittingChair1' })      // loops: holds the pose until stopEmote({}) or the player moves
 ```
 
-These 32 ids are the ones the Creator Hub lists as **Built-in** (its *Play Default Emote* action and the Avatar Animations pack), plus the social `cry` and `dance`, which the Creator Hub does not list.
-
-**How they appear in the editor:** each built-in is a catalog entry carrying only a thumbnail and an animated preview, marked by a `builtInEmote: "<id>"` field in its `data.json` — that field is what distinguishes it from a downloadable clip. They are **spread across the Actions / Sitting / Expressions categories** alongside the real files, each with a **Built-in** badge and the tooltip *"Built-in: available in every scene."* They **cannot be dragged** (from the catalog or from Local Assets) — trying shows a notice that the animation is already available in every scene — and their context action is **Copy name**, not *Add to filesystem*. Local Assets lists them in a read-only **Built-in animations** folder (nothing on disk) under the **Avatar Animations** filter. So: when a user points at one of these in the editor, **there is no file to look for** — play it by name with `triggerEmote({ predefinedEmote })`. `Loop` = holds the pose indefinitely; the others play once and return to idle. *Embedded* ids ship inside the Explorer binary; *social* ids resolve as emote URNs (need the content server, like any wearable emote). Use the ids with the casing listed (the Explorer matches them ignoring case — `MemoryEmotesStorage` uses `URNIgnoreCaseEqualityComparer` — but the listed form is the canonical one). Loop flags and the 5 embedded-only ids (`crafting`, `handsintheair`, `Victory`, `Waving`, `fistpump_short`, not listed by the Creator Hub) are verified in `embedded-emotes.md`, the single source of truth for the embedded set. Social ids' loop flags are read from the deployed base-emote entities (`emoteDataADR74.loop`, Catalyst, 2026-11-06); the Explorer plays them as defined.
+- **Use the casing listed.** Note `Victory`, `Waving` (capitals), `handsintheair` (lowercase, no separators) and `fistpump_short` (not `fistpump`).
+- **Loop** = holds the pose indefinitely with no re-trigger; the others play once and return to idle.
+- **Kind:** *embedded* ids ship inside the Explorer, so they need no fetch; *social* ids resolve as emote URNs and need the content server, like any wearable emote.
+- **In the Creator Hub** 32 of these carry a **Built-in** badge in the Avatar Animations pack and in the *Play Default Emote* action; the rows marked "not listed" still play by name. A badged item is a thumbnail and a preview only (`builtInEmote: "<id>"` in its `data.json`): **there is no file to look for**. It cannot be dragged into the scene and offers **Copy name**; Local Assets shows it in a read-only **Built-in animations** folder.
 
 | Id (`predefinedEmote`) | Creator Hub name | Group | Loop | Kind | Preview (animated) |
 | --- | --- | --- | --- | --- | --- |
@@ -56,6 +53,11 @@ These 32 ids are the ones the Creator Hub lists as **Built-in** (its *Play Defau
 | `tektonik` | Tektonik | expressions | yes | social | https://builder-items.decentraland.org/contents/bafkreibgx4lw22wrvfpy6kfq2iec4z5b3nucshuxm3mv55s43jgnmenm64 |
 | `tik` | Tik | expressions | yes | social | https://builder-items.decentraland.org/contents/bafkreid5h27mchvstkdo5rvrq72txe45jejd65tghcaob3lalf6icahnza |
 | `wave` | Wave | expressions | no | social | https://builder-items.decentraland.org/contents/bafkreihwm5jpm7zawgvznll6dup3fsh7emyy7ixzljnevcqq2mtbrs7hci |
+| `crafting` | — (not listed) | other: working with hands | no | embedded | — |
+| `handsintheair` | — (not listed) | other: hands in the air | no | embedded | — |
+| `Victory` | — (not listed) | other: victory pose | no | embedded | — |
+| `Waving` | — (not listed) | other: wave | no | embedded | — |
+| `fistpump_short` | — (not listed) | other: short fist pump | no | embedded | — |
 
 ## 2. Avatar Animations pack — downloadable `_emote.glb` clips (45)
 
