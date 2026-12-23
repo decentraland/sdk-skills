@@ -8,7 +8,7 @@ Both templates (the CLI's and the Creator Hub's) declare `"@dcl/sdk": "latest"` 
 2. Rewrite the template's `upgrade-sdk` script to move both together: `npm install --save-dev --save-exact @dcl/sdk@latest @dcl/js-runtime@latest`. The template's version upgrades `@dcl/sdk` alone.
 3. Delete the `package-lock.json` line from `.gitignore` and commit the lockfile, so every later install and deploy builds what you tested.
 
-To upgrade a stable scene: `npm install --save-exact @dcl/sdk@latest @dcl/js-runtime@latest`, commit the lockfile and re-test. The Creator Hub's own SDK update also writes an exact version.
+To upgrade a stable scene: `npm install --save-exact @dcl/sdk@latest @dcl/js-runtime@latest`, commit the lockfile and re-test. The Creator Hub's own SDK update also writes an exact version: re-test after it too.
 
 **CI:** install with `npm ci` (it fails without a committed lockfile, which is the point) and run the scene's Node tests (**scene-runtime** → `references/testing.md`) before `npm run build`.
 

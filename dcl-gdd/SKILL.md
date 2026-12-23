@@ -1,6 +1,6 @@
 ---
 name: dcl-gdd
-description: "Design a Decentraland game or experience: brainstorm, develop or audit a mechanic, loop or idea, work on social play, retention or scope, write or resume a GDD, or prepare a Creator Success proposal. Also load when a build request describes a game (a goal, an opponent, a win or lose condition). Playable tests → dcl-prototype; marketing and first players → promote-scene."
+description: "Design a Decentraland game or experience: brainstorm, develop or audit a mechanic, loop or idea, work on audience, readability, social play, retention, mobile or scope, write or resume a GDD, or prepare a Creator Success proposal. Also load when a build request describes a game (a goal, an opponent, a win or lose condition). Playable tests → dcl-prototype; marketing and first players → promote-scene."
 ---
 
 # Game Design in Decentraland

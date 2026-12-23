@@ -155,7 +155,7 @@ What the descriptions don't say:
 - **Diagnosing a deployed Multiplayer Server** (logs, restarts, CPU, memory) is read-only and needs no server added to the scene: **authoritative-server** → `references/scene-insights.md`.
 - **Before any publish (CLI or Creator Hub), or when asked to get a scene ready:** the cleanup pass, `{baseDir}/../deploy-scene/references/cleanup-pass.md`.
 
-**A skill from the list is missing in your session?** Look in the scene's `.claude/skills` / `.agents/skills` and the user-level `~/.claude/skills` / `~/.agents/skills` (symlinks: use `grep -R`), then install it with `npx skills add decentraland/sdk-skills --skill <name>` (or `--all`; `npx skills update` never adds new skills) and tell the user a new session is needed to load it.
+**A skill you need is missing in your session?** (The Creator Hub leaves out `create-scene`, `deploy-scene`, `deploy-worlds` and `migrate-sdk6-to-sdk7` on purpose; install one only when the task needs it.) Look in the scene's `.claude/skills` / `.agents/skills` and the user-level `~/.claude/skills` / `~/.agents/skills` (symlinks: use `grep -R`), then install it with `npx skills add decentraland/sdk-skills --skill <name>` (or `--all`; `npx skills update` never adds new skills) and tell the user a new session is needed to load it.
 
 - The installer skips a skill whose frontmatter it cannot parse and still reports success: compare `skills-lock.json` with the list above.
 - `--all` and the Creator Hub's skills update overwrite every released skill's folder, local patches included. Install an unreleased skill from a PR under its own folder name and leave the released folders unpatched.

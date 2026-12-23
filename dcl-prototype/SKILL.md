@@ -1,6 +1,6 @@
 ---
 name: dcl-prototype
-description: "Prototype a Decentraland toy or test one design question with a small playable build: a sound, movement or look trial, a greybox, a parked hypothesis (takes its ID, or resume), an arithmetic or mobile check, a verdict. Design work without a build → dcl-gdd; player surveys and test rounds → scene-feedback."
+description: "Prototype a Decentraland toy or test one design question with a small playable build: a sound, movement or look trial, a greybox, a parked hypothesis (takes its ID, or resume), an arithmetic, mobile or pre-build audience check, a verdict. Design work without a build → dcl-gdd; player surveys and test rounds → scene-feedback."
 ---
 
 # Game Prototyping in Decentraland

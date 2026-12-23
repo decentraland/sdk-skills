@@ -1,6 +1,6 @@
 ---
 name: promote-scene
-description: "Marketing for a Decentraland scene or game: find its audience, venues and first players, and build or update a promo kit (X, Instagram, Reddit and Shorts posts, logo, key art, stills, plan). Also for event listings and posts, a trailer or one post's video. Deploying or the map thumbnail alone → deploy-scene."
+description: "Marketing for a Decentraland scene or game: find its audience, venues and first players, and build or update a promo kit (X, Instagram, Reddit and Shorts posts, logo, key art, stills, plan). Also for event listings and posts, a trailer or one post's video. Deploying or the map thumbnail alone → deploy-scene, or creator-hub-mcp for a scene open in the Hub."
 ---
 
 # Promote a Scene (Marketing Kit)
