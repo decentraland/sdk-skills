@@ -67,6 +67,6 @@ Verify the GLB: exactly **2 animations** named `*_Avatar` and `*_Prop` with equa
 
 ## Playing it
 
-For an effect tied to an ability the player uses while moving (a jetpack), play it masked (`AvatarMask.AM_UPPER_BODY`) so it survives jumps and falls (props still play, and the mask is replicated to other players), looping while the ability is active, `stopEmote({})` to end. Keep it on for a minimum time (~0.4 s) so a quick tap is still visible to onlookers.
+For an effect tied to an ability the player uses while moving (a jetpack), play it masked (`AvatarMask.AM_UPPER_BODY`) so it survives jumps and falls, though not gliding, which hides it (props still play, and the mask is replicated to other players), looping while the ability is active, `stopEmote({})` to end. Keep it on for a minimum time (~0.4 s) so a quick tap is still visible to onlookers.
 
 Scene emotes play **no sound**. A Builder emote ships its sound as a separate `.mp3`/`.ogg` file next to the GLB, and the Explorer finds it by scanning the emote entity's `content` list (`LoadEmotesByPointersSystem.TryCreateAudioClipPromises`). `triggerSceneEmote` loads only the main GLB and never creates an audio request (`LoadSceneEmotesSystem`). Audio embedded in the GLB itself (`KHR_audio_emitter`) is ignored too. Pair a scene emote with an `AudioSource` (see **audio-video**); for a smart wearable only the wearer hears it.

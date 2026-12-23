@@ -96,7 +96,7 @@ TextShape.create(label, {
   text: 'Hello World!',
   fontSize: 5,  // world units: 10 ≈ 1 m tall, so this is about 0.5 m
   textColor: Color4.White(),
-  outlineColor: Color4.Black(),
+  outlineColor: Color3.Black(),
   outlineWidth: 0.1,
   textAlign: TextAlignMode.TAM_MIDDLE_CENTER
 })

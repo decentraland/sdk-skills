@@ -65,20 +65,6 @@ pointerEventsSystem.onPointerDown(
 )
 ```
 
-### File Organization
-```
-project/
-├── assets/
-│   └── scene/
-│       └── Audio/
-│           ├── click.mp3
-│           ├── background-music.mp3
-│           └── explosion.ogg
-├── src/
-│   └── index.ts
-└── scene.json
-```
-
 ---
 
 ## AudioStream
@@ -399,10 +385,10 @@ AudioSource.create(entity, {
 ## Audio Playback Events
 
 ```typescript
-import { AudioEvent } from '@dcl/sdk/ecs'
+import { audioEventsSystem, engine } from '@dcl/sdk/ecs'
 
 engine.addSystem(() => {
-  const event = AudioEvent.getOrNull(audioEntity)
+  const event = audioEventsSystem.getAudioState(audioEntity)
   if (event) {
     console.log('Audio state:', event.state)
   }

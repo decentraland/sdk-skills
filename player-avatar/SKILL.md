@@ -166,7 +166,7 @@ Transform.create(hat, {})
 
 // Attach to the local player's avatar
 AvatarAttach.create(hat, {
-	anchorPointId: AvatarAnchorPointType.AAPT_NAME_TAG,
+	anchorPointId: AvatarAnchorPointType.AAPT_HEAD,
 })
 ```
 
@@ -240,7 +240,7 @@ engine.addSystem(() => {
 
 **Clicking another player:** attach an invisible `CL_POINTER` box to each remote avatar this way and put the pointer event on the box. The client's own profile (passport) hitbox overlaps it and often takes the click, nearly always on touch, so arm an `AMT_DISABLE_PASSPORTS` area over the play space while the mechanic is active (`{baseDir}/references/modifier-areas.md` → *Recipes*).
 
-To attach the **local** player's own held item, get the address from `getPlayer()` / `await getPlayer()` (`.userId`). Omitting `avatarId` attaches to the local player. For multiplayer visibility of a held/attached item, sync the anchor entity's `AvatarAttach` component (**multiplayer-sync**).
+To attach the **local** player's own held item, get the address from `getPlayer()` (synchronous; `.userId`). Omitting `avatarId` attaches to the local player. For multiplayer visibility of a held/attached item, sync the anchor entity's `AvatarAttach` component (**multiplayer-sync**).
 
 ## Triggering Emotes
 
@@ -259,7 +259,7 @@ Other built-in names include `'dance'`, `'fistpump'` and `'raiseHand'`; every bu
 
 `triggerEmote` has no `loop` field (only `triggerSceneEmote` does): a built-in emote loops or plays once by its own definition. `robot`, `clap`, `money`, `kiss`, `tik`, `hammer`, `tektonik`, `disco`, `dance` and `cry` hold until `stopEmote({})`, the player's own movement input, or another emote; the per-id flag is in the **avatar-animations** catalog.
 
-Pass only ids from the catalog; the Explorer does not validate `predefinedEmote`. On desktop an unknown id (e.g. `'idle'`) parks an emote request that waits for a load that never succeeds (up to 60 s); while it is parked the emote wheel and `stopEmote` do nothing (a later `triggerEmote` / `triggerSceneEmote` with a valid id replaces the parked request), and a looping emote already playing keeps playing until the player moves or jumps. On mobile an unknown id is logged and ignored.
+Pass only ids from the catalog; the Explorer does not validate `predefinedEmote`. On desktop an unknown id (e.g. `'idle'`) parks an emote request that waits for a load that never succeeds, until the player moves or jumps, or 60 s pass; while it is parked the emote wheel and `stopEmote` do nothing (a later `triggerEmote` / `triggerSceneEmote` with a valid id replaces the parked request), and a looping emote already playing keeps playing until the player moves or jumps. On mobile an unknown id is logged and ignored.
 
 ### Custom Scene Emotes
 
@@ -267,7 +267,7 @@ Pass only ids from the catalog; the Explorer does not validate `predefinedEmote`
 
 > ⚠️ **CRITICAL FILE NAMING REQUIREMENT:** The emote `.glb` file **MUST** end with `_emote.glb` (case-insensitive). This is **not** optional and **not** just a convention — the runtime rejects files that don't match this suffix.
 >
-> **Why this matters:** Scenes with incorrectly named emote files often **work fine in `npm run start` preview** but **silently fail in production** once deployed. Preview is more permissive; the deployed runtime is strict. Always rename the file on disk (e.g. `SnowballThrow.glb` → `SnowballThrow_emote.glb`) before deploying.
+> A file with any other name does not play, and the preview logs `scene emote cannot be played. It must follow the naming convention`. Rename the file on disk (e.g. `SnowballThrow.glb` → `SnowballThrow_emote.glb`).
 >
 > Valid: `wave_emote.glb`, `Snowball_Throw_emote.glb`, `dance_EMOTE.GLB`
 > Invalid: `wave.glb`, `emote_wave.glb`, `wave_emote_v2.glb`
@@ -310,7 +310,7 @@ stopEmote({}).then(({ success }) => {
 
 If `typeof success` reads `'object'` rather than `'boolean'`, the runtime handed the scene an unresolved promise instead of the value — a client/SDK defect, not a scene bug. Verified in the `80,-6-explorer-ui-events` test scene, which exists partly to catch it.
 
-**Mobile:** scene-started **upper-body** emotes pause when the player leaves the scene, resume on return, and stop on scene unload.
+Scene-started **upper-body** emotes that loop pause when the player leaves the scene and resume on return.
 
 ### Detecting when an emote finishes
 
@@ -359,9 +359,9 @@ triggerSceneEmote({ src: 'assets/animations/Carry_emote.glb', loop: true, mask: 
 - **Loop + mask interaction:** `loop: false` with `mask: AM_UPPER_BODY` plays the upper-body animation exactly once, then returns the upper body to locomotion. `loop: true` with the mask repeats until `stopEmote({})` is called. The loop flag is respected regardless of the mask. Examples: sdk7-test-scenes `88,-13-avatar-masks` and `80,-1-scene-emotes`.
 - **Mobile:** masked emotes work, and other mobile players see them as upper-body too. Other mobile gaps, including emotes from other clients: `{baseDir}/../sdk-scenes/references/mobile-parity.md`.
 - **Re-triggering replaces in place:** `triggerSceneEmote` called while a masked emote is playing (a looping hold, or a short clip about to end) swaps the clip without passing through locomotion. Chain swings, or go from a hold to an action, with a plain `triggerSceneEmote` call and keep `stopEmote({})` for the moment the mechanic ends. A `stopEmote({})` before each trigger returns the upper body to locomotion for a couple of frames plus the 0.1 s blend-in, visible as an idle flicker between clips.
-- **A masked emote survives scene-driven movement:** an upper-body emote is meant to keep playing while the scene moves the player with `movePlayerTo`, instant or with `duration` (a strike combined with a lunge). Test cases: sdk7-test-scenes `88,-13-avatar-masks`, the cube row at z = 12. [UNVERIFIED: expected behaviour as encoded by that test scene; not confirmed in Explorer source.] A full-body emote is still cancelled by the move on desktop (above).
+- **A masked emote survives scene-driven movement:** an upper-body emote keeps playing while the scene moves the player with `movePlayerTo`, instant or with `duration` (a strike combined with a lunge). Test cases: sdk7-test-scenes `88,-13-avatar-masks`, the cube row at z = 12. A full-body emote is still cancelled by the move on desktop (above).
 - **Crouch or sneak:** cap speed with `AvatarLocomotionSettings` (`walkSpeed`, `jogSpeed`, `runSpeed` all set to the sneak speed), play a looping **full-body** crouch-idle only while the player stands still, and an `AM_UPPER_BODY` hunched loop while they move: a full-body emote disables the character controller while it plays (unity-explorer `CharacterEmoteSystem`), so only the masked one can ride over walking legs. Switch between them after a short settle time (about 0.15 s still), delete the locomotion settings on release, and give the toggle an `IA_ACTION_*` key plus its own `TouchScreenControls` icon on mobile (**advanced-input** → *On-screen touch controls*).
-- **Masked emotes do not stack with other emotes:** starting a masked emote stops a playing full-body emote (a chair's sitting emote included) and a full-body emote cancels a masked one; the mask only layers over locomotion. For a seated player, play a full-body clip that contains the seated pose instead. Authoring details in **avatar-animations** → "Upper-body (masked) animations".
+- **Masked emotes do not stack with other emotes:** starting a masked emote stops a playing full-body emote (a chair's sitting emote included) and a looping masked emote pauses while a full-body emote plays, while the glider is open and outside the scene, then resumes: end it with `stopEmote({})` (desktop, unity-explorer `SceneMaskedEmoteSystem`). A one-shot masked emote is dropped. The mask only layers over locomotion. For a seated player, play a full-body clip that contains the seated pose instead. Authoring details in **avatar-animations** → "Upper-body (masked) animations".
 
 ## Dress the Player (Scene Wearables)
 
@@ -447,7 +447,7 @@ for (const [entity, identity] of engine.getEntitiesWith(PlayerIdentityData)) {
 - **Don't rewrite the component every tick.** Compare against `AvatarNametag.getOrNull(entity)` before writing, or the scene emits a CRDT message per player per frame.
 - **`label` is a single line.** Long labels truncate with an ellipsis; there is no wrapping. For a bare colored plate with no text, use a spaces-only label (`label: '    '`; more spaces = wider plate). Setting `labelColor` equal to `backgroundColor` does **not** hide the text — the rendered text color is not an exact match to the plate, so the word stays faintly visible.
 - **Colors have no alpha.** `Color3` only; there is no opacity field.
-- **Not implemented on mobile.** Mobile players see no plate at all, so never make it the only carrier of information — mirror rank/role in a `TextShape`, a HUD list, or a color the avatar already wears.
+- **Mobile draws it only on the local player and on `AvatarShape` NPCs** (app 1.16.5+; older apps draw none), never on other players, so never make it the only carrier of information — mirror rank/role in a `TextShape`, a HUD list, or a color the avatar already wears.
 - Plates are hidden along with the native nametag inside an `AvatarModifierArea` using `AMT_HIDE_NAMETAGS` or `AMT_HIDE_AVATARS` (see below). There is no way to keep the plate while hiding the native tag.
 
 ## Avatar Modifier Areas
@@ -504,7 +504,7 @@ To freeze or restrict the player's movement (cutscenes, locked interactions, an 
 - All fields except `newRelativePosition` are optional — `cameraTarget` and `avatarTarget` may each be omitted or used independently
 - The target Y may be elevated (e.g. `y: 12`) to place the player on a raised platform, not just ground level
 - The desktop Explorer keeps a flat ground collider at y = 0 under every parcel of the scene, so the player never falls below 0 (mobile not checked). A fall-reset for a raised island or platform must test a height above the ground and below the island's underside (e.g. `y < islandY - 1`); a `y < 0` check never fires, the player just lands on the ground.
-- **One call per move, never one per frame.** Calling it every frame or every few ticks to carry the player (a conveyor, a ride, a follow, knockback) makes each call a separate teleport (the instant form queues one per call), overriding the player's own movement every time. Carry them on a moving collider they stand on (**animations-tweens** → *Moving or removing a floor the player stands on*), push them with forces (**player-physics**), or make one move with `duration`.
+- **One call per move, never one per frame.** Calling it every frame or every few ticks to carry the player (a conveyor, a ride, a follow, knockback) makes each call a separate teleport, overriding the player's own movement every time. Carry them on a moving collider they stand on (**animations-tweens** → *Moving or removing a floor the player stands on*), push them with forces (**player-physics**), or make one move with `duration`.
 - To rotate the avatar without moving it, pass the current position as `newRelativePosition` and a facing point as `avatarTarget` (the [`80,-4-restricted-actions`](https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/80,-4-restricted-actions) "Rotate Avatar" buttons). Rules for that turn:
   - **Never pass a `newRelativePosition` lower than the feet** (such as the height of an item being picked up; `avatarTarget` is only a point to face and may be at any height). The desktop client applies the target as given, with no ground snap or push-out (unity-explorer `TeleportCharacterSystem.cs`), so a target below the floor surface leaves the capsule inside the floor and the player can drop through it. Use the player's own position, lifted about 0.1 m as a margin.
   - **Skip it while the player is moving**: the position you read is a tick or more old, so the move pulls a walking player back.
@@ -546,13 +546,13 @@ function teleportThen(target: Vector3, onArrive: () => void) {
 }
 ```
 
-**Judge arrival by the position, not the answer.** On phones an instant move has been answered `false` although the player moved (2026-11), and on desktop it answers `true` before the player has moved (above). Logic that re-arms on the position (a teleporter, a zone) then fires again and sends the player back. Keep a `teleporting` flag from the call until the position arrives or the wait times out, and log the answer instead of branching on it.
+**Judge arrival by the position, not the answer.** On mobile the call resolves `{}` at once, with no `success` field, and on desktop it answers `true` before the player has moved (above). Logic that re-arms on the position (a teleporter, a zone) then fires again and sends the player back. Keep a `teleporting` flag from the call until the position arrives or the wait times out, and log the answer instead of branching on it.
 
 **Move the player before you build colliders where they stand.** When a scene swaps geometry in the same space (levels, rooms, rounds), a collider that appears around the avatar makes the Explorer push it out, possibly out of the scene, and from then on `movePlayerTo` resolves `false` without moving anyone: the Explorer refuses it while the scene is not the player's current scene (unity-explorer `RestrictedActionsAPIImplementation.TryMovePlayerToAsync`). Freeze the player, `movePlayerTo` the new spawn, and spawn the new colliders when the move has landed, ignoring answers from a superseded load (a load counter). A new `movePlayerTo` call cancels the promise of a `duration` move still running; an instant move has already resolved `true` when it was queued, so there is nothing to cancel (unity-explorer `RestrictedActionsAPIWrapper.MovePlayerTo`, `GlobalWorldActions.MoveAndRotatePlayerAsync`).
 
 ### Smooth transition with duration
 
-When `duration` is set, `movePlayerTo` is awaitable. The avatar plays walk, jog or run from the move's speed and passes through colliders, which makes it the tool for a dash or lunge that should look like running (clamp the destination; impulses play no leg animation): **player-physics** → *Moving the player*. The resolved value has a `success` boolean — `false` if the player interrupted the movement with input.
+When `duration` is set, `movePlayerTo` is awaitable. The avatar plays walk, jog or run from the move's speed and passes through colliders, which makes it the tool for a dash or lunge that should look like running (clamp the destination; impulses play no leg animation): **player-physics** → *Moving the player*. The resolved value has a `success` boolean — `false` if the player interrupted the movement with input. **Mobile ignores `duration`**: the player arrives at once and the call resolves `{}`, so test `success === false`, never `!success`.
 
 ```typescript
 import { movePlayerTo } from '~system/RestrictedActions'
@@ -563,7 +563,7 @@ async function teleport() {
 		cameraTarget: Vector3.create(8, 1, 8),
 		duration: 2,
 	})
-	if (!result.success) {
+	if (result.success === false) {
 		console.log('Movement was interrupted by the player')
 	}
 }

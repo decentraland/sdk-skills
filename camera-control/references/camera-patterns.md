@@ -83,7 +83,7 @@ A conversation or close-up framed by scene cameras. Build the rig once and reuse
 - **One look-at target per rig.** Create each `VirtualCamera` once with `lookAtEntity` set to a small, invisible target entity. Reframe by moving or reparenting the target (the NPC's head, the player, a midpoint), not by creating cameras. Dolly and crane moves are a plain `Tween` Move on the camera entity.
 - **Place the camera from the NPC's own facing**: NPC world position plus its forward vector times the distance, plus a height. A camera placed relative to where the player stands shows the back of the NPC's head whenever the player starts the talk from behind it.
 - **Handheld feel:** drift the target slowly by a few centimetres. Scale the drift with the camera-to-subject distance and expose it as a setting: a close camera magnifies the same drift into something that makes players queasy.
-- **The player's own body blocks the shot.** Hide it with a small `AMT_HIDE_AVATARS` area at the locked player's spot: **player-avatar** → `references/modifier-areas.md` → *Recipes*. The mobile app keeps the local avatar visible under a scene camera (**sdk-scenes** → `references/mobile-parity.md`), so the framing must also work with it in view.
+- **The player's own body blocks the shot.** Hide it with a small `AMT_HIDE_AVATARS` area at the locked player's spot: **player-avatar** → `references/modifier-areas.md` → *Recipes*. On mobile, check on a device that the hide applies (**sdk-scenes** → `references/mobile-parity.md`).
 - **Cut between shots inside one cinematic session:** switch `MainCamera.virtualCameraEntity` from camera to camera. Releasing to the player camera and re-binding in the same tick wedged the view (observed).
 - **One release function, called from every way the scene can end** (last line, skip, walking away, teardown, the auto-release deadline in SKILL.md): it clears the camera binding if it still points at this rig's camera (another feature may hold the view by now: SKILL.md → *Handing control back*), and releases the movement-lock reason (**advanced-input** → *One owner for the player lock*) and removes the hide area unconditionally. A release that returns early because the camera was already cleared leaves the lock or the hide area behind.
 - **Snap a camera-carrying NPC to its conversation heading.** When the close-up camera is parented to the NPC, set the NPC's rotation the moment the talk starts rather than tweening it round: a turning parent swings the camera around it while the shot blends in.
@@ -145,7 +145,7 @@ export function main() {
 
 	engine.addSystem(mouseLookSystem)
 
-	// Exit with secondary button (F / right-click)
+	// Exit with secondary button (F)
 	engine.addSystem(() => {
 		if (!cameraActive) return
 		if (inputSystem.isTriggered(InputAction.IA_SECONDARY, PointerEventType.PET_DOWN)) {
@@ -214,17 +214,18 @@ lockPlayer('spectate') // through the scene's lock owner (advanced-input → One
 engine.addSystem(spectateInputSystem)
 engine.addSystem(cameraRigSystem)
 
-// Deactivate — IMPORTANT: clear MainCamera BEFORE removing the VirtualCamera entity
-//   (engine keeps binding to a dead entity and the view falls to the player's feet)
-const mainCamera = MainCamera.getMutableOrNull(engine.CameraEntity)
-if (mainCamera) mainCamera.virtualCameraEntity = undefined
-engine.removeEntity(rigCamera)
+// Deactivate: release MainCamera only if it still points at rigCamera, and remove the rig
+// about 1 s later (SKILL.md → Handing control back)
+if (MainCamera.getOrNull(engine.CameraEntity)?.virtualCameraEntity === rigCamera) {
+  MainCamera.getMutable(engine.CameraEntity).virtualCameraEntity = undefined
+}
+timers.setTimeout(() => engine.removeEntity(rigCamera), 1000)
 unlockPlayer('spectate') // frees the player only if no other feature still holds a lock
 ```
 
-### Critical gotcha — camera bounds MUST match your scene
+### Camera bounds must match your scene
 
-The engine **disables VirtualCamera entities that move outside parcel bounds**. If the camera leaves your scene footprint it stops working silently. Set `BOUNDS_MIN` / `BOUNDS_MAX` in `spectate.ts` to your actual parcel AABB; the module clamps the orbit radius to stay inside bounds every frame:
+The desktop client clamps a VirtualCamera to the scene's X/Z edges (0.25 m of slack), so a camera driven past the edge slides along it. Set `BOUNDS_MIN` / `BOUNDS_MAX` in `spectate.ts` to your actual parcel AABB; the module clamps the orbit radius to stay inside bounds every frame:
 
 ```typescript
 // From spectate.ts — the reference scene is 1x1 parcel (16x16 on X/Z)
@@ -232,7 +233,7 @@ const BOUNDS_MIN = Vector3.create(0, 0, 0)
 const BOUNDS_MAX = Vector3.create(16, 20, 16)
 ```
 
-The scene height limit is 330 m regardless of parcel count — a 4×4 parcel scene is typically `Vector3.create(64, 80, 64)`. Anything above ~200 m may suffer multiplayer sync issues.
+A 4×4 parcel scene is typically `Vector3.create(64, 80, 64)`.
 
 ### Camera architecture
 
@@ -337,7 +338,7 @@ export function placeFollowCamera(cam: Entity, pivot: Vector3, wanted: Vector3) 
 
 With a wall right behind the player the camera ends up close to or inside the head: below about 0.8 m of clearance, switch to a closer shot (over the shoulder, or first person) rather than showing the inside of the avatar.
 
-Also keep the camera inside the scene bounds: the engine disables a VirtualCamera outside the parcels (*Spectate Mode* → camera bounds).
+Also keep the camera inside the scene bounds: the desktop client clamps a VirtualCamera at the scene's edge, which breaks the framing.
 
 ## Fade occluders
 
@@ -353,7 +354,7 @@ When scenery hides the player (a pillar, a crane, a fence between subject and ca
 
 ## World-to-screen projection
 
-Where a world point lands on screen, for edge arrows toward off-screen threats, auto-framing a group of players, or a UI reticle over a 3D target. It needs the camera's pose and vertical field of view, so it works for a **scene `VirtualCamera`** only: the player camera's fov is a player setting the scene cannot read.
+Where a world point lands on screen, for edge arrows toward off-screen threats, auto-framing a group of players, or a UI reticle over a 3D target. It needs the camera's pose and vertical field of view, so it works for a **scene `VirtualCamera`** only: the player camera's fov is a player setting that only the Bevy web client reports (`getCameraFov`, SKILL.md).
 
 ```typescript
 import { engine, Entity, Transform, UiCanvasInformation, VirtualCamera } from '@dcl/sdk/ecs'

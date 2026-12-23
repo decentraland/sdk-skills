@@ -81,7 +81,9 @@ changes `VisibilityComponent.visible` and `propagateToChildren` on parent/child 
 This offers a presentation route; it is not deletion, unloading, a privacy boundary or an
 automatic change to the object's interaction rules. The example creates colliders separately.
 Keep visible state, collisions and active actions consistent; do not assume hidden children have
-stopped game logic or become inaccessible to another client.
+stopped game logic or become inaccessible to another client. The mobile app ignores
+`propagateToChildren`, so children stay visible there: set visibility on each child
+([mobile parity](../../../sdk-scenes/references/mobile-parity.md)).
 
 ## Loading and returning from client UI
 
@@ -145,7 +147,8 @@ adds a yaw/pitch rig, player roster, following, zoom and touch controls. `Virtua
 `MainCamera` and `InputModifier` supply controls; rigs, bounds and cleanup are custom logic.
 Spectate uses hardcoded scene coordinates and frame-dependent smoothing, so adapt these.
 Neither route moves the live avatar or supplies camera collision. A low FOV can approximate
-orthographic framing within a shallow play area; it is still perspective projection.
+orthographic framing within a shallow play area; it is still perspective projection, and older
+mobile apps ignore `fov` ([mobile parity](../../../sdk-scenes/references/mobile-parity.md)).
 
 **Aim and controlled input →** held repair tools, painting, charging or a first-person inspection
 station. [Primary cursor info](https://github.com/decentraland/sdk7-test-scenes/blob/5606ac68816094771e5e3e393d75b433213700f1/scenes/0,5-primary-cursor-info/src/index.ts)
@@ -228,7 +231,7 @@ explore exclusion lists, overlapping camera areas and pooled volumes. Hiding is 
 not identity privacy. Current SDK 7.28+ nametag scope and the mobile gap are recorded in
 [scene capabilities](scene-capabilities.md#make-actions-and-outcomes-readable); check the documented
 hide behaviour where the old fixture disagrees. [Talking-state indicators](https://github.com/decentraland/sdk7-test-scenes/blob/5606ac68816094771e5e3e393d75b433213700f1/scenes/4,26-avatarbase-talking/src/index.ts)
-attach text to detected avatars and clean up on departure. That exact prerelease exposes three
+attach text to detected avatars and clean up on departure. The field has three
 states: unknown, silent and talking; it is not microphone analysis. Use the maintained
 [voice finding](dcl-capability-links.md#voice-and-communication) for support conditions.
 
@@ -273,8 +276,7 @@ ordering, but that alone does not pin the first released SDK/client containing t
 **Custom typography →** a readable themed HUD or world sign. The [font fixture](https://github.com/decentraland/sdk7-test-scenes/blob/5606ac68816094771e5e3e393d75b433213700f1/scenes/84,-6-font-src/README.md)
 tests shared consumers, invalid sources, removal and fallback with a custom serializer/client
 bridge. For current implementation use the [UI text documentation](https://github.com/decentraland/docs/blob/5a25e287f0440486196afa2bb3067608249547a8/creator/sdk7/2d-ui/ui_text.md):
-SDK **>7.30.1**, local TTF, fallback font, Desktop optimized bundles, direct TTF loading on Bevy
-web, fallback on mobile. External font URLs and OTF/CFF are outside that route. Check glyph
+formats, version floors and per-client fallback are in [fonts](../../../fonts/SKILL.md). Check glyph
 coverage, explicit label dimensions and the font's redistribution license; the historical harness
 does not establish present memory or loading performance.
 
@@ -461,7 +463,7 @@ showing a recent event. A visible effect can communicate state without implement
 ## Portal permission evidence
 
 [Scene metadata](https://github.com/decentraland/docs/blob/5a25e287f0440486196afa2bb3067608249547a8/creator/sdk7/projects/scene-metadata.md)
-scopes `requiredPermissions` to portable experiences and smart wearables. Missing flags in a
+describes `requiredPermissions`; the client enforces them only for smart wearables. Missing flags in a
 normal LAND/World example are not an automatic design blocker. The release sources and public
 clipboard/realm-targeted teleport versions are in the client-journey route above; old ambient
 types in fixtures do not define today's availability.
@@ -487,10 +489,7 @@ issues; derive persistent effects from current occupancy when stale exit events 
 **Scene-readable voice activity is a separate capability.** The
 [talking-state example](https://github.com/decentraland/sdk7-test-scenes/blob/5606ac68816094771e5e3e393d75b433213700f1/scenes/4,26-avatarbase-talking/src/index.ts)
 reads `AvatarBase.talking`: `undefined` means no reported data, `false` means silent and `true`
-means talking. Its [package](https://github.com/decentraland/sdk7-test-scenes/blob/5606ac68816094771e5e3e393d75b433213700f1/scenes/4,26-avatarbase-talking/package.json)
-pins SDK and runtime `7.31.1-39942109730.commit-afd7f79`. It builds an attached text marker,
-so a speaker indicator or turn-taking cue has a concrete implementation candidate. Verify the
-chosen SDK/client release before depending on the field; this is source inspection, not a live test.
+means talking. It needs SDK 7.32.0+; usage is in [player-avatar](../../../player-avatar/SKILL.md).
 The merged [Unity implementation](https://github.com/decentraland/unity-explorer/pull/10462)
 reports Nearby activity even when the listener mutes or blocks that speaker. Feature-flag-off
 can leave the field unset. Activity is therefore neither proof of audibility nor evidence of

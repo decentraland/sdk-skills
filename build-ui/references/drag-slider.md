@@ -6,22 +6,7 @@ Read this when the user asks for a slider, a drag handle, a scrub bar, or any UI
 
 ## Why you need `screenDelta`
 
-`Listeners` in `@dcl/react-ecs` is exactly four optional callbacks, and `Callback` takes **zero parameters**:
-
-```ts
-export type Callback = () => void
-
-export type Listeners = {
-  onMouseDown?: Callback
-  onMouseUp?: Callback
-  onMouseEnter?: Callback
-  onMouseLeave?: Callback
-}
-```
-
-- No `onMouseDrag` / `onMouseMove` listener exists.
-- **No arguments are passed to a handler** — no event object, no pointer position. The reconciler wires each listener through `pointerEventsSystem` and then calls `callback()` with the `PBPointerEventsResult` discarded, so "where on this element did they click" never reaches scene code.
-- All four are hardcoded to `InputAction.IA_POINTER`; you cannot bind a UI element to right-click or a key.
+The listeners every client fires (`onMouseDown`, `onMouseUp`, `onMouseEnter`, `onMouseLeave`) carry no usable pointer position, and the drag listeners (`onMouseDrag`, `onMouseDragLocked`, `onMouseDragEnd`) fire only on the Bevy client.
 
 So you cannot compute a value from *where* the click landed. You **can** track how far the mouse has *moved* since the drag started — which is what a slider actually needs.
 

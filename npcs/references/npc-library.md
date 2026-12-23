@@ -48,17 +48,6 @@ Transform.create(npcEntity, {
 })
 ```
 
-### Create NPC with Random Appearance
-```typescript
-const randomNPC = engine.addEntity()
-AvatarShape.create(randomNPC, {
-  id: 'random-npc-' + Math.random().toString(36).substr(2, 9)
-})
-Transform.create(randomNPC, {
-  position: Vector3.create(4, 0.25, 4)
-})
-```
-
 ### Create NPC with toolkit (GLB + dialog)
 ```typescript
 import * as npc from 'dcl-npc-toolkit'
@@ -150,56 +139,13 @@ AvatarShape.getMutable(npc).talking = true
 // Update wearables
 AvatarShape.getMutable(npc).wearables = [
   'urn:decentraland:off-chain:base-avatars:red_tshirt',
-  'urn:decentraland:off-chain:base-avatars:black_pants'
+  'urn:decentraland:off-chain:base-avatars:oxford_pants'
 ]
 
 // Update colors
 AvatarShape.getMutable(npc).eyeColor = Color3.create(1, 0, 0)  // Red eyes
 AvatarShape.getMutable(npc).skinColor = Color3.create(0.9, 0.8, 0.7)
 AvatarShape.getMutable(npc).hairColor = Color3.create(0.8, 0.6, 0.4)
-```
-
-## NPC Interaction Systems
-
-### Click Interaction
-```typescript
-import { pointerEventsSystem, InputAction } from '@dcl/sdk/ecs'
-
-// Add click interaction to NPC
-pointerEventsSystem.onPointerDown(
-  {
-    entity: npc,
-    opts: { 
-      button: InputAction.IA_POINTER, 
-      hoverText: 'Talk to NPC' 
-    }
-  },
-  () => {
-    console.log('NPC clicked!')
-    // Handle NPC interaction
-    handleNPCInteraction(npc)
-  }
-)
-```
-
-### Proximity Interaction (TriggerArea)
-```typescript
-// Use SDK7 TriggerArea directly (no @dcl-sdk/utils)
-import { TriggerArea, triggerAreaEventsSystem, ColliderLayer } from '@dcl/sdk/ecs'
-
-// Spherical trigger on a child entity: the area's size is its Transform.scale
-// (sphere radius = scale / 2), so scaling the NPC entity itself would scale the model
-const zone = engine.addEntity()
-Transform.create(zone, { parent: npcEntity, scale: Vector3.create(6, 6, 6) }) // radius 3
-TriggerArea.setSphere(zone, ColliderLayer.CL_PLAYER)
-
-// Listen for player entering/leaving
-triggerAreaEventsSystem.onTriggerEnter(zone, () => {
-  showNPCDialogue(npcEntity)
-})
-triggerAreaEventsSystem.onTriggerExit(zone, () => {
-  hideNPCDialogue()
-})
 ```
 
 ## NPC Dialogue Systems
@@ -592,100 +538,6 @@ function createAdvancedNPC() {
 }
 ```
 
-### NPC with Inventory/Shop System
-```typescript
-interface ShopItem {
-  id: string
-  name: string
-  price: number
-  description: string
-}
-
-function createShopNPC() {
-  const shopNPC = engine.addEntity()
-  
-  AvatarShape.create(shopNPC, {
-    id: 'shop-npc',
-    name: 'Merchant'
-  })
-  
-  Transform.create(shopNPC, {
-    position: Vector3.create(8, 0.25, 8)
-  })
-  
-  // Add shop interaction
-  pointerEventsSystem.onPointerDown(
-    {
-      entity: shopNPC,
-      opts: { button: InputAction.IA_POINTER, hoverText: 'Open Shop' }
-    },
-    () => openShop(shopNPC)
-  )
-  
-  return shopNPC
-}
-
-function openShop(npcEntity: Entity) {
-  const shopItems: ShopItem[] = [
-    { id: 'sword', name: 'Magic Sword', price: 100, description: 'A powerful weapon' },
-    { id: 'potion', name: 'Health Potion', price: 25, description: 'Restores health' },
-    { id: 'shield', name: 'Iron Shield', price: 75, description: 'Provides protection' }
-  ]
-  
-  ReactEcsRenderer.setUiRenderer(() => (
-    <UiEntity
-      uiTransform={{
-        width: 500,
-        height: 400,
-        positionType: 'absolute',
-        position: { top: '50%', left: '50%' },
-        margin: { top: -200, left: -250 }
-      }}
-      uiBackground={{ color: Color4.create(0.1, 0.1, 0.1, 0.95) }}
-    >
-      <Label
-        value="Merchant's Shop"
-        color={Color4.White()}
-        fontSize={24}
-        textAlign="middle-center"
-        uiTransform={{ width: '100%', height: 50 }}
-      />
-      
-      {shopItems.map((item, index) => (
-        <UiEntity key={index} uiTransform={{ width: '100%', height: 80, margin: { top: 10 } }}>
-          <Label
-            value={`${item.name} - ${item.price} coins`}
-            color={Color4.White()}
-            fontSize={16}
-            uiTransform={{ width: '70%', height: 40 }}
-          />
-          <Button
-            value="Buy"
-            variant="primary"
-            fontSize={14}
-            onMouseDown={() => buyItem(item)}
-            uiTransform={{ width: '25%', height: 40, position: { right: 0 } }}
-          />
-        </UiEntity>
-      ))}
-      
-      <Button
-        value="Close"
-        variant="secondary"
-        fontSize={16}
-        onMouseDown={() => ReactEcsRenderer.setUiRenderer(() => null, { virtualWidth: 1920, virtualHeight: 1080 })}
-        uiTransform={{ width: 100, height: 40, position: { bottom: 10, left: '50%' }, margin: { left: -50 } }}
-      />
-    </UiEntity>
-  ), { virtualWidth: 1920, virtualHeight: 1080 })
-}
-
-function buyItem(item: ShopItem) {
-  console.log(`Bought ${item.name} for ${item.price} coins`)
-  // Implement actual purchase logic here
-}
-```
-
 ## Advanced NPC Patterns
 
 ### Quest Giver NPC (State-Tracked)
@@ -760,65 +612,11 @@ Options passed as the second argument to `npc.create`:
 | `onWalkAway` | `(other: Entity) => void` | Callback when the player walks away during dialog. |
 | `idleAnim` | `string` | Name of the idle animation clip in the GLB. |
 | `walkingAnim` | `string` | Name of the walking animation clip in the GLB. |
-| `pathData` | `FollowPathData` | Path to walk; movement speed comes from `pathData.speed` (default 2) — there is no top-level `walkingSpeed` option. |
+| `pathData` | `FollowPathData` | Path to walk, looped always; `totalDuration` is required. Movement speed comes from `pathData.speed` (default 2) — there is no top-level `walkingSpeed` option. |
 | `turningSpeed` | `number` | Rotation speed when turning to face the player (default 2). |
-| `textBubble` | `boolean` | Enable world-space speech bubble instead of HUD dialog. |
+| `textBubble` | `boolean` | Also creates the speech bubble, so `talkBubble` works without `createDialogBubble`. `npc.talk` still opens the HUD dialog. |
 | `bubbleXOffset` | `number` | Horizontal offset for the speech bubble. |
 | `bubbleYOffset` | `number` | Vertical offset for the speech bubble. |
-
-## Performance Optimization
-
-### NPC Pool Management
-```typescript
-class NPCPool {
-  private activeNPCs: Entity[] = []
-  private inactiveNPCs: Entity[] = []
-  private maxNPCs: number = 10
-  
-  createNPC(position: Vector3): Entity {
-    let npc: Entity
-    
-    if (this.inactiveNPCs.length > 0) {
-      npc = this.inactiveNPCs.pop()!
-      Transform.getMutable(npc).position = position
-    } else if (this.activeNPCs.length < this.maxNPCs) {
-      npc = this.createNewNPC(position)
-    } else {
-      // Reuse oldest NPC
-      npc = this.activeNPCs.shift()!
-      Transform.getMutable(npc).position = position
-    }
-    
-    this.activeNPCs.push(npc)
-    return npc
-  }
-  
-  private createNewNPC(position: Vector3): Entity {
-    const npc = engine.addEntity()
-    
-    AvatarShape.create(npc, {
-      id: 'pool-npc-' + Math.random().toString(36).substr(2, 9)
-    })
-    
-    Transform.create(npc, { position })
-    
-    return npc
-  }
-  
-  deactivateNPC(npc: Entity) {
-    const index = this.activeNPCs.indexOf(npc)
-    if (index > -1) {
-      this.activeNPCs.splice(index, 1)
-      this.inactiveNPCs.push(npc)
-    }
-  }
-}
-
-// Usage
-const npcPool = new NPCPool()
-const npc1 = npcPool.createNPC(Vector3.create(4, 0.25, 4))
-const npc2 = npcPool.createNPC(Vector3.create(8, 0.25, 8))
-```
 
 ## Best Practices
 

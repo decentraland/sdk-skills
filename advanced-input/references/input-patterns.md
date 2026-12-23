@@ -1,6 +1,6 @@
 # Advanced Input — Branch-Specific Patterns
 
-Long worked patterns extracted from the `advanced-input` SKILL.md. Read this file when a task needs one of these specific flows. Basic capability usage (isTriggered/isPressed teaching, InputModifier basics + desktop-client warning, PointerLock detection, PrimaryPointerInfo basics, the InputAction/event-type tables, rules, and troubleshooting) stays in SKILL.md.
+Long worked patterns extracted from the `advanced-input` SKILL.md. Read this file when a task needs one of these specific flows.
 
 ## Per-Entity Input Command Cookbook (Tag-based)
 
@@ -26,7 +26,7 @@ function myInputSystem() {
         )
 
         if (clickData) {
-          console.log('Entity clicked via system:', clickData.hit.entityId)
+          console.log('Entity clicked via system:', clickData.hit?.entityId)
         }
     }
 

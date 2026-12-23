@@ -91,7 +91,7 @@ Before writing a fresh composite, verify:
 - [ ] No duplicate entity IDs with entities created via code with an explicit ID
 - [ ] `core::` components do NOT have `jsonSchema` — this is a hard requirement; including jsonSchema on a core:: component will cause the Creator Hub to fail to parse entities correctly
 - [ ] Non-core components (`asset-packs::*`, `core-schema::*`) MUST have `jsonSchema` (copied from catalog)
-- [ ] All `GltfContainer.src` paths use slugified name format: `assets/asset-packs/<slug>/<filename>`
+- [ ] Asset-pack items use the slugified name format: `assets/asset-packs/<slug>/<filename>`; other models live in `assets/Models/`
 - [ ] All referenced asset files were downloaded to disk (GLB, audio, images)
 - [ ] All positions within parcel bounds — bounds were calculated in **Step 0** from the actual `scene.json` parcel list. Every entity's X is in `[0, maxX]` and Z is in `[0, maxZ]`. Negative values and values above maxX/maxZ do not render. If the user requested a "large" scene but parcel count was not changed, all entities fit within the original bounds.
 - [ ] For every `GltfContainer` entity: checked whether the GLB contains animations (clip names embedded in the file). If it does, either a `core::Animator` names the clip to play, or looping the file's first clip from load is what you want: with no Animator the renderer autoplays and loops clip 0 and code cannot control it (**animations-tweens**).

@@ -64,7 +64,7 @@ opacity field.
 ## Platform support
 
 - Desktop Explorer: `@dcl/sdk` 7.28.0+.
-- **Mobile: not implemented.** What to do instead: SKILL.md → *Custom Nametag Plates* → Gotchas.
+- **Mobile: local player and `AvatarShape` NPCs only, app 1.16.5+.** What to do instead: SKILL.md → *Custom Nametag Plates* → Gotchas.
 
 ## Multiplayer roster pattern
 

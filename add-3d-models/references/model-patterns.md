@@ -5,28 +5,38 @@
 ```js
 node -e "
 const buf = require('fs').readFileSync('assets/Models/MyModel.glb');
-const jsonLen = buf.readUInt32LE(12);
-const json = JSON.parse(buf.slice(20, 20+jsonLen));
-let minW=[Infinity,Infinity,Infinity], maxW=[-Infinity,-Infinity,-Infinity];
-json.nodes?.forEach(n => {
-  if (n.mesh === undefined) return;
-  const s = n.scale || [1,1,1];
-  const t = n.translation || [0,0,0];
-  for (const prim of json.meshes[n.mesh].primitives) {
+const json = JSON.parse(buf.slice(20, 20 + buf.readUInt32LE(12)));
+const mul = (a, b) => a.map((_, i) => [0,1,2,3].reduce((s, k) => s + a[k*4 + i%4] * b[(i>>2)*4 + k], 0));
+const local = n => {
+  if (n.matrix) return n.matrix;
+  const [x,y,z,w] = n.rotation || [0,0,0,1], [a,b,c] = n.scale || [1,1,1], [p,q,r] = n.translation || [0,0,0];
+  return [(1-2*(y*y+z*z))*a, 2*(x*y+z*w)*a, 2*(x*z-y*w)*a, 0,
+          2*(x*y-z*w)*b, (1-2*(x*x+z*z))*b, 2*(y*z+x*w)*b, 0,
+          2*(x*z+y*w)*c, 2*(y*z-x*w)*c, (1-2*(x*x+y*y))*c, 0, p, q, r, 1];
+};
+const lo = [Infinity,Infinity,Infinity], hi = [-Infinity,-Infinity,-Infinity];
+const walk = (i, parent) => {
+  const n = json.nodes[i], m = mul(parent, local(n)), mesh = json.meshes?.[n.mesh];
+  const collider = ((n.name || '') + (mesh?.name || '')).includes('_collider');
+  if (mesh && !collider) for (const prim of mesh.primitives) {
     const acc = json.accessors[prim.attributes.POSITION];
-    if (!acc.min || !acc.max) continue;
-    for (let i = 0; i < 3; i++) {
-      const lo = acc.min[i]*s[i]+t[i], hi = acc.max[i]*s[i]+t[i];
-      minW[i] = Math.min(minW[i], lo, hi);
-      maxW[i] = Math.max(maxW[i], lo, hi);
+    for (let c = 0; c < 8; c++) {
+      const v = [0,1,2].map(k => (c >> k & 1 ? acc.max : acc.min)[k]);
+      for (let k = 0; k < 3; k++) {
+        const w = m[k]*v[0] + m[4+k]*v[1] + m[8+k]*v[2] + m[12+k];
+        lo[k] = Math.min(lo[k], w); hi[k] = Math.max(hi[k], w);
+      }
     }
   }
-});
-const w=maxW[0]-minW[0], h=maxW[1]-minW[1], d=maxW[2]-minW[2];
-console.log('Rendered size:', w.toFixed(2)+'m x', h.toFixed(2)+'m x', d.toFixed(2)+'m');
-console.log('World min:', minW.map(v=>v.toFixed(2)), 'max:', maxW.map(v=>v.toFixed(2)));
+  (n.children || []).forEach(c => walk(c, m));
+};
+json.scenes[json.scene || 0].nodes.forEach(i => walk(i, [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]));
+console.log('Rendered size:', hi.map((v, k) => (v - lo[k]).toFixed(2) + 'm').join(' x '));
+console.log('World min:', lo.map(v => v.toFixed(2)), 'max:', hi.map(v => v.toFixed(2)));
 "
 ```
+
+It applies every parent's transform and skips `_collider` meshes. A rotated node's box can come out slightly larger than the mesh, never smaller. A skinned mesh is measured in its bind pose.
 
 **The `World min`/`max` this prints are glTF axes, not DCL axes.** Decentraland mirrors the glTF X axis (verified in both renderers — see [`blender-authoring.md`](blender-authoring.md)), so convert before comparing against scene bounds: `dclMinX = -gltfMaxX`, `dclMaxX = -gltfMinX`; Y and Z carry over unchanged. This matters for every model that isn't symmetric in X: its extents land on the opposite side of the origin from where the glTF numbers put them. Baked-placement models get it worst, since the whole mesh can land outside the scene (axis section in [`blender-authoring.md`](blender-authoring.md)).
 
@@ -67,23 +77,6 @@ Transform.create(model, {
 GltfContainer.create(model, {
   src: 'assets/Models/myModel.glb',
 })
-```
-
-## File Organization
-
-```
-project/
-├── assets/
-│   └── scene/
-│       └── Models/
-│           ├── building.glb
-│           ├── tree.glb
-│           └── furniture/
-│               ├── chair.glb
-│               └── table.glb
-├── src/
-│   └── index.ts
-└── scene.json
 ```
 
 ## Animator (for models with animations)
@@ -219,7 +212,7 @@ Animator.create(zombie, {
 
 ## Creator Hub Asset-Pack Catalog Workflow
 
-The latest Creator Hub asset-pack additions (420 models + 7 Smart Items from the Genesis Plaza and template-scene imports) are listed in `{baseDir}/references/asset-pack-catalog.md`, same row style as the OpenDCL catalog. Older pack items are not catalogued offline — search them live with `search_catalog` when the Creator Hub MCP is available.
+The latest Creator Hub asset-pack additions (413 models + 7 Smart Items from the Genesis Plaza and template-scene imports) are listed in `{baseDir}/references/asset-pack-catalog.md`, same row style as the OpenDCL catalog. Older pack items are not catalogued offline — search them live with `search_catalog` when the Creator Hub MCP is available.
 
 ### Search both catalogs at once
 ```bash

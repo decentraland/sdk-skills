@@ -24,8 +24,7 @@ reward alone does not establish freedom from bias or rushed answers for this aud
 | A “Playtest Contributor” scene title or trophy | Social recognition or a scene without an economy; unlock once after a qualifying answer and let the player choose whether to display it. | A visit-only plate above the player's name: `AvatarNametag.createOrReplace(engine.PlayerEntity, { label })`, reapplied from `AvatarBase.onChange(engine.PlayerEntity, …)` and deleted when the avatar leaves ([player-avatar](../../player-avatar/SKILL.md) → Custom Nametag Plates). It is client-local (other players don't see it) and missing on mobile, so keep it decorative. Shared display needs synchronization, durable unlocks need persistence. Describe it as scene recognition, distinct from a platform badge/profile title. |
 | Access to a custom dance button or photo-spot emote | Social/art/event scene; a qualifying answer unlocks a player-operated action in this scene. | A compatible, licensed `*_emote.glb`, scene UI/state, and target-client verification. Use [scene-emote docs][scene-emotes] and [player-avatar](../../player-avatar/SKILL.md); author a missing asset through [avatar-animations](../../avatar-animations/SKILL.md) only when scoped. Scene access does not grant an owned emote. |
 | An owned wearable or emote collectible | A funded event/playtest with a suitable collection; qualifying participation grants claim eligibility, followed by the Rewards claim flow. | Follow [campaign setup][campaign] and [integration options][claims]: approved mintable collection, authorized minter, stock, funding, active campaign/dispenser, and beneficiary checks. Keep privileged credentials off the client. Distinguish claim eligibility, pending delivery, and confirmed minting. |
-| A platform scene badge for contribution | When recognition fits; award verified qualifying participation through the supported badge service. | Discover current support through the [current badge API contract][badges], [award/delegation implementation][badge-awards], and [SDK example][badge-example]. Verify released APIs, target-client/service deployment, scene-owner configuration, identity/delegation and idempotency requirements. The [catalog/presence proposal][badge-catalog] alone does not establish a feedback-award API. |
-| A scene-only wearable/outfit unlock | A cosmetic experience where scene-scoped appearance has value; unlock after qualifying feedback. | Discover current support through the [Explorer implementation][scene-wearables] and [SDK example][wearable-example]. Verify current API, released client compatibility, asset loading, synchronization and exit/reset behavior. Explain scene scope separately from collectible ownership. |
+| A scene-only wearable/outfit unlock | A cosmetic experience where scene-scoped appearance has value; unlock after qualifying feedback. | Build it with [player-avatar](../../player-avatar/SKILL.md) → *Dress the Player*. Explain scene scope separately from collectible ownership. |
 
 ## Check capabilities and delivery
 
@@ -34,7 +33,6 @@ and support on the intended client/backend before choosing an API. Follow linked
 successors or released documentation where needed: a proposal, merged PR, or special test
 build alone does not establish availability for ordinary players. Offer a newly supported
 recipe when verified; otherwise use an existing alternative such as a scene-local title.
-This check keeps badges, scene wearables, and emotes discoverable as capabilities evolve.
 
 Wire only reward-eligible questions/routes, excluding debug previews. Under the current
 [feedback result contract][results], single `ask()` returns one result; grouped `ask()` and
@@ -60,11 +58,5 @@ claims, failures, exhaustion and target-device behavior for the selected recipe.
 [scene-emotes]: https://github.com/decentraland/docs/blob/main/creator/sdk7/interactivity/avatars/avatar-animations.md
 [campaign]: https://docs.decentraland.org/creator/rewards/getting-started
 [claims]: https://docs.decentraland.org/creator/rewards/integrations
-[badges]: https://github.com/decentraland/badges/blob/main/docs/openapi.yaml
-[badge-awards]: https://github.com/decentraland/badges/pull/235
-[badge-example]: https://github.com/decentraland/sdk7-test-scenes/pull/107
-[badge-catalog]: https://github.com/decentraland/badges/pull/244
-[scene-wearables]: https://github.com/decentraland/unity-explorer/pull/10479
-[wearable-example]: https://github.com/decentraland/sdk7-test-scenes/pull/113
 [results]: https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/0,-1-scene-feedback/README.md#queue-and-results
 [reward-example]: https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/0,-1-scene-feedback/EXAMPLES.md#6-a-scene-local-reward-for-participation

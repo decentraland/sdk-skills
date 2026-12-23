@@ -27,10 +27,10 @@ Choose the right networking approach based on what you need:
 
 | Strategy           | Use When                                                             | Persistence                                                                                                                                          | Example                                         |
 | ------------------ | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| `syncEntity`       | Shared state that all players see and that persists for new arrivals | Yes — state survives player join/leave, but only as long as at least one player remains in the scene. The state resets as soon as the scene is empty | Doors, switches, scoreboards, elevators         |
+| `syncEntity`       | Shared state that all players see and that persists for new arrivals | Yes — state survives player join/leave, but only as long as at least one player remains in the scene. The state resets as soon as the scene is empty | Doors, switches, elevators                      |
 | `MessageBus`       | Ephemeral events that only matter in the moment                      | No — late joiners miss past messages                                                                                                                 | Chat messages, sound effects, particle triggers |
-| `fetch` / REST API | Reading or writing data to an external server                        | Server-dependent                                                                                                                                     | Leaderboards, inventory, external game state    |
-| `signedFetch`      | Authenticated requests that prove player identity                    | Server-dependent                                                                                                                                     | Claiming rewards, submitting verified scores    |
+| `fetch` / REST API | Reading or writing data to an external server                        | Server-dependent                                                                                                                                     | Weather, prices, an external service's state    |
+| `signedFetch`      | Authenticated requests that prove player identity                    | Server-dependent                                                                                                                                     | Calling your own backend as the player          |
 | `WebSocket`        | Real-time bidirectional communication with a server                  | Connection-dependent                                                                                                                                 | Live game servers, real-time chat.              |
 
 **Decision flow:**
@@ -40,9 +40,9 @@ Choose the right networking approach based on what you need:
    - **From what the platform already replicates.** An emote playing on any avatar, remote ones included, is in `AvatarEmoteCommand` on that avatar's entity (**player-avatar**).
 1. Does every player need to see the same state, including late joiners? --> `syncEntity`
 2. Is it a fire-and-forget event only for players currently in the scene? --> `MessageBus`
-3. Do you need the information to be persisted even after all players leave, or to run secure validations on that information? --> `fetch` or `signedFetch`
+3. Do you need the information to be persisted even after all players leave, or validated (scores, rewards, inventory)? --> the Multiplayer Server (**authoritative-server**), or `signedFetch` to a backend you already run
 4. Do you need continuous real-time server communication? --> `WebSocket`
-5. Combine approaches freely: use `syncEntity` for world state, `MessageBus` for effects, and `fetch` for persistence.
+5. Combine approaches freely: use `syncEntity` for world state, `MessageBus` for effects, and the Multiplayer Server for persistence.
 
 ---
 

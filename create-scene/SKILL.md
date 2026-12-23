@@ -32,7 +32,7 @@ Generate scene.json, package.json and tsconfig.json with `init`, not by hand: th
 
 If the user wants new models or sounds, search the free catalogs and suggest matches; download only after they confirm:
 
-1. Grep `{baseDir}/../add-3d-models/references/model-catalog.md` (never read it whole; 8,800+ models with descriptions, dimensions, animations, and download URLs)
+1. Grep `{baseDir}/../add-3d-models/references/model-catalog.md` (never read it whole; 5,700+ models with descriptions, dimensions, animations, and download URLs)
 2. Read `{baseDir}/../audio-video/references/audio-catalog.md` (50 free sounds — music, ambient, SFX, game mechanics, etc.)
 3. Suggest matching models and sounds to the user
 4. Once confirmed, download the selected models into the scene's `assets/Models/` directory:
@@ -99,10 +99,11 @@ Minimal example — a single named box. Components share entity IDs across their
 		},
 		{
 			"name": "core::MeshRenderer",
-			"data": { "512": { "json": { "mesh": { "$case": "box", "box": {} } } } }
+			"data": { "512": { "json": { "mesh": { "$case": "box", "box": { "uvs": [] } } } } }
 		},
 		{
 			"name": "core-schema::Name",
+			"jsonSchema": { "type": "object", "properties": { "value": { "type": "string", "serializationType": "utf8-string" } }, "serializationType": "map" },
 			"data": { "512": { "json": { "value": "BlueCube" } } }
 		}
 	]

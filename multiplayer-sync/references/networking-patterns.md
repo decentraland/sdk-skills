@@ -29,7 +29,7 @@ executeTask(async () => {
 })
 ```
 
-### Reconnection with Exponential Backoff
+### Reconnection with Backoff
 
 ```typescript
 import { executeTask, timers } from '@dcl/sdk/ecs'
@@ -50,7 +50,7 @@ executeTask(async () => {
 		ws.onclose = () => {
 			if (reconnectAttempts < maxReconnectAttempts) {
 				reconnectAttempts++
-				timers.setTimeout(connect, 1000 * reconnectAttempts) // exponential backoff
+				timers.setTimeout(connect, 1000 * reconnectAttempts) // wait longer after each failure
 			}
 		}
 
@@ -235,12 +235,6 @@ Apply changes locally immediately, then let sync propagate. With `syncEntity`, l
 // Player clicks a door — update locally, sync handles the rest
 Transform.getMutable(door).rotation = Quaternion.fromEulerDegrees(0, 90, 0)
 ```
-
-### Authority Models
-
-- **Decentralized (syncEntity):** Any player can mutate synced components. Good for simple shared objects.
-- **Authoritative server (WebSocket):** Server validates and broadcasts state. Use for competitive games, economies, or anti-cheat.
-- **Hybrid:** Use `syncEntity` for world objects, WebSocket for game logic validation.
 
 ### syncEntity identity: stable IDs vs auto IDs
 

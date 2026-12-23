@@ -33,10 +33,10 @@ A step of [../section-map.md](../section-map.md) — its preamble applies here.
 - **Smell:** "There's chat." "They can team up if they want." Parallel solo play in one room. A design
   that assumes a full world.
 - **Rows are lenses, not requirements.** A row that is not how this game works gets one honest line
-  or is **deleted** — offer the deletion yourself (the rule: SKILL.md, **The growing document**). Two
+  or is **deleted** — offer the deletion yourself (the rule: [creator-success.md](../creator-success.md), **The growing document**). Two
   exceptions: the **disappearance test** is never dropped (*"nothing"* is a legal, informative
   answer), and **quiet hours & player counts** goes only out loud, its dependents' `TBD:`s in the
-  same write (SKILL.md: dependencies travel in the same write).
+  same write (same section).
 - **Load:** [social-design.md](../social-design.md) · [design-lenses.md](../design-lenses.md) for questions
   about agency, company and feel, including alternative explanations and empty-scene tests.
 - **Loop back:** if Step F picked a crew or team hook, this section has to make it real — and if this

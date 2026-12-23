@@ -14,7 +14,7 @@ Writing the `AvatarShape`'s `Transform.position`, or running a `Tween` on it, wh
 
 ## Hiding an `AvatarShape`
 
-Moving it out of sight (e.g. 60 m underground) makes it *walk* there, visibly, because the Explorer interpolates AvatarShape movement. Set `Transform.scale` to near zero (`0.001`) and restore it afterwards. `VisibilityComponent` on an `AvatarShape` has not been tested; do not rely on it until it has. Primitives, GLBs, `AvatarShape`, nametags, lights and colliders each hide differently: check the recipe per kind.
+Moving it out of sight (e.g. 60 m underground) makes it *walk* there, visibly, because the Explorer interpolates AvatarShape movement. Set `Transform.scale` to near zero (`0.001`) and restore it afterwards. `VisibilityComponent` has no effect on an `AvatarShape` (desktop). Primitives, GLBs, `AvatarShape`, nametags, lights and colliders each hide differently: check the recipe per kind.
 
 ## No masked emotes on NPCs
 
@@ -47,5 +47,5 @@ Owner reports, not source-verified. Confirm in-world before designing around the
 - The **first** `expressionTriggerId` pointing at a scene `_emote.glb` shows a visible delay on an NPC (clip load). Playing it once on an off-screen `AvatarShape` at scene start to warm the cache was tried, with unconfirmed effect.
 - A worn **skin** replaces the whole body, so added wearables, hair, skin colour and eye colour do not show on the copy.
 - A **helmet** hides hair, headwear, earrings, eyewear and beard.
-- `AvatarShape` cannot force a hidden wearable to render.
+- `AvatarShape` cannot force a hidden wearable to render: `forceRender` exists in the type, and the desktop client ignores it.
 - Animated or non-uniform `Transform.scale` on an `AvatarShape` (squash on the beat, stretch, growing) read badly to one owner (2026-11); a static uniform scale (or `0.001` to hide) did not. Mechanism unknown.

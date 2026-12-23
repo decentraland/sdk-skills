@@ -38,7 +38,7 @@ The toolkit handles dialogue UI, movement along paths, animations, and interacti
 
 **Install:**
 ```bash
-pnpm add dcl-npc-toolkit
+npm i dcl-npc-toolkit
 ```
 
 **Basic usage:**
@@ -64,6 +64,8 @@ const npcEntity = npc.create(
   }
 )
 ```
+
+**Mount the dialog UI once, or `npc.talk` shows nothing:** put `<NpcUtilsUi />` (exported by `dcl-npc-toolkit`) inside the scene's single UI renderer (**build-ui**), as in `{baseDir}/references/npc-library.md` → *Toolkit Dialog UI vs Bubble UI*.
 
 For full dialogue scripting, movement paths, state machines, and all config options, see **`{baseDir}/references/npc-library.md`** — it covers:
 - Dialogue types (talk, button choices, NPC responses)
@@ -240,7 +242,7 @@ Full TriggerArea reference: **add-interactivity** → Trigger Areas.
 
 When the controller selection above favours HTN, load `htn-npcs` for the matching module revision, setup and domain authoring. The [sdk7-test-scenes HTN module](https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/96,-11-htn-planner) is a TypeScript port of `urosidoki/htn_planner`, maintained as a test-scene module, not an SDK built-in or package. Use its installed or recorded revision for integration; `main` is a browsing entry point.
 
-- **Behaviour lives in `.domain` files**, compiled to `.htn.ts` modules with `pnpm run htn:generate` (rerun after every `.domain` or include change; commit sources, `htn.config.json` and generated output together; never edit the generated file). TypeScript supplies perception (facts), executes primitive actions (`!move_to`, `!chase`, `!look_around`, …) and decides when to replan.
+- **Behaviour lives in `.domain` files**, compiled to `.htn.ts` modules with `npm run htn:generate` (rerun after every `.domain` or include change; commit sources, `htn.config.json` and generated output together; never edit the generated file). TypeScript supplies perception (facts), executes primitive actions (`!move_to`, `!chase`, `!look_around`, …) and decides when to replan.
 - **Host:** `GuardSquad` (`new GuardSquad({ planner: plannerFor(guardDomain), reasoning: 'reasoning' })`, then `guards.spawn([{ id, route, body }])`) registers one system for many NPCs; `createCapsuleBody` gives a model-free first guard, `possessEntityBody` drives an existing figure (GLB or `AvatarShape`). Positions and routes are **scene coordinates**. Call `guards.despawn()` when the encounter ends.
 - **Kit:** sight (range, FOV cone, raycast line of sight), hearing (player footsteps and landings, noise bus), a seeded RNG and a pausable scene clock; example domains for a guard and a stalker.
 - **The sample runs its NPCs on each client.** The game owns multiplayer authority and sync (**multiplayer-sync**, **authoritative-server**). The HTN module does not supply obstacle-aware pathfinding. Load `npc-navigation` to implement obstacle-aware move actions or shared server-owned routes. [HTN/HFSM delivery recipe](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/htn-delivery.md)

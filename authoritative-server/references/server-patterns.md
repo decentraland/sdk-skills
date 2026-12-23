@@ -311,7 +311,7 @@ When a solo score depends on how the player played (a boss beaten, a perfect run
 1. **Ticket.** On `runStart` the server issues a ticket: an id, a seed and an expiry, stored under `context.from`.
 2. **Deterministic simulation in `shared/`.** The game's rules run at a fixed step (1/30 s, never the frame `dt`), take randomness only from a generator seeded with the ticket's seed (`encounters.md` → mulberry32), and read only the recorded inputs. The client runs this code to play; rendering only reads its state.
 3. **Tape.** The client records each input with its step number, quantised (positions to 1 mm, angles to fixed decimals) so both sides compute the same floats, caps inputs per step, and uploads the tape in chunks under the message size limit (*Chunking large room payloads*), then `runEnd { ticket }`.
-4. **Replay on the server, sliced.** The server runs the same simulation over the tape as a generator that yields every ~120 steps, and advances at most a few jobs (4) for at most ~5 ms per server tick, so verification never stalls the server (*Server Resource Limits*: a turn over 10 s kills the isolate). It accepts the result only if the replay reaches the same outcome; the score is computed by the replay, not sent by the client.
+4. **Replay on the server, sliced.** The server runs the same simulation over the tape as a generator that yields every ~120 steps, and advances at most a few jobs (4) for at most ~5 ms per server tick, so verification never stalls the server for everyone in the scene. It accepts the result only if the replay reaches the same outcome; the score is computed by the replay, not sent by the client.
 
 Limits: a replay proves the inputs were legal under the rules, not that a human produced them (a bot can generate a perfect tape). Keep tapes short (cap the step count), expire unfinished tickets, version the tape format so a rules change rejects old tapes, and keep the reward for one run modest.
 
@@ -414,7 +414,7 @@ room.onMessage('hit', (data, context) => {
 })
 ```
 
-`now` is the server's clock in seconds (a `dt` accumulator in a system); `canShoot`, `isEnemy`, `serverPosition`, `headOnPath`, `applyHit` and `movingTargets` are the game's own. Clear `shots` at each round change, and wrap both handlers in try/catch (**SKILL.md** → *Running locally*).
+`now` is the server's clock in seconds (`Date.now() / 1000`; summed `dt` falls behind wall time); `canShoot`, `isEnemy`, `serverPosition`, `headOnPath`, `applyHit` and `movingTargets` are the game's own. Clear `shots` at each round change, and wrap the handlers in try/catch if they are `async` (**SKILL.md** → *Running locally*).
 
 ### Lag rewind for moving targets
 
@@ -562,7 +562,7 @@ room.onMessage('claim', async (data, context) => {
 - The forwarded headers are a credential for that URL until their timestamp expires: never log them, nor a successful response that carries a reward token.
 - Every other value the client sends (`rewardId`, a node name) is still client input: look it up in a server-side allow-list.
 - The API verifies the signature; the server's check that the signer is the sender is what ties the reward to the player who asked. If the API does not refuse a second claim by itself, keep a claimed-once record per wallet in Storage.
-- Each claim costs a host call (`EnvVar.get`) and an outbound `fetch` on the isolate's shared in-flight cap, and a burst of claims uses up the cap every player's `Storage.set` shares: keep the per-sender throttle (*Server Resource Limits*).
+- Each claim costs an outbound `fetch` from the 5 request slots that every player's `Storage.set` shares, so a burst of claims delays saves: keep the per-sender throttle (*Server Resource Limits*).
 
 ### A claim that survives a crash and never goes out twice
 
@@ -651,7 +651,7 @@ Pattern for one server-created synced entity per connected player (per-player sc
 
 1. **Never derive an explicit sync id from the player's address** (e.g. `hash(address) % 100000`). An explicit sync id makes the network identity *global* — `(networkId: 0, entityId: <id>)` — with a hard collision check that throws `syncEntity failed because the id provided is already in use`. A hashed per-player id collides both across players (birthday bound: ~50% chance of a collision by ~370 distinct addresses in a 100k range) and when the *same* player reconnects after their previous entity was removed (`removeEntity` leaves the `NetworkEntity`, so the id stays taken: **multiplayer-sync** → `references/networking-patterns.md`). Omit the id — auto-allocation is `(networkId: <this peer>, entityId: <unique local entity>)`, unique by construction — and store the player's address in a component field (`playerId`). All lookups match on that field, never on the network id. Reserve explicit enum ids for fixed singletons (game state, flag, leaderboard).
 2. **Validate cached entity handles before reuse.** Long-running servers recycle entity slots, so a `Map<address, Entity>` can end up pointing at an entity whose component is gone. Reusing it blindly makes `getMutable()` throw `[mutable] Component <name> for <id> not found` on every frame — and any round-end/cleanup logic that touches the entity goes down with it.
-3. **Never adopt reserved-range entities from component scans.** Scene-created entities always have entity *number* ≥ 512 (`entity & 0xffff` — the upper bits are the version). Numbers below 512 are reserved/avatar-range slots owned by the runtime: caching one hands out a handle that goes stale when the host recycles the slot, and calling `engine.removeEntity()` on one can delete an avatar entity.
+3. **Never adopt reserved-range entities from component scans.** Scene-created entities always have entity *number* ≥ 512 (`entity & 0xffff` — the upper bits are the version). Numbers below 512 are reserved/avatar-range slots owned by the runtime: caching one hands out a handle that goes stale when the host recycles the slot (`engine.removeEntity()` refuses them).
 
 ```typescript
 // server/players.ts
@@ -714,13 +714,13 @@ export function scoreSystem(dt: number): void {
 
 ## Storage Patterns
 
-Basic `Storage` API usage (Scene + Player get/set/delete, boolean-checking) and the CLI commands are in `{baseDir}/references/auth-server-examples.md` → Storage. The concurrent host-call cap that makes over-frequent writes fail is documented under Server Resource Limits below. This section covers the **checkpoint persistence pattern** that follows from that cap.
+Basic `Storage` API usage (Scene + Player get/set/delete, boolean-checking) and the CLI commands are in `{baseDir}/references/auth-server-examples.md` → Storage. This section covers the **checkpoint persistence pattern**.
 
 **Key player data by the lower-cased address.** `context.from` arrives exactly as the transport reports it, with no case normalization. Lower-case it once at the top of each handler (`const address = context.from.toLowerCase()`) and use that value for every in-memory map, `dirty` set and Storage call. A mix of raw and lower-cased keys splits one player's data across two entries.
 
 ### Persist at Checkpoints, Not on Every Change
 
-Storage is durable persistence for data that must survive restarts/deploys, **not** a live datastore. A server should hold its working state in memory (faster and correct) and flush to Storage only at meaningful checkpoints. Over-frequent writes hit the isolate's in-flight host-call cap (see Server Resource Limits) and the excess `Storage.set` resolves to `false` — a silent, unchecked write loss.
+Storage is durable persistence for data that must survive restarts/deploys, **not** a live datastore. A server should hold its working state in memory (faster and correct) and flush to Storage only at meaningful checkpoints. Over-frequent writes queue for the 5 request slots they share with `fetch` (see Server Resource Limits), and a write that fails resolves to `false` — a silent loss if unchecked.
 
 **Anti-pattern — write per event/tick:**
 ```typescript
@@ -748,7 +748,7 @@ room.onMessage('claimPoint', (data, context) => {
 
 // Debounced flush: run periodically (e.g. every ~30s via a dt-accumulator system),
 // and always flush the relevant key at real checkpoints (game over, player leaves).
-// set() resolves false when the write failed (e.g. host-call cap hit) — keep the
+// set() resolves false when the write failed — keep the
 // key dirty so the next flush retries it instead of losing the update.
 // Clear the key BEFORE the await: a score change that lands during the write marks it
 // dirty again, so the next flush saves it. Clearing after the await would lose that change.
@@ -836,7 +836,7 @@ room.onMessage('playerJoin', async (_data, context) => {
 
 `??=` keeps whichever value landed first if two joins race. Same rule for scene-wide state: `Storage.get(key)` → create only on `null`.
 
-**Load a crowd a few at a time.** Each uncached read is a host call, and players who arrive together (an event teleport, a server restart with people inside) send one read per player per key at once. Reads over the in-flight cap (*Server Resource Limits* below) fail, and those players get `saveUnavailable`. Queue joins and keep at most about five loads in flight (Creator Fund review 2026-12: 16 players joining at once made about 64 reads, and the ones over the cap failed). When a player can earn before their save arrives, add the earnings to a pending record and merge it into the save once it loads, so the action still counts.
+**Load a crowd a few at a time.** Each uncached read is a request, and players who arrive together (an event teleport, a server restart with people inside) send one read per player per key at once. Only 5 requests run at a time (*Server Resource Limits* below), so the rest hold up every save and fetch behind them. Queue joins and load a few players at a time; a player whose read fails gets `saveUnavailable`. When a player can earn before their save arrives, add the earnings to a pending record and merge it into the save once it loads, so the action still counts.
 
 ### Validate every transfer on the server
 
@@ -938,39 +938,30 @@ Limits and failure modes this pattern still has (all **design** constraints, not
 
 ## Server Resource Limits
 
-The headless server runs each scene in a sandboxed V8 isolate with hard resource/DoS caps. Design scenes to stay well under these — several are enforced by **silently dropping** data or by **terminating the isolate** (killing the server for everyone in the scene). Numbers below are defaults; a scene cannot raise them.
-
-Limits a scene creator can realistically hit and should design around:
+The server caps what each scene may use; a scene cannot raise the limits. Several are enforced by **silently dropping** data or by **terminating the scene** for everyone in it.
 
 | Limit | Value | Enforcement on breach |
 |---|---|---|
-| In-flight host calls (isolate-wide, incl. Storage) | **40** concurrent | excess call rejects (`too many concurrent host calls`); SDK resolves `Storage.set` to `false` |
-| Isolate memory | **256 MB** ceiling | isolate disposed (server dies) |
-| Sync execution per turn | **10,000 ms** wall-clock | overrun terminates & disposes the isolate |
-| Async turn settle | **60,000 ms** | overrun terminates & disposes the isolate |
+| Concurrent requests: `fetch`, `signedFetch` and Storage together | **5** per scene | extra ones wait in a queue |
+| Memory | **512 MiB** of JS heap, plus **512 MiB** of `ArrayBuffer`s | over the heap limit the scene is terminated |
 | Inbound messages per peer | **300** per **1,000 ms** window | excess data frames dropped |
-| Inbound packet size | **131,072 bytes** (128 KB) per packet | oversized packet dropped entirely |
-| Concurrent plain `fetch` | **32** in-flight | the next `fetch` rejects (`fetch: too many concurrent requests`), no queue; `signedFetch` and Storage have no cap of their own beyond the 40 host calls |
 | Fetch timeout | **15 s** from when the request is sent until the whole response, body included, has arrived; `fetch` and `signedFetch` alike (bevy-explorer `dcl_js/src/request_policy.rs`) | the call fails; the server never retries, so retry in scene code |
-| Max fetch redirects | **5** hops | fetch fails on the 6th redirect |
-| Max fetch response body | **10 MB** | fetch fails |
+| Fetch redirects | **not followed** on the server (a client follows them) | request the final URL |
+| Max fetch response body | **10 MB** (64 MB for a range request) | fetch fails |
 | Max open WebSockets | **32** concurrent | additional connections rejected |
-| Max WebSocket message | **1 MB** (1,048,576 bytes) | oversized send rejected locally |
-| Outbound `sendMessages` per tick | **512** | excess messages dropped |
-| Scene→comms message | **30,000 bytes** max, but **13 KB is the real limit** | over 30,000 the server skips that message and logs a limit hit; between 13 KiB and 30,000 it is sent and every Unity client drops it on receipt, with no error anywhere |
-| Live entities | **100,000** max | — (very unlikely to hit) |
+| Inbound WebSocket message | **1 MiB** | the socket is closed |
+| Outbound messages per tick | **512** | excess messages dropped |
+| Room message | **13,269 bytes** | that message is not sent; logged once per scene |
 
-Room messages and CRDT sync share the message limits. Why 13 KB binds rather than 30,000 bytes: SKILL.md → *Messages*. Sending also stops for the tick once the scene has sent 512 messages or made 1,000 RPC calls in it: the rest of the batch is dropped, not carried over (`binary message not sent: the scene sent 512 messages this tick`, `… the scene made 1000 RPC calls this tick`; bevy-explorer `dcl_js/src/comms.rs`).
+Room messages and CRDT sync share the message limits. Message size in detail: SKILL.md → *Messages*. Sending also stops for the tick once the scene has sent 512 messages or made 1,000 RPC calls in it: the rest of the batch is dropped, not carried over (`binary message not sent: the scene sent 512 messages this tick`, `… the scene made 1000 RPC calls this tick`; bevy-explorer `dcl_js/src/comms.rs`).
 
-The in-flight host-call cap is **isolate-wide**: one counter (`maxInflightHostCalls`, default 40, in `decentraland/hammurabi-headless`) shared by every host call the scene makes — `signedFetch`, runtime APIs, and each Storage request — not a per-Storage or storage-service queue. On breach the excess call **rejects** immediately with `Error('too many concurrent host calls')`; nothing is queued or retried. The SDK's Storage wrapper (`@dcl/sdk/server`) catches that rejection (internally `wrapSignedFetch` converts it into an error tuple), logs a `console.error`, and resolves the call to **`false`**: `Storage.set` / `Storage.player.set` never throw on a failed write, so an unchecked write fails silently and persisted state goes stale or is lost. Always check the boolean. The `delete` variants behave differently: a failed delete **throws**, and `false` only means the key did not exist.
+`Storage.set` / `Storage.player.set` never throw on a failed write: the SDK logs a `console.error` and resolves **`false`**, so always check the boolean. The `delete` variants differ: a failed delete **throws**, and `false` only means the key did not exist.
 
 Design implications:
 - **Storage**: keep working state in memory; persist only at checkpoints (see Storage Patterns above). Never `Storage.set` per event/tick, and always check the boolean it resolves to — `false` means the write did not persist.
-- **Memory**: in-memory state is the right place for working data, but it is not unbounded — 256 MB caps how much you can cache. Prune stale per-player state when players leave (*Free what a player holds with a presence sweep*).
-- **CPU**: never run unbounded synchronous loops on the server; a single turn exceeding 10 s kills the isolate for all players. Spread heavy work across ticks with a dt-accumulator system.
+- **Memory**: in-memory state is the right place for working data, but it is not unbounded. Prune stale per-player state when players leave (*Free what a player holds with a presence sweep*).
+- **CPU**: never run unbounded synchronous loops on the server: they stall the scene for all players. Spread heavy work across ticks with a dt-accumulator system.
 - **Messages**: throttle client→server sends; a peer exceeding 300 msgs/s has excess frames dropped (they are lost, not queued). Never send per-frame.
-
-Source: `decentraland/hammurabi-headless` Resource / DoS limits (host calls, isolate memory, sync/async execution, inbound rate/packet, fetch, entities, comms message). Values cross-checked against the `93,-9-authoritative-server-limits-lab` shared config (https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/93,-9-authoritative-server-limits-lab). The in-flight cap of 40 is `maxInflightHostCalls` (`HAMMURABI_MAX_INFLIGHT_HOST_CALLS`), enforced isolate-wide in the injected sandbox globals — it is NOT a storage-service limit; Storage requests simply count against it like every other host call.
 
 ## Production Logs
 

@@ -67,10 +67,10 @@ Designing a whole soundscape (sparse opening, silence and stingers, camera-attac
 
 **Playing a sound again:** use the helper `AudioSource.playSound(entity, clipUrl, resetCursor?)` — do NOT hand-mutate `getMutable().playing`. `playSound` writes a full component (via `createOrReplace`/`getMutableOrNull`), so the update is re-sent even with identical params; whether the Explorer restarts the clip is the next paragraph. Hand-setting `getMutable(entity).playing = true` (or the old "playing=false then playing=true" trick) can be silently swallowed by LWW-CRDT dedup when the values are unchanged — the second and later triggers may do nothing. `stopSound(entity, resetCursor?)` stops it. `resetCursor` defaults to `true` on both (writes `currentTime: 0`); `false` leaves `currentTime` at the last value the scene wrote, which is not the live position (*Pausing needs your own clock* below).
 
-**The same clip does not restart while it is still playing.** The Explorer seeks only when the source is stopped or the `currentTime` it receives differs from the last one it applied, and `playSound` sends `0` every time (unity-explorer `UpdateAudioSourceSystem.HandleSDKChanges`). So `playSound` plays a clip from 0 once it has ended (the Explorer writes `playing: false` back then); called again while the same clip still plays, it does nothing. A `stopSound` and a `playSound` in the same frame merge into one update, which also does nothing while the clip still plays. A stop in one frame and a play in a later one usually restarts it, but the gap between frames is not guaranteed to survive a busy Explorer, so don't build rapid repeats on it. A different URL always swaps the clip and plays it. A sound that can repeat before it ends (rapid clicks, footsteps, hits, coin pickups) needs a pool of entities: *One `AudioSource` plays one clip at a time* below.
+**On desktop, the same clip does not restart while it is still playing** (the Bevy web client does restart it). The desktop Explorer seeks only when the source is stopped or the `currentTime` it receives differs from the last one it applied, and `playSound` sends `0` every time (unity-explorer `UpdateAudioSourceSystem.HandleSDKChanges`). So `playSound` plays a clip from 0 once it has ended (the Explorer writes `playing: false` back then); called again while the same clip still plays, it does nothing. A `stopSound` and a `playSound` in the same frame merge into one update, which also does nothing while the clip still plays. A stop in one frame and a play in a later one usually restarts it, but the gap between frames is not guaranteed to survive a busy Explorer, so don't build rapid repeats on it. A different URL always swaps the clip and plays it. A sound that can repeat before it ends (rapid clicks, footsteps, hits, coin pickups) needs a pool of entities: *One `AudioSource` plays one clip at a time* below.
 
 ```typescript
-AudioSource.playSound(entity, 'assets/Audio/click.mp3') // plays from 0; ignored while this clip still plays
+AudioSource.playSound(entity, 'assets/Audio/click.mp3') // plays from 0; desktop ignores it while this clip still plays
 AudioSource.stopSound(entity)                            // stops, writes currentTime 0
 ```
 
@@ -145,7 +145,7 @@ audioEventsSystem.registerAudioEventsEntity(radioEntity, (event) => {
 - `audioEventsSystem.hasAudioEventsEntity(entity)` -- returns `boolean`.
 - `audioEventsSystem.getAudioState(entity)` -- returns `PBAudioEvent | undefined` (the latest state).
 
-**MediaState values:** `MS_LOADING`, `MS_READY`, `MS_PLAYING`, `MS_PAUSED`, `MS_STOPPED`, `MS_ERROR`, `MS_SEEKING`, `MS_BUFFERING`, `MS_NONE`.
+**MediaState values:** `MS_LOADING`, `MS_READY`, `MS_PLAYING`, `MS_PAUSED`, `MS_ERROR`, `MS_SEEKING`, `MS_BUFFERING`, `MS_NONE`.
 
 The entity is auto-unregistered if it is removed or no longer has an `AudioSource`/`AudioStream` component. Works on entities with either `AudioSource` or `AudioStream` (the renderer adds the underlying `AudioEvent` component to any entity with those components).
 
@@ -163,7 +163,7 @@ Monitor playback with `videoEventsSystem`:
 - `videoEventsSystem.hasVideoEventsEntity(entity): boolean` — check if an entity is registered.
 - `videoEventsSystem.getVideoState(entity): PBVideoEvent | undefined` — poll the latest state without a callback.
 
-States: `VS_READY`, `VS_PLAYING`, `VS_PAUSED`, `VS_ERROR`, `VS_BUFFERING`.
+States: `VS_NONE`, `VS_ERROR`, `VS_LOADING`, `VS_READY`, `VS_PLAYING`, `VS_BUFFERING`, `VS_SEEKING`, `VS_PAUSED`.
 
 **Re-registration preserves last-reported state:** calling `registerVideoEventsEntity` on an already-registered entity replaces the callback but retains the last-reported state, so the new callback does not replay an already-reported state change. The same holds for `assetLoadLoadingStateSystem.registerAssetLoadLoadingStateEntity`: re-registering keeps the count of already-reported events, so callbacks are not duplicated.
 

@@ -7,7 +7,7 @@ description: "Cross-cutting runtime APIs for Decentraland SDK7 scenes. Use when 
 
 ## Async Tasks
 
-Scenes run in a single-threaded QuickJS sandbox with no Node.js APIs (`fs`, `http`, `path`, `process`). Wrap any async work in `executeTask()` (or an async function) — bare promises are silently dropped:
+Scenes run in a single-threaded, sandboxed JS runtime with no Node.js APIs (`fs`, `http`, `path`, `process`). Wrap any async work in `executeTask()` (or an async function) — bare promises are silently dropped:
 
 ```typescript
 import { executeTask } from "@dcl/sdk/ecs";
@@ -171,8 +171,7 @@ engine.addSystem(() => {
     // info.sceneHidden: true while the loading screen covers the scene.
     // The map, backpack and settings don't change it.
     if (info.sceneHidden) {
-      // Pause expensive work, audio, animations — the player cannot see or
-      // interact with the scene while it is hidden.
+      // Hold the intro, its audio and animations until the player can see the scene.
     }
   }
 });
@@ -185,7 +184,7 @@ engine.addSystem(() => {
 | `frameNumber` | `number` | Frame counter of the engine |
 | `tickNumber` | `number` | Tick counter of the scene (per ADR-148) |
 | `totalRuntime` | `number` | Total runtime of this scene in seconds |
-| `sceneHidden` | `boolean` | `true` while the Explorer's loading screen covers the scene. The map, backpack, settings and camera reel don't change it. Written at the "physics" stage alongside `frameNumber`/`tickNumber`. Use to pause gameplay, audio, animations, and expensive systems until the loading screen fades out. Default `false`. |
+| `sceneHidden` | `boolean` | `true` while the Explorer's loading screen covers the scene. The map, backpack, settings and camera reel don't change it. Written at the "physics" stage alongside `frameNumber`/`tickNumber`. Use to time presentation: start the intro, audio and animations when the loading screen fades out. Default `false`. |
 
 
 ### Detecting when the loading screen fades out
@@ -403,7 +402,7 @@ Each entry has: `ui` (`ExplorerUi` enum), `timestamp` (the scene tick it happene
 
 ## Timers
 
-**Always use the engine-bound `timers` object from `@dcl/sdk/ecs`** (`timers.setTimeout`, `timers.setInterval`). QuickJS also exposes the JS-standard globals, but they are not bound to the scene's engine.
+**Always use the engine-bound `timers` object from `@dcl/sdk/ecs`** (`timers.setTimeout`, `timers.setInterval`). The JS-standard globals differ between clients.
 
 ```typescript
 import { timers } from "@dcl/sdk/ecs";
@@ -510,7 +509,7 @@ Writing scene tests with `@dcl/sdk/testing` (generator tests, the four assertion
 
 ## Logging
 
-Only `console.log()` and `console.error()` are declared in the runtime — `console.warn()`, `.info()`, `.debug()`, `.trace()` are NOT available.
+Use only `console.log()` and `console.error()`: they are the two every client has, and `console.warn()` throws on desktop.
 
 ## Example scenes
 

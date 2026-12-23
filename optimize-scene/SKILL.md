@@ -9,7 +9,7 @@ For a deployed authoritative multiplayer scene's server performance, use the **a
 
 ## Scene Limits (Per Parcel Count)
 
-All limits below scale with parcel count `n`. Triangles, entities, and bodies scale linearly. Materials and textures scale logarithmically. The height limit does **not** scale — it is a flat 330 m for every scene (see below).
+All limits below scale with parcel count `n`. Triangles, entities, and bodies scale linearly. Materials, textures and the Genesis City height scale logarithmically.
 
 | Resource           | Formula         | 1 parcel | 2 parcels | 3 parcels | 4 parcels | 6 parcels | 9 parcels | 16 parcels | 20 parcels |
 | ------------------ | --------------- | -------- | --------- | --------- | --------- | --------- | --------- | ---------- | ---------- |
@@ -18,18 +18,19 @@ All limits below scale with parcel count `n`. Triangles, entities, and bodies sc
 | **Physics bodies** | n x 300         | 300      | 600       | 900       | 1,200     | 1,800     | 2,700     | 4,800      | 6,000      |
 | **Materials**      | log2(n+1) x 20  | 20       | 31        | 40        | 46        | 56        | 66        | 81         | 87         |
 | **Textures**       | log2(n+1) x 10  | 10       | 15        | 20        | 23        | 28        | 33        | 40         | 43         |
+| **Height, Genesis City** | log2(n+1) x 20 m | 20 m | 31 m | 40 m | 46 m | 56 m | 66 m | 81 m | 87 m |
 
 **Size limit: 100×100 parcels per scene**, so `n` never exceeds 10,000 (**sdk-scenes** → *Size cap*).
 
-**Height limit: 330 m for every scene, regardless of parcel count.** Entities whose world position exceeds it are hidden. ⚠️ Anything above ~200 m may suffer multiplayer sync issues — keep gameplay-relevant and networked content below that height.
+**Height limit: by parcel count in Genesis City (table row above), a flat 330 m in Worlds.** The desktop Explorer cuts whatever rises above it: materials, colliders and text (unity-explorer `ParcelMathHelper`, applied when the realm is Genesis City). **The local preview always uses 330 m**, so a tower that looks right there is cut once published to LAND: compute the limit before building tall. In a World, anything above ~200 m may suffer multiplayer sync issues, so keep gameplay-relevant and networked content below that.
 
 **Read the Materials row as a memory signal**, not a count of authored materials (see *Repeated Models*).
 
-**File limits:** 15 MB per parcel, 300 MB max total, 200 files per parcel, 50 MB max per individual file.
+**File limits (Genesis City):** 15 MB per parcel, 300 MB max total, 200 files per parcel, 50 MB max per individual file. A World's size limit comes from its server (**deploy-worlds**).
 
 File limits count only what is actually uploaded on deploy. Make sure `.dclignore` (at the project root) excludes all working files — Blender/FBX sources, draft models, concept art, spreadsheets, markdown docs — since these are often the bulk of a project's size and are never needed at runtime. See the `.dclignore` section in the **deploy-scene** skill.
 
-Important: Except for the MB size limits, all other limits can be exceeded. It's generally not recommended to go over them because of performance impact, but if a user tests their scene and determines that it's good enough, it should be ok to publish.
+Important: the file limits block the deploy and the height limit cuts geometry; the other limits can be exceeded. It's generally not recommended to go over them because of performance impact, but if a user tests their scene and determines that it's good enough, it should be ok to publish.
 
 ## Mobile Scene Limits
 
@@ -200,12 +201,12 @@ When the stats point at specific models — a prop with tens of thousands of tri
 
 - **Decimate modifier** to cut triangle count on imported or over-detailed models (a rescue tool for existing assets — new models should be modeled low-poly from the start).
 - **Resize textures** to power-of-two, 1024×1024 or less, and repack them into the GLB.
-- **Delete never-visible faces** (undersides, occluded backs) and enable back-face culling instead of doubling geometry.
+- **Delete never-visible faces** (undersides, occluded backs).
 - **Merge per-color materials** into a single palette-texture material, and per-part textures into one atlas.
 - **Strip lights, cameras, and materials on `_collider` meshes** — dead weight the engine ignores or pays for twice. Also merge duplicate materials (same settings under different names).
 - **Join each static model's objects by material, and its `_collider` meshes into one.** Blender exports every object as its own node: one primitive is one draw call and one collider node is one physics body, so 48 bottles sharing a material are 48 draws. This is a join *within one model*, which duplicates no geometry (unlike merging many copies, *Repeated Models*). Leave apart: animated or skinned objects, `BLEND` materials (sorted per object), nodes that code targets by name (`GltfNodeModifiers` paths), linked duplicates of one mesh, and shape keys. One team measured −370 draw calls and −227 collider bodies on a large plaza, with phone draw calls in view dropping 554 → 453 (2026-09).
 - **Drop normal and metallic-roughness maps that hold one value.** glTF multiplies a map by its factor, so a constant metallic-roughness map folds exactly into `metallicFactor` / `roughnessFactor` (metal in the blue channel, roughness in green), and a flat normal map (128, 128, 255 everywhere) changes nothing. Test "constant" by per-channel peak-to-peak (max − min), never by standard deviation: a map whose detail sits in one small area (a raised logo) has a low deviation. A deviation-based pass that deleted 35 real maps was reverted (2026-09). Never fold base colour or emissive this way (sRGB texture, linear factor), and grep the code for the file before deleting it: materials built in code read files no GLB references.
-- **Set materials to opaque when they declare transparency they do not use.** Exports leave `BLEND` or `MASK` on materials whose alpha is 1 everywhere; those are still drawn on the transparent path (depth-sorted, extra overdraw). Check the texture's alpha channel and the factor, then `mat.blend_method = 'OPAQUE'`.
+- **Set materials to opaque when they declare transparency they do not use.** Exports leave `BLEND` or `MASK` on materials whose alpha is 1 everywhere; those are still drawn on the transparent path (depth-sorted, extra overdraw). Check the texture's alpha channel and the factor, then unlink the Principled BSDF's **Alpha** input and set it to 1 (the glTF exporter reads the nodes and ignores `blend_method`).
 
 Audit before and after with the triangle-count and material-audit scripts in the patterns file, export back to the same path, confirm the preview shows the new version (in-place overwrites have been seen to stay stale: `{baseDir}/../add-3d-models/references/blender-authoring.md` → *Workflow*, step 4), and re-check the stats panel. For a quick non-Blender pass, `gltf-transform` (below) can compress and strip a GLB without touching its geometry choices.
 
@@ -216,7 +217,6 @@ Audit before and after with the triangle-count and material-audit scripts in the
 - **The Creator Hub's import dialog resizes** the PNG and JPEG textures of a model to the nearest power of two, 1024 at most. Files copied into `assets/` by hand or by an agent, WebP textures and images imported on their own keep their size: resize those yourself.
 - **Recommended sizes**: 512x512 for most objects, 1024x1024 for hero pieces
 - **Size by texel density, not by object type.** Per primitive, density = `texture px × sqrt(UV area / world surface area)` in texels per metre; resize each map to the power of two nearest a target, and size a shared texture for its least dense user. Skip skinned meshes (bind-pose space distorts the area). One team found their 1024 and 512 maps at the same median density (107 vs 108 texels/m), then resized to about 150 texels/m for colour and 75 for normal/ORM, floor 256, ceiling 1024 (stylised art, 2026-09).
-- Save at 72 DPI: a higher DPI adds file weight with no visual gain
 - Use `.png` for UI/sprites with transparency
 - Use `.jpg` for photos and textures without transparency
 - Prefer compressed formats (WebP) over raw PNG where possible. Recompressing image files cuts download and deploy size only: the desktop converter re-encodes every texture (BC7). Prefer lossless recompression (`oxipng`); one team reverted a palette-quantisation (`pngquant`) pass over 421 textures because the dithering showed on large flat stylised surfaces, which an RMS check did not catch (2026-09).
@@ -230,7 +230,6 @@ Audit before and after with the triangle-count and material-audit scripts in the
 | Scene objects (walls, floors) | 1024x1024   | 1024x1024 |
 | Props and furniture           | 512x512     | 1024x1024 |
 | UI elements / icons           | 256x256     | 512x512   |
-| Skybox / environment maps     | 1024x1024   | 1024x1024 |
 
 Textures do not need to be square — 512x1024 is valid as long as both dimensions are powers of two.
 
@@ -356,7 +355,6 @@ This is the local equivalent of the server-side conversion that runs after every
 
 ## Loading Time Optimization
 
-- Use CDN URLs for large shared assets when possible
 - **Models in the composite are fetched before your code runs.** If code swaps or deletes a composite model at start, the original is still requested first (on mobile it arrives with the scene's first static bundle). Put the final model in the composite instead (**add-3d-models**).
 - **Measure before restructuring the load.** On one phone (observed 2026-11) cold load tracked the *number* of models rather than their bytes: dropping about 30 MB of replaced models left time-to-move unchanged, and loading distant groups later gave no phone gain while causing visible pop-in on desktop. Time a cold load of the published scene before and after each change.
 
@@ -415,9 +413,8 @@ Pitfalls with no section of their own above (pooling, LOD, textures, throttling,
 
 When running the scene locally with `npm run start`:
 
-- Press **P** to toggle the performance panel.
-- Monitor: FPS, draw calls, triangles, entities, materials, textures, memory.
-- Scene limits are shown alongside current usage with green/yellow/red indicators.
+- The stats icon (top right) opens the scene's counts against its limits; a value close to its limit turns orange.
+- The bug icon opens the debug panel with FPS and memory. In a published scene, type `/showfps` in the chat.
 
 ### What to Watch
 
@@ -457,7 +454,7 @@ A well-optimized scene can still run slowly on low-end hardware or with graphics
 | gltf-transform CLI          | Optimize GLB files (resize textures, strip unused data)   |
 | glTF Validator              | Check for export errors before importing into DCL         |
 | Creator Hub Scene Inspector | Visual tool for entity counts, triangle counts, placement |
-| Preview Debug Panel (P key) | Live performance metrics during `npm run start`           |
+| Preview debug panel (bug icon) | Live performance metrics during `npm run start`           |
 
 ```bash
 # Optimize a GLB for every client (Draco off: the mobile app cannot decode it)

@@ -65,12 +65,12 @@ Aliases `ParticleSystemBlendMode` and `ParticleSystemPlaybackState` are also exp
 | `gravity`              | `number`                             | `0`                | Multiplier on scene gravity (~ -9.81 m/s²). Negative = particles rise.          |
 | `additionalForce`      | `Vector3`                            | —                  | Constant force on each particle, in the `simulationSpace` frame (see Gotchas).  |
 | `initialSize`          | `FloatRange`                         | `{start:1, end:1}` | Random size at spawn.                                                           |
-| `sizeOverTime`         | `FloatRange`                         | `{start:1, end:1}` | Size lerped start→end over particle lifetime.                                   |
+| `sizeOverTime`         | `FloatRange`                         | `{start:1, end:1}` | Multiplier on `initialSize`, start→end over the particle's lifetime.                                   |
 | `initialRotation`      | `Quaternion`                         | identity           | Spawn orientation (3D).                                                         |
 | `rotationOverTime`     | `Quaternion`                         | identity           | Per-axis angular velocity (quaternion converted to Euler XYZ rad/s-equivalent). |
 | `faceTravelDirection`  | `boolean`                            | `false`            | Orient along velocity. See RULE above.                                          |
 | `initialColor`         | `ColorRange`                         | `{white,white}`    | Random color at spawn.                                                          |
-| `colorOverTime`        | `ColorRange`                         | `{white,white}`    | Color lerped start→end over lifetime. Use alpha=0 at end to fade out.           |
+| `colorOverTime`        | `ColorRange`                         | `{white,white}`    | Multiplies `initialColor`, start→end over the lifetime. Use alpha=0 at end to fade out.           |
 | `initialVelocitySpeed` | `FloatRange`                         | `{start:1, end:1}` | Initial speed in m/s, randomized per particle.                                  |
 | `texture`              | `Texture`                            | white quad         | Particle sprite. Same `Texture` shape as Material textures.                     |
 | `blendMode`            | `PBParticleSystem_BlendMode`         | `PSB_ALPHA`        | `PSB_ALPHA` \| `PSB_ADD` \| `PSB_MULTIPLY`.                                     |
@@ -105,7 +105,7 @@ shape: ParticleSystem.Shape.Box({ size: Vector3.create(1, 1, 1) })
 - **Cone** — emits from base disk, projecting outward within `angle` half-angle. Default cone direction is the entity's local forward; rotate the parent Transform to aim it.
 - **Box** — random points inside an axis-aligned box of `size`.
 
-To **rotate the emission direction** (e.g. point a cone downward for snow/rain), rotate the parent entity's `Transform.rotation`. Example: snow falling from a cone uses `rotation: Quaternion.fromEulerDegrees(180, 0, 0)` on the entity, or any orientation that flips the cone axis.
+To **rotate the emission direction** (e.g. point a cone downward for snow/rain), rotate the parent entity's `Transform.rotation`. Cone and Box emit along local +Z, so `Quaternion.fromEulerDegrees(90, 0, 0)` points them down and `(-90, 0, 0)` up; 180 points them sideways.
 
 - **No ring or path shape.** For a band along a shoreline or around an arena, lay a few long `Box` emitters end to end along it and derive each one's `rate` and `maxParticles` from its length, so density stays even. Each box counts against the emitter budget above.
 - **Flat rings on water or the floor** (ripples, shockwaves): `billboard: false`, `initialRotation: Quaternion.fromEulerDegrees(90, 0, 0)` so the sprite lies flat, a `Box` a millimetre tall, `PSS_WORLD`, `PSB_ADD`, `sizeOverTime` growing and `colorOverTime` ending at alpha 0.
@@ -236,7 +236,6 @@ The full Texture form supports filterMode/wrapMode but particle systems generall
 - **On desktop, `additionalForce` follows `simulationSpace`**: with `PSS_LOCAL` (the default) it is in the emitter's local axes and turns with the entity, with `PSS_WORLD` it is in world axes (unity-explorer `ParticleSystemApplyPropertiesSystem.cs` sets the force module's space from `simulationSpace`). The protocol comment says "world space", and the mobile client folds the force into a world-space gravity vector [UNVERIFIED how that behaves on a rotated `PSS_LOCAL` emitter]. For a drift that must point the same world direction on a rotated emitter, use `PSS_WORLD`, or on `PSS_LOCAL` rotate the vector into the emitter's frame (one scene did this for turned portals) and check both clients. Test: a `PSS_LOCAL` emitter under a parent rotated 90° about Y with `additionalForce {0,0,1}`; capture the drift, repeat with `PSS_WORLD`.
 - **`limitVelocity.dampen = 1`** = hard clamp (particles never exceed `speed`). Lower values let velocity exceed cap briefly then decay.
 - **Fade particles out with alpha 0 at the end of `colorOverTime`**, alongside or instead of `sizeOverTime` ending at 0.
-- **Bursts ignore `active = false`** at the moment of evaluation — `active` is checked once per frame for continuous rate; setting it after a burst time will not retroactively cancel that burst.
 - **No mesh attached to the emitter entity** — adding `MeshRenderer` is unrelated; particles render via the ParticleSystem component itself.
 - **An emitter does not follow motion inside a GLB clip.** An `Animator` clip moves the model's internal nodes, not the entity's `Transform`, so an emitter on (or parented to) that entity stays at the model's rest position. Move the emitter with its own `Tween` matching the clip, or move the whole entity instead of animating inside the clip.
 - **Remove an emitter rig with `engine.removeEntityWithChildren`**, and give its root a `Transform` (an `AvatarAttach`-only root makes that call a no-op: **optimize-scene** → *Remove Unused Entities*).

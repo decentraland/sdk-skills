@@ -34,9 +34,8 @@ branch. Its rules are custom code; a crash can lose the current round, and separ
 are not an atomic transaction. Source inspection has not established production fairness.
 
 Keep active state in memory and save at meaningful checkpoints. Storage writes return `false`
-on failure; retain pending changes and retry. The documented server runtime shares a 40-call
-in-flight budget across host APIs, so bursts of saves and external calls need scheduling.
-This is a server-runtime condition, not a universal client SDK limit. Version saved objects:
+on failure; retain pending changes and retry. The server runs five
+requests at a time, shared by saves and external calls, and queues the rest, so bursts need scheduling. Version saved objects:
 old progress survives deployment and can reappear months later.
 
 ## External requests and authentication
@@ -199,8 +198,8 @@ Design context: [services and publishing](dcl-platform-facts.md#mobile-and-imple
 
 Keep the application type with permission advice. The
 [scene metadata guide](https://github.com/decentraland/docs/blob/5a25e287f0440486196afa2bb3067608249547a8/creator/sdk7/projects/scene-metadata.md#permissions)
-applies `requiredPermissions` to portable experiences and smart wearables; ordinary LAND/World
-scenes are a different case. An old permission list alone does not decide whether their action
+describes `requiredPermissions`; the client enforces them only for smart wearables, not for
+ordinary LAND/World scenes. An old permission list alone does not decide whether their action
 is available in the target client.
 
 ## Conditional incentive programs
@@ -235,15 +234,6 @@ does not make data private if the same secret is broadcast to all clients. This 
 architectural inference from the documented routes, not a security audit. Inspect recipient
 handling and what reaches each client before promising secrecy. Source and implementation:
 [Multiplayer Server messages](https://github.com/decentraland/docs/blob/5a25e287f0440486196afa2bb3067608249547a8/creator/sdk7/networking/authoritative-servers.md#messages).
-
-## Portable project types
-
-Design context: [services and publishing](dcl-platform-facts.md#portable-experiences-and-smart-wearables).
-
-**Design possibility, support unresolved:** a portable companion or an item-triggered side
-activity could accompany a player between places. The documented implementation route is an
-SDK7 portable/global scene, or a smart-wearable project with wearable metadata and scripted
-behavior. It is a separate project type, not ordinary scene code made global by an attachment.
 
 ## Solo World configuration
 

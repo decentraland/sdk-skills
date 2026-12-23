@@ -131,7 +131,7 @@ timers.setTimeout(() => {
 
 ## Closed-loop vertical force
 
-Holds the player at a target vertical speed (climb up, climb down, hang at 0) with one continuous force. Call `climbStep` once per tick while the player holds on, and `release()` when they let go. Gains are starting points: tune in-world on the desktop Explorer.
+Holds the player at a target vertical speed (climb up, climb down, hang at 0) with one continuous force. Call `climbStep` once per tick while the player holds on, and `release()` when they let go. Gains are starting points: tune in-world on the desktop Explorer. **These limits hang or descend; they do not climb steadily on desktop**, where gravity is four times stronger while the player rises (SKILL.md → *How far an impulse throws the player*). For a climb, start `hold` near 40 and raise `HOLD_MAX` and `CAP` above it (e.g. 50 and 60), and go back to 10 / 20 / 30 to hang or descend. [UNVERIFIED in-world: derived from the client's gravity factor.]
 
 ```typescript
 import { engine, Physics, Transform } from '@dcl/sdk/ecs'

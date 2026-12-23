@@ -105,7 +105,7 @@ Store ABI in a separate file:
 
 ```typescript
 // contracts/myContract.ts
-export default [
+export const abi = [
 	{
 		constant: true,
 		inputs: [{ name: '_owner', type: 'address' }],
@@ -151,7 +151,9 @@ executeTask(async () => {
 executeTask(async () => {
 	try {
 		const userData = getPlayer()
-		if (userData.isGuest) return
+		if (!userData || userData.isGuest) return
+
+		// ...create `requestManager` and `contract` as above
 
 		// Write operation — prompts the player to sign the transaction
 		const writeResult = await contract.transfer('0xRecipientAddress', 100, {

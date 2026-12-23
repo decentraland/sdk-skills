@@ -89,7 +89,7 @@ pointerEventsSystem.onProximityDown(
     opts: {
       button: InputAction.IA_PRIMARY,
       hoverText: 'Press E',
-      maxDistance: 5,
+      maxDistance: 3,
     },
   },
   () => { console.log('Player pressed button near entity') }
@@ -101,7 +101,7 @@ pointerEventsSystem.onProximityUp(
     opts: {
       button: InputAction.IA_PRIMARY,
       hoverText: 'Release E',
-      maxDistance: 5,
+      maxDistance: 3,
     },
   },
   () => { console.log('Player released button near entity') }
@@ -113,7 +113,7 @@ pointerEventsSystem.onProximityUp(
 pointerEventsSystem.onProximityEnter(
   {
     entity: myEntity,
-    opts: { button: InputAction.IA_POINTER, hoverText: 'Nearby', maxDistance: 5 },
+    opts: { button: InputAction.IA_POINTER, hoverText: 'Nearby', maxDistance: 3 },
   },
   () => { console.log('Player entered proximity') }
 )
@@ -121,7 +121,7 @@ pointerEventsSystem.onProximityEnter(
 pointerEventsSystem.onProximityLeave(
   {
     entity: myEntity,
-    opts: { button: InputAction.IA_POINTER, hoverText: 'Nearby', maxDistance: 5 },
+    opts: { button: InputAction.IA_POINTER, hoverText: 'Nearby', maxDistance: 3 },
   },
   () => { console.log('Player left proximity') }
 )
@@ -132,7 +132,7 @@ pointerEventsSystem.onProximityLeave(
 pointerEventsSystem.onProximityDown(
   {
     entity: doorEntity,
-    opts: { button: InputAction.IA_PRIMARY, hoverText: 'Open door', maxDistance: 5, priority: 2 },
+    opts: { button: InputAction.IA_PRIMARY, hoverText: 'Open door', maxDistance: 3, priority: 2 },
   },
   () => { console.log('Door activated') }
 )
@@ -140,7 +140,7 @@ pointerEventsSystem.onProximityDown(
 pointerEventsSystem.onProximityDown(
   {
     entity: floorEntity,
-    opts: { button: InputAction.IA_PRIMARY, hoverText: 'Step here', maxDistance: 5, priority: 1 },
+    opts: { button: InputAction.IA_PRIMARY, hoverText: 'Step here', maxDistance: 3, priority: 1 },
   },
   () => { console.log('Floor activated') }
 )
@@ -170,7 +170,7 @@ const openRot = Quaternion.fromEulerDegrees(0, 90, 0)
 pointerEventsSystem.onProximityDown(
   {
     entity: door,
-    opts: { button: InputAction.IA_PRIMARY, hoverText: 'Open / Close', maxDistance: 5, priority: 1 },
+    opts: { button: InputAction.IA_PRIMARY, hoverText: 'Open / Close', maxDistance: 3, priority: 1 },
   },
   () => {
     if (isDoorOpen) {
@@ -203,7 +203,7 @@ PointerEvents.create(myEntity, {
       eventInfo: {
         button: InputAction.IA_PRIMARY,
         hoverText: 'Press E',
-        maxDistance: 5,
+        maxDistance: 3,
       },
     },
   ],
@@ -229,7 +229,7 @@ PointerEvents.create(myEntity, {
     {
       eventType: PointerEventType.PET_DOWN,
       interactionType: InteractionType.PROXIMITY,
-      eventInfo: { button: InputAction.IA_SECONDARY, hoverText: 'Press F nearby', maxDistance: 5 },
+      eventInfo: { button: InputAction.IA_SECONDARY, hoverText: 'Press F nearby', maxDistance: 3 },
     },
   ],
 })
@@ -253,7 +253,7 @@ Transform.create(area, {
 })
 
 triggerAreaEventsSystem.onTriggerEnter(area, (event) => {
-  console.log('Entity entered trigger:', event.trigger.entity)
+  console.log('Entity entered trigger:', event.trigger?.entity)
 })
 
 triggerAreaEventsSystem.onTriggerExit(area, () => {
@@ -392,7 +392,8 @@ raycastSystem.registerGlobalDirectionRaycast(
     entity: engine.CameraEntity,
     opts: {
       direction: Vector3.rotate(Vector3.Forward(), Transform.get(engine.CameraEntity).rotation),
-      maxDistance: 16
+      maxDistance: 16,
+      collisionMask: ColliderLayer.CL_POINTER | ColliderLayer.CL_PHYSICS // default is CL_PHYSICS only
     }
   },
   (result) => {

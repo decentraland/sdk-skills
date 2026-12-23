@@ -40,7 +40,7 @@ The rules in this document have **two modes** that you must distinguish before t
 | Mode | Trigger | Inspector/auto components |
 | ---- | ------- | ------------------------- |
 | **Authoring from scratch** | The composite does not exist yet, or it exists but contains NO `inspector::*` / `composite::root` / `asset-packs::ActionTypes` components | These components must be **absent**. The Creator Hub will generate them on first save. |
-| **Editing an existing composite** | The composite already contains `inspector::Nodes`, `inspector::SceneMetadata-v4`, `composite::root`, etc. (i.e. the user has opened and saved the scene in the Creator Hub at least once) | These components are **already present and must be kept in sync**. Do NOT delete them. When you add new entities, you MUST also register them in `inspector::Nodes` (and in `inspector::SceneMetadata-*` only if the layout/parcels change). |
+| **Editing an existing composite** | The composite already contains `inspector::Nodes`, `inspector::SceneMetadata-v4`, `composite::root`, etc. (i.e. the user has opened and saved the scene in the Creator Hub at least once) | These components are **already present and must be kept in sync**. Do NOT delete them. When you add new entities, you MUST also register them in `inspector::Nodes`. |
 
 **How to detect the mode:** before editing, scan the composite for any component whose name starts with `inspector::` or equals `composite::root`. If any are present, you are in **edit mode** — go to the section "Editing an existing composite (edit mode)" below.
 
@@ -199,6 +199,7 @@ If you only add entities to `core::Transform` etc. and skip `inspector::Nodes`, 
 ```json
 {
 	"name": "core-schema::Name",
+	"jsonSchema": { "type": "object", "properties": { "value": { "type": "string", "serializationType": "utf8-string" } }, "serializationType": "map" },
 	"data": {
 		"512": { "json": { "value": "My Entity Name" } }
 	}
@@ -526,7 +527,7 @@ Light types: `point`, `spot`.
 }
 ```
 
-Modes: `move`, `rotate`, `scale`.
+Modes: `move`, `rotate`, `scale`, `textureMove`, `moveRotateScale`, and the endless `rotateContinuous`, `moveContinuous`, `textureMoveContinuous`.
 
 ### core-schema::Tags
 
@@ -580,7 +581,7 @@ An entity can have multiple tags. The entity `0` `tags` array must be the union 
 }
 ```
 
-`modifiers` is an array of `AvatarModifierType` enum values: `0` = `AMT_HIDE_AVATARS`, `1` = `AMT_DISABLE_PASSPORTS`. `excludeIds` is an array of wallet address strings unaffected by the modifier. `area` is the region size in meters (Vector3). In the Creator Hub, the `area` field is kept in sync with the entity's `Transform.scale` (the runtime reads `area`, not `scale`). Default init: `{ area: {1,1,1}, modifiers: [], excludeIds: [] }`.
+`modifiers` is an array of `AvatarModifierType` enum values: `0` = `AMT_HIDE_AVATARS`, `1` = `AMT_DISABLE_PASSPORTS`, `2` = `AMT_HIDE_NAMETAGS`. `excludeIds` is an array of wallet address strings unaffected by the modifier. `area` is the region size in meters (Vector3). In the Creator Hub, the `area` field is kept in sync with the entity's `Transform.scale` (the runtime reads `area`, not `scale`). Default init: `{ area: {1,1,1}, modifiers: [], excludeIds: [] }`.
 
 ### core::CameraModeArea
 
@@ -667,6 +668,7 @@ Components share entity IDs across the `data` map. All components for entity 512
 		},
 		{
 			"name": "core-schema::Name",
+			"jsonSchema": { "type": "object", "properties": { "value": { "type": "string", "serializationType": "utf8-string" } }, "serializationType": "map" },
 			"data": {
 				"512": { "json": { "value": "Table" } },
 				"513": { "json": { "value": "Chair" } }
@@ -682,36 +684,11 @@ All components that start with `asset-packs::` or `inspector::` are non-core. Th
 
 ### Root Entity components
 
-These components only exist on the RootEntity (ID 0). Whether you include `inspector::Nodes` / `inspector::SceneMetadata-*` depends on the mode — see "Authoring-from-scratch vs editing-an-existing-composite" above: omit them when authoring fresh, keep and update them in edit mode.
+These components only exist on the RootEntity (ID 0). Whether you include `inspector::Nodes` / `inspector::SceneMetadata-*` depends on the mode — see "Authoring-from-scratch vs editing-an-existing-composite" above: omit them when authoring fresh; in edit mode keep both, and update only `inspector::Nodes`.
 
 **Migrated Smart Items carry no `asset-packs::Triggers`.** Most catalog Smart Items implement their behavior as `asset-packs::Script` code; a composite containing them shows `Script` + `Actions` (whose entries are `call_script_method` pointers) + often an `asset-packs::States`, and no `Triggers` (the Health Bar keeps one `Triggers` entry so built-in damage/heal reach its script). Do not "repair" such an item by adding a trigger graph, and do not convert by hand an item placed in its older component form (it keeps working as is; the creator can take the Hub's **Update** when it is offered). See **script-components** → `references/smart-items.md`.
 
 If `asset-packs::Actions`, `asset-packs::Triggers`, or `asset-packs::States` exist anywhere in the composite, then `asset-packs::Counter` must exist on entity 0, with `value` = the highest `id` used inside any Actions/Triggers/States data. This Counter is the id allocator: the Creator Hub assigns each new action, trigger, and state an `id` via `++counter.value`, so a `value` lower than an existing id would cause duplicate ids.
-
-The `inspector::SceneMetadata` component in the composite must match `scene.json`:
-
-```json
-{
-	"name": "inspector::SceneMetadata",
-	"data": {
-		"0": {
-			"json": {
-				"name": "Same as display.title",
-				"description": "Same as display.description",
-				"layout": {
-					"base": { "x": 0, "y": 0 },
-					"parcels": [
-						{ "x": 0, "y": 0 },
-						{ "x": 1, "y": 0 }
-					]
-				}
-			}
-		}
-	}
-}
-```
-
-**Note:** In scene.json parcels use string format `"0,0"`, in SceneMetadata they use object format `{ "x": 0, "y": 0 }`.
 
 **SceneMetadata mirrors scene.json.** Besides name, description and layout it holds the spawn points, tags, feature toggles (voice chat, portable experiences), skybox settings, `multiplayerServer` (`authoritativeMultiplayer`), `logsPermissions` and `hideLandscapeTerrain`, which is stored inverted: `hideLandscapeTerrain: true` ⇔ scene.json `landscapeTerrain: false` (inspector `data-layer/host/utils/component.ts`). Each time the Creator Hub opens the scene it overwrites the component from `scene.json` (`composite-provider.ts`: "Overriding SceneMetadata with scene.json"), and while the scene is open it writes back to `scene.json` only the fields edited in the Hub. So change these settings in `scene.json`, with the scene closed in the Hub; a value written only into the composite is replaced on the next open.
 

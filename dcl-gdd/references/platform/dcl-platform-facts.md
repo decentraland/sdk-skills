@@ -244,23 +244,14 @@ For program-specific APIs, units and permissions, read
 
 ## Portable experiences and smart wearables
 
-**Design possibility, support unresolved:** a portable companion or item-triggered side activity
-could accompany a player between places. The documented route uses a separate portable or
-smart-wearable project, with its own effects and communication limits. Setup:
-[portable project types](platform-implementation-notes.md#portable-project-types).
+**Smart wearables** can carry a companion or an item-triggered side activity between places. They
+run only for the wearer, so nearby players do not see the same experience. Build them with
+[smart-wearables](../../../smart-wearables/SKILL.md).
 
-**Current conflict:** Portable Experiences warns that the latest Decentraland versions do not
-support them. Smart Wearables still documents SDK7 creation, preview and publication. That guide
-also limits effects and communication; a wearable does not automatically give every nearby
-player the same experience.
-[Sources: Portable Experiences](https://github.com/decentraland/docs/blob/5a25e287f0440486196afa2bb3067608249547a8/creator/sdk7/projects/portable-experiences.md),
-[Smart Wearables](https://github.com/decentraland/docs/blob/5a25e287f0440486196afa2bb3067608249547a8/creator/sdk7/projects/smart-wearables.md).
-
-A design depending on a portable effect has an unresolved current-client dependency. Keep the
-intended experience, identify the target release and check support or a proposed workaround.
-The tutorial alone cannot prove it works today; the warning does not establish a permanent
-ban on the idea. An effect inside the creator's own scene may be an alternative, with a different
-scope that the creator should understand.
+**Other portable experiences** sit behind a client feature flag, and
+[the docs](https://docs.decentraland.org/creator/sdk7/projects/portable-experiences) say current
+versions do not support them: do not plan a game on one. An effect inside the creator's own scene
+may be an alternative.
 
 ## Mobile and implementation routing
 

@@ -21,7 +21,7 @@
 | **Player promise** | You are crew on a small orbital station. You fix systems to keep it running, while one of you is secretly freezing the crew. |
 | **Primary player** | For players who already enjoy social deduction (Mafia-style games) or short puzzle sessions, arriving with friends or from a scheduled Event, looking for a 10-minute round that plays well on a phone. |
 | **Current status** | Greybox (dock hall and one task station in SDK7). Playable link: `TBD: first public build after the Week-2 playtest.` |
-| **Requested round** | v1 (4-week scope) |
+| **Requested round** | V0 (4-week scope) |
 | **Live at end of the round** | A player can run a solo maintenance shift at any hour, and from 4 players join a full saboteur round with voting, ranks, and weekly boards, live in our World. |
 
 ---
@@ -55,7 +55,7 @@ We play social deduction every week as a team, and we keep missing a version we 
 
 **Player-facing How to Play.**
 
-- Walk up to red stations and tap FIX to fix them
+- Tap FIX at red stations to repair them
 - Fill the repair bar to finish shifts
 - At four players, one becomes the saboteur
 
@@ -198,7 +198,7 @@ Players looking for a long solo story or building progression — rounds are sho
 | 1 — Prototype definition | Greybox dock hall with 3 stations; one task minigame (wiring) playable solo |
 | 2 — Core interaction + first-group test | Saboteur round works end to end (freeze, report, vote) in basic form; playtest at 4 players — our social threshold |
 | 3 — Core systems refinement | Three task minigames total (wiring, valve, scan); pictogram quick-chat; shift leaderboard |
-| 4 — Playable prototype, final design direction (mobile playtest) | Daily contract, streak, and ranks working; mobile playtest at 8–10 players; final look locked; Crew Night dry run booked for the live weeks |
+| 4 — Playable release, including testing and deployment | Daily contract, streak, and ranks working; mobile playtest at 8–10 players; final look locked; Crew Night dry run booked for the live weeks |
 
 **What keeps the experience changing after launch.**
 

@@ -137,7 +137,7 @@ Tween.create(box, {
 Tween.create(box, {
   mode: Tween.Mode.Rotate({
     start: Quaternion.fromEulerDegrees(0, 0, 0),
-    end: Quaternion.fromEulerDegrees(0, 360, 0)
+    end: Quaternion.fromEulerDegrees(0, 90, 0) // 0 to 360 is the same orientation and would not move
   }),
   duration: 3000,
   easingFunction: EasingFunction.EF_LINEAR
@@ -254,6 +254,7 @@ Use `setMoveContinuous`, **not** a `setMove` tween re-created every frame. The r
 ```typescript
 const CHASE_SPEED = 3 // meters/second
 const STOP_DISTANCE = 1 // stop this far short of the target
+let lastDir: Vector3 | null = null // direction of the running tween
 
 engine.addSystem(() => {
   if (!Transform.has(engine.PlayerEntity)) return
@@ -263,16 +264,20 @@ engine.addSystem(() => {
   if (Vector3.distance(myPos, playerPos) <= STOP_DISTANCE) {
     // A continuous tween has no destination — the stop check is what ends the chase
     if (Tween.has(chaser)) Tween.deleteFrom(chaser)
+    lastDir = null
     return
   }
 
   const direction = Vector3.subtract(playerPos, myPos)
   direction.y = 0 // stay grounded even if the player jumps
-  Tween.setMoveContinuous(chaser, Vector3.normalize(direction), CHASE_SPEED)
+  const dir = Vector3.normalize(direction)
+  if (lastDir && Vector3.dot(dir, lastDir) > 0.99) return // re-aim only on a real change (about 8 degrees)
+  lastDir = dir
+  Tween.setMoveContinuous(chaser, dir, CHASE_SPEED)
 })
 ```
 
-Notes: re-aim only when the direction has changed materially, or this sends a CRDT update every frame. Because the stop check has to round-trip to the renderer, the entity can drift slightly inside `STOP_DISTANCE` before halting. Discrete retargeting (clicks, waypoints) is still fine with `setMove` — see "Move from the current position". (verified in [`79,-4-tween-following-cube`](https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/79,-4-tween-following-cube), which switches between both modes live)
+Notes: because the stop check has to round-trip to the renderer, the entity can drift slightly inside `STOP_DISTANCE` before halting. Discrete retargeting (clicks, waypoints) is still fine with `setMove` — see "Move from the current position". (verified in [`79,-4-tween-following-cube`](https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/79,-4-tween-following-cube), which switches between both modes live)
 
 ---
 

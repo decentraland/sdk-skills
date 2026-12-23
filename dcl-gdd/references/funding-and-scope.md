@@ -17,7 +17,7 @@ and IP**, which it can continue developing and monetizing. It is not a commissio
 client-services fee. Treat funding as a design and production constraint, not a commercial quote.
 
 Fixed milestone funding: **V0: $1,000 · V1: $3,100 · V2: $2,800**, per the public
-[Creator Success onboarding](https://docs.decentraland.org/creator/earn/studio-onboarding)
+[Creator Success onboarding](https://docs.decentraland.org/creator/earn-in-decentraland/studio-onboarding)
 (checked December 3, 2026). It names V3 without an amount; do not quote one.
 Do not infer payment timing, eligibility, later funding or guaranteed progression from this table.
 Product versions, document stages, experiment scopes and funding milestones have separate rules.
@@ -74,9 +74,8 @@ carries a payout as well as a design payoff. It adds no target and does not chan
 advice: keep working from the owner's purpose, and treat the Fund as a reason a good decision
 pays rather than a metric to design backwards from.
 
-**The money.** The Beta Season runs November 15 to December 31, 2026, with a Season Pool of
-**USD 30,000 in USDC** split over three two-week Cycles of **USD 10,000** each (program rules,
-checked November 26, 2026). A Reward is a **proportional share, never a guaranteed amount** — it
+**The money.** The Fund pays in USDC from a fixed pool per two-week Cycle; read the current season's dates and
+pool in the program rules (link below). A Reward is a **proportional share, never a guaranteed amount** — it
 depends on how the scene compares with every other enrolled one. Amounts under **USD 5 per Cycle**
 across all of a creator's experiences are not paid out. Payment is in USDC within 14 days of a
 Cycle ending, to a Payout Wallet set in Creator Hub. **A creator with no Payout Wallet set within
@@ -90,9 +89,9 @@ activity.
 
 Do not quote a Reward amount for a scene, estimate a creator's share, or make a design decision
 conditional on the Fund. Cycle dates, mid-Cycle joining, transfers and payouts:
-[Creator Fund: Program Rules](https://docs.decentraland.org/creator/earn/program-rules).
+[Creator Fund: Program Rules](https://docs.decentraland.org/creator/earn-in-decentraland/program-rules).
 Every earning route side by side — Wearables and Emotes, the Fund, Creator Success, tips and
-in-scene payments: [How to make money in Decentraland](https://docs.decentraland.org/creator/earn/).
+in-scene payments: [How to make money in Decentraland](https://docs.decentraland.org/creator/earn-in-decentraland).
 
 ## Estimate and shape scope
 
