@@ -147,8 +147,10 @@ When the stats point at specific models (tens of thousands of triangles, 2048+ t
 Quick non-Blender pass: compress and strip a GLB, for every client. Draco stays off because the mobile app cannot decode it: such a model is silently missing in every mobile preview (**add-3d-models** → *Model Best Practices*):
 
 ```bash
-npx @gltf-transform/cli optimize input.glb output.glb --compress false
+npx @gltf-transform/cli optimize input.glb output.glb --compress false --instance false --palette false --flatten false --join false --simplify false
 ```
+
+The other flags keep nodes, meshes and materials as they are: by default `optimize` also joins and simplifies them, which can break `GltfNodeModifiers` paths and merge `_collider` meshes.
 
 ## Texture Optimization
 
@@ -236,7 +238,7 @@ Preload assets that appear later (on interaction, in a spawn burst) with `AssetL
 
 - **At most 40 paths per `AssetLoad` entity**: past about 50 the loading-state callback silently stops firing.
 - **Never gate gameplay on every asset reaching `FINISHED`**: start anyway on a timeout.
-- Preloading an image does not help `Material`, `ParticleSystem` or UI textures.
+- On desktop, preloading an image does not help `Material`, `ParticleSystem` or UI textures.
 
 Read `{baseDir}/references/asset-preloading.md` before writing one: API, batching recipe, `LoadingState` values and caveats.
 

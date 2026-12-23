@@ -66,7 +66,7 @@ LightSource.create(spotlight, {
   type: LightSource.Type.Spot({ innerAngle: 25, outerAngle: 45 }),
   color: Color3.White(),
   intensity: 16000,
-  shadow: true  // top-level field, not inside Spot
+  // shadow: true  // top-level field, not inside Spot; read Shadows below before enabling
 })
 ```
 
@@ -79,7 +79,7 @@ LightSource.create(spotlight, {
 
 ## Shadows
 
-`shadow` is a boolean (default `false`). There is no shadow-type enum: quality depends on the light's distance from the camera, the same on Medium and High.
+`shadow` is a boolean (default `false`). There is no shadow-type enum: on desktop, quality depends on the light's distance from the camera, the same on Medium and High (mobile: *Mobile light budget*).
 
 | Distance | Spot light with `shadow: true` | Point light |
 |----------|--------------------------------|-------------|
