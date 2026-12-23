@@ -278,13 +278,9 @@ engine.addSystem(() => {
   queryType: RaycastQueryType.RQT_HIT_FIRST,  // first hit (NOT necessarily closest); RQT_QUERY_ALL = all; RQT_NONE = skip
   originOffset: Vector3.create(0, 0.5, 0),     // offset from entity world origin (parent chain applied)
   collisionMask: ColliderLayer.CL_PHYSICS | ColliderLayer.CL_CUSTOM1,
-  continuous: false, // true = every frame, false = one-shot
-  shape: RaycastShape.RS_RAY, // default; RS_AVATAR sweeps the avatar's collider shape along the ray
-  includeWorld: false         // default; true also hits colliders of other scenes
+  continuous: false // true = every frame, false = one-shot
 }
 ```
-
-`RaycastShape` comes from `@dcl/sdk/ecs`. Only the Bevy web client honours `shape` and `includeWorld`; the desktop client and the mobile app ignore both, so game logic that must work for every player keeps to the default ray. The `raycastSystem` helpers pass them on from `@dcl/sdk` 7.36.0; earlier helpers dropped them.
 
 ### Camera Raycast
 
