@@ -246,7 +246,7 @@ Configures the mobile client's **native** joystick, crosshair and gamepad button
 - **If the scene uses the Creator Hub UI Designer, this component is the editor's.** Its **MobileHUD** panel owns `src/mobile-hud.ts` (written lazily, deleted when the config returns to defaults). There is one component and the last write wins, so a hand-written `createOrReplace` clobbers the panel's config or gets clobbered by it. Check for `src/mobile-hud.ts` first; see the **build-ui** skill > "MobileHUD".
 - **Hiding removes the _button_, not the _input_**: `inputSystem` still reports the action if it is triggered another way.
 - **Hiding the joystick leaves mobile players with no native way to walk**: replace it with scene UI or make the scene intentionally stationary.
-- **Restore after a full-screen UI closes with `showDefault()` (7.32.0+), not `showAll()`**, which reveals all eight buttons and discards custom icons.
+- **Restore after a full-screen UI closes with `showDefault()` (7.32.0+), not `showAll()`**, which reveals all eight buttons and discards custom icons. It does not restore the joystick or crosshair: also call `showJoystick()` / `showCrosshair()` if you hid them.
 
 ### The default button set
 

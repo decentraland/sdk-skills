@@ -134,7 +134,7 @@ The mobile client and Bevy report only the event types, and buttons, listed in a
 - Only one proximity registration per event type per entity. Register once at setup, outside any system. Remove with `.removeOnProximityDown(entity)` etc.
 - `maxCameraDistance` is ignored on this path; the other pointer options apply.
 
-Door example, and the declarative form (`InteractionType.PROXIMITY` in the `PointerEvents` component, for polling or for pointer + proximity on one entity): `{baseDir}/references/input-reference.md` → *Proximity Interactions*.
+Door example: `{baseDir}/references/input-reference.md` → *Proximity Interactions*. Declarative form (`InteractionType.PROXIMITY` in the `PointerEvents` component, for polling or for pointer + proximity on one entity): same file → *Declarative Pointer Events Component*.
 
 ## Trigger Areas (Proximity Detection)
 

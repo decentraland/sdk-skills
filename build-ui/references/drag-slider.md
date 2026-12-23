@@ -298,7 +298,7 @@ The stepped values become fractional as soon as the player drags, so numeric rea
 For a slider inside a coded panel (`coded-ui.md`). The mechanic, `uiScaleFactor()` and the gotchas are the same; what differs:
 
 - The drag state is a module variable holding the slider's range and setter instead of `state.dragTarget`.
-- The release catcher is conditionally rendered instead of gated.
+- The release catcher is conditionally rendered instead of gated. It is still the **last child of the root**, never inside the slider: there it covers only the slider's parent, and releases outside it are missed.
 - The fill can be a computed percent.
 
 ```ts
@@ -336,30 +336,30 @@ function Slider(props: { value: number; min: number; max: number; onChange: (v: 
   const pct = Math.max(0, Math.min(1, (value - min) / (max - min))) * 100
 
   return (
-    <UiEntity uiTransform={{ width: '100%', height: '100%', positionType: 'absolute' }}>
-      {/* release catcher — only while dragging */}
-      {isDragging() && (
-        <UiEntity
-          uiTransform={{
-            positionType: 'absolute', position: { top: 0, left: 0 },
-            width: '100%', height: '100%', pointerFilter: 'block'
-          }}
-          onMouseUp={endDrag}
-        />
-      )}
-      {/* track */}
-      <UiEntity
-        uiTransform={{ width: TRACK_WIDTH_PX, height: 10 }}
-        uiBackground={{ color: Color4.create(0.15, 0.15, 0.18, 0.9) }}
-        onMouseDown={() =>
-          beginDrag({ unitsPerVirtualPx: (max - min) / TRACK_WIDTH_PX, min, max, start: value, set: onChange })
-        }
-      >
-        <UiEntity uiTransform={{ width: `${pct}%`, height: '100%' }} uiBackground={{ color: Color4.create(1, 0.6, 0.2, 1) }} />
-      </UiEntity>
+    <UiEntity
+      uiTransform={{ width: TRACK_WIDTH_PX, height: 10 }}
+      uiBackground={{ color: Color4.create(0.15, 0.15, 0.18, 0.9) }}
+      onMouseDown={() =>
+        beginDrag({ unitsPerVirtualPx: (max - min) / TRACK_WIDTH_PX, min, max, start: value, set: onChange })
+      }
+    >
+      <UiEntity uiTransform={{ width: `${pct}%`, height: '100%' }} uiBackground={{ color: Color4.create(1, 0.6, 0.2, 1) }} />
     </UiEntity>
   )
 }
+
+// the UI root: one catcher for every slider
+const uiComponent = () => (
+  <UiEntity uiTransform={{ width: '100%', height: '100%' }}>
+    <SettingsPanel /> {/* your panel, with its Sliders */}
+    {isDragging() && (
+      <UiEntity
+        uiTransform={{ positionType: 'absolute', position: { top: 0, left: 0 }, width: '100%', height: '100%', pointerFilter: 'block' }}
+        onMouseUp={endDrag}
+      />
+    )}
+  </UiEntity>
+)
 ```
 
 If the track is sized with `flexGrow: 1`, compute `TRACK_WIDTH_PX` from the parent: e.g. a 300-wide panel with `padding: 14` and two 26px buttons with 6px margins gives `300 - 28 - 26 - 26 - 12 = 208`. Pair the track with `-` / `+` stepper `Button`s — fine adjustment on desktop and the whole interface on mobile. Branch with `isMobile()` from `@dcl/sdk/platform` to hide the track entirely if wanted.

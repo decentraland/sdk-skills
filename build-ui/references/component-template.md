@@ -67,6 +67,7 @@ export function KitToast(props: {
       <Label
         value={`${props.message}`}
         fontSize={16}
+        textWrap="nowrap"
         textAlign="middle-left"
         color={{ r: 0.973, g: 0.976, b: 0.98, a: 1 }}
         uiTransform={{ width: 240, height: 24 }}
@@ -177,6 +178,7 @@ export function GpTimerPanel(props: { hint?: string }) {
           <Label
             value={`${props.hint}`}
             fontSize={20}
+            textWrap="nowrap"
             textAlign="middle-center"
             color={{ r: 1, g: 1, b: 1, a: 0.6 }}
             uiTransform={{ width: '100%', height: '100%' }}
@@ -197,6 +199,7 @@ export function GpTimerPanel(props: { hint?: string }) {
           <Label
             value={state.label}
             fontSize={35}
+            textWrap="nowrap"
             textAlign="middle-center"
             color={state.labelColor}
             uiTransform={{ width: '100%', height: 44 }}
@@ -204,6 +207,7 @@ export function GpTimerPanel(props: { hint?: string }) {
           <Label
             value={`Score: <b>${state.score}</b>`}
             fontSize={20}
+            textWrap="nowrap"
             textAlign="middle-center"
             color={{ r: 1, g: 1, b: 1, a: 1 }}
             uiTransform={{ width: '100%', height: 28 }}
@@ -374,6 +378,7 @@ export function KitProgressBar(props: { label?: string; percent?: number; fillPx
         <Label
           value={`${props.label}`}
           fontSize={14}
+          textWrap="nowrap"
           textAlign="middle-left"
           color={{ r: 0.973, g: 0.976, b: 0.98, a: 0.9 }}
           uiTransform={{ width: 400, height: 24 }}

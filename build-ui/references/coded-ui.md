@@ -21,7 +21,7 @@ const MyUI = () => (
       alignItems: 'center'
     }}
   >
-    <Label value="Hello Decentraland!" fontSize={24} uiTransform={{ width: 400, height: 40 }} />
+    <Label value="Hello Decentraland!" fontSize={24} textWrap="nowrap" uiTransform={{ width: 400, height: 40 }} />
   </UiEntity>
 )
 
@@ -96,7 +96,7 @@ import { engine } from '@dcl/sdk/ecs'
 const MyWidget = () => (
   <UiEntity uiTransform={{ width: '100%', height: '100%' }}>
     <UiEntity uiTransform={{ positionType: 'absolute', position: { top: 150, right: 40 }, width: 120, height: 24 }}>
-      <Label value="Widget" fontSize={16} uiTransform={{ width: '100%', height: '100%' }} />
+      <Label value="Widget" fontSize={16} textWrap="nowrap" uiTransform={{ width: '100%', height: '100%' }} />
     </UiEntity>
   </UiEntity>
 )
@@ -178,7 +178,7 @@ const GameUI = () => (
     {/* Menu - conditionally shown */}
     {showMenu && (
       <UiEntity
-        uiTransform={{ width: 300, height: 400, positionType: 'absolute', position: { top: '50%', left: '50%' }, margin: { top: -200, left: -150 } }}
+        uiTransform={{ width: 300, height: 400, flexDirection: 'column', alignItems: 'center', positionType: 'absolute', position: { top: '50%', left: '50%' }, margin: { top: -200, left: -150 } }}
         uiBackground={{ color: Color4.create(0.1, 0.1, 0.1, 0.9) }}
       >
         <Label value="Game Menu" fontSize={24} textWrap="nowrap" uiTransform={{ width: '100%', height: 40, margin: { bottom: 12 } }} />
@@ -349,7 +349,7 @@ const Announcement = () => {
         uiTransform={{ width: 900, height: 64, padding: { top: 8, bottom: 8, left: 24, right: 24 } }}
         uiBackground={{ color: Color4.create(0, 0, 0, 0.6) }}
       >
-        <Label value={announcement} fontSize={40} color={Color4.White()} textAlign="middle-center" uiTransform={{ width: '100%', height: '100%' }} />
+        <Label value={announcement} fontSize={40} textWrap="nowrap" color={Color4.White()} textAlign="middle-center" uiTransform={{ width: '100%', height: '100%' }} />
       </UiEntity>
     </UiEntity>
   )
@@ -381,7 +381,7 @@ Set `overflow: 'scroll'` on a parent with fixed dimensions; content that exceeds
       uiTransform={{ width: '100%', height: 80 }}
       uiBackground={{ color: i % 2 === 0 ? Color4.create(0.2, 0.2, 0.2, 1) : Color4.create(0.25, 0.25, 0.25, 1) }}
     >
-      <Label value={item.name} fontSize={14} uiTransform={{ width: '100%', height: '100%' }} />
+      <Label value={item.name} fontSize={14} textWrap="nowrap" uiTransform={{ width: '100%', height: '100%' }} />
     </UiEntity>
   ))}
 </UiEntity>
@@ -399,7 +399,7 @@ Fixed header + scrollable body with `flexGrow: 1`:
   <UiEntity uiTransform={{ width: '100%', flexGrow: 1, overflow: 'scroll', flexDirection: 'column' }}>
     {items.map((item, i) => (
       <UiEntity key={i} uiTransform={{ width: '100%', height: 80 }}>
-        <Label value={item.name} fontSize={14} uiTransform={{ width: '100%', height: '100%' }} />
+        <Label value={item.name} fontSize={14} textWrap="nowrap" uiTransform={{ width: '100%', height: '100%' }} />
       </UiEntity>
     ))}
   </UiEntity>
@@ -411,11 +411,11 @@ Fixed header + scrollable body with `flexGrow: 1`:
 For a collection that can grow large, render a fixed pool of slots addressed by index and page through the data, rather than `.map()` over everything inside an `overflow: 'scroll'` box. Per-frame cost is then bounded by the page size, slot keys and per-slot animation targets stay stable across pages, and paging works from keys or buttons without a scroll gesture. The `.map()` form below suits small lists.
 
 ```tsx
-<UiEntity uiTransform={{ width: 350, flexDirection: 'row', flexWrap: 'wrap' }}>
+<UiEntity uiTransform={{ width: 360, flexDirection: 'row', flexWrap: 'wrap' }}>
   {items.map((item, i) => (
     <UiEntity
       key={i}
-      uiTransform={{ width: 70, height: 70, margin: 5, alignItems: 'center', justifyContent: 'center' }}
+      uiTransform={{ width: 110, height: 70, margin: 5, alignItems: 'center', justifyContent: 'center' }}
       uiBackground={{ color: Color4.create(0.3, 0.3, 0.3, 1) }}
       uiText={{ value: item.name, fontSize: 16 }}
       onMouseDown={() => selectItem(i)}

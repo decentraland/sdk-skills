@@ -192,5 +192,5 @@ Say so explicitly rather than half-porting:
 
 After adapting, re-read every file against the self-check list in `SKILL.md`. The two highest-yield greps:
 
-1. Inside every `uiTransform` / `uiBackground` object, look for `?`, `+`, `-`, `*`, `Math.`, `(`, or a bare identifier that is not `state.x` / `props.x` — each is a frozen node.
+1. Inside every `uiTransform` / `uiBackground` object, look for `?`, `+`, `*`, a subtraction (a negative literal such as `right: -10` is fine), `Math.`, `(`, or a bare identifier that is not `state.x` / `props.x` — each is a frozen node.
 2. Search the JSX for `{` followed by anything other than a style object, a bare reference, a template literal of bare references, a thunk arrow, or a `usePlatform()` variant — each is an opaque subtree.

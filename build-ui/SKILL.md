@@ -403,7 +403,7 @@ Run over **every** `.tsx` under `src/ui/` you write or adapt. Items 1–9 are si
 1. Basename is PascalCase and equals the single exported component; first line is `/** @jsx ReactEcs.createElement */`; no `{/* */}` comments.
 2. Every element name is one of the five, or a component from another `src/ui/` file.
 3. No `&&`, ternary, `.map()` or array-built children, except a `usePlatform()` variant.
-4. Grep every `uiTransform` / `uiBackground` object for `?`, `+`, `-`, `*`, `Math.`, `(` and bare identifiers other than `state.x` / `props.x`: each is a frozen node. Same for template literals in props.
+4. Grep every `uiTransform` / `uiBackground` object for `?`, `+`, `*`, a subtraction (a negative literal such as `right: -10` is fine), `Math.`, `(` and bare identifiers other than `state.x` / `props.x`: each is a frozen node. Same for template literals in props.
 5. The only spread is a single `useInteraction` const; visibility and hover are its layers.
 6. No `uiText` bag; all text is `Label` / `Button` `value`.
 7. `State` + `state` exported with supported types; props an inline type of optional members; every handler a `/** @ui-action */` function wired through a thunk.

@@ -74,7 +74,7 @@ PointerEvents.create(myEntity, {
     {
       eventType: PointerEventType.PET_DOWN,
       // interactionType omitted → InteractionType.CURSOR
-      eventInfo: { button: InputAction.IA_PRIMARY, hoverText: 'Aim & Press E', showFeedback: true, maxDistance: 10 },
+      eventInfo: { button: InputAction.IA_PRIMARY, hoverText: 'Aim & Press E', showFeedback: true, maxDistance: 3 },
     },
     {
       eventType: PointerEventType.PET_DOWN,
@@ -85,6 +85,9 @@ PointerEvents.create(myEntity, {
 })
 
 engine.addSystem(() => {
+  if (inputSystem.isTriggered(InputAction.IA_PRIMARY, PointerEventType.PET_DOWN, myEntity)) {
+    console.log('Aimed at and pressed!')
+  }
   if (inputSystem.isTriggered(InputAction.IA_SECONDARY, PointerEventType.PET_DOWN, myEntity)) {
     console.log('Proximity button pressed!')
   }
@@ -92,12 +95,12 @@ engine.addSystem(() => {
 ```
 
 - **`interactionType` is a sibling of `eventType` and `eventInfo`.** Inside `eventInfo` it is silently ignored and the event defaults to `InteractionType.CURSOR`.
-- `PET_PROXIMITY_ENTER` / `PET_PROXIMITY_LEAVE` entries also take `interactionType: InteractionType.PROXIMITY` (desktop only).
+- `PET_PROXIMITY_ENTER` / `PET_PROXIMITY_LEAVE` entries also take `interactionType: InteractionType.PROXIMITY`, and `button: InputAction.IA_POINTER` or `IA_ANY`: with any other button they never fire (desktop only).
 - Use `inputSystem.getInputCommand()` instead of `isTriggered` to read the `hit` data.
 
 ## Proximity Interactions
 
-A door on a pivot, opened with E when nearby. `onProximityUp`, `onProximityEnter` and `onProximityLeave` are called the same way.
+A door on a pivot, opened with E when nearby. `onProximityUp` is called the same way. `onProximityEnter` and `onProximityLeave` (desktop only) need `button: InputAction.IA_POINTER` or `IA_ANY`: with `IA_PRIMARY` they never fire.
 
 ```typescript
 import { engine, GltfContainer, InputAction, pointerEventsSystem, Transform, Tween } from '@dcl/sdk/ecs'
@@ -281,7 +284,7 @@ engine.addSystem(() => {
 }
 ```
 
-Only the Bevy web client honours `shape` and `includeWorld`; the desktop client and the mobile app ignore both, so game logic that must work for every player keeps to the default ray. The `raycastSystem` helpers pass them on from `@dcl/sdk` 7.36.0; earlier helpers dropped them.
+`RaycastShape` comes from `@dcl/sdk/ecs`. Only the Bevy web client honours `shape` and `includeWorld`; the desktop client and the mobile app ignore both, so game logic that must work for every player keeps to the default ray. The `raycastSystem` helpers pass them on from `@dcl/sdk` 7.36.0; earlier helpers dropped them.
 
 ### Camera Raycast
 
@@ -337,4 +340,4 @@ export function addHitVolumes(address: string): Entity[] {
 }
 ```
 
-Sizes are a starting point: draw the volumes with a translucent `MeshRenderer` while tuning, and size them generously, since the shooter sees the target where it was a moment ago. For an `AvatarShape` NPC, parent the volumes to the NPC entity itself (offsets from its feet). The server re-checks each claimed hit: **authoritative-server** → `references/server-patterns.md` → *Hit and projectile claims (shooters)*.
+Sizes are a starting point: draw the volumes with a translucent `MeshRenderer` while tuning, and size them generously, since the shooter sees the target where it was a moment ago. For an `AvatarShape` NPC, parent the volumes to the NPC entity itself (offsets from its feet). The server re-checks each claimed hit: **authoritative-server** → *Hit and projectile claims (shooters)*.
