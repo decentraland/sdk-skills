@@ -217,7 +217,7 @@ The sections below group the remaining scenes by a game's need.
   message buses, with stale helpers and cleanup gaps: read one probe, do not import the scene. A local
   custom component is not replicated automatically.
 - **Authoritative rounds and progress:** clients send intent, never scores (**authoritative-server** →
-  *Messages*). `90,-9-authoritative-server-leaderboard` (`src/server/server.ts`) validates sender and
+  *Never trust the client*). `90,-9-authoritative-server-leaderboard` (`src/server/server.ts`) validates sender and
   proximity, publishes state and writes Storage, but claims lack replay/rate protection and its writes
   are not serialized. `92,-9-authoritative-server-gem-rush` (`src/server/server.ts`) adds
   lobby/active/podium phases, first-valid-claim pickups and round checkpoints, but can lose the current
