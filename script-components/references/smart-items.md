@@ -34,10 +34,15 @@ For any other item, look for `core-schema::Sync-Components` on the entity or `sy
 
 Each catalog item has a `version`. When a scene holds outdated copies, opening it in the Creator Hub shows *"{n} smart items in this scene are outdated."* with **Update**, which lists the items, the copies and what each update would lose. The creator runs it; no MCP tool does.
 
-- **Kept:** position, rotation, size, and every setting that differs from the old default. Other settings take the new defaults.
-- **Lost:** edits to files inside `assets/asset-packs/<item>/` (scripts, models, sounds), because the update replaces them. Before editing an item's script, copy it outside that folder **under a new file name** (the update matches scripts by file name, so a copy with the old name can be repointed at the item's own) and point the Script at the copy. An action the new version dropped goes too, and Admin Tools may need configuring again.
+- **Kept:** position, rotation, size, and every setting that differs from the old default and still exists in the new version. Other settings take the new defaults.
+- **Lost:** edits to files inside `assets/asset-packs/<item>/` (scripts, models, sounds), because the update replaces them. To edit an item's script safely, work on a copy (next bullet). A changed setting or an action that the new version dropped goes too (the update dialog lists them), and Admin Tools may need configuring again.
+- **Edit a copy of the script, in four steps.** Skipping one breaks the item:
+  1. Copy the script to a folder outside `assets/asset-packs/` **under a new file name**. The update matches scripts by file name, so a copy with the old name can be repointed at the item's own.
+  2. Copy along the files it loads through `this.src` (sounds, images, models, including the ones named in its params) and the files it imports by relative path, keeping their relative places. `this.src` is the folder of the script's own path.
+  3. Point the Script's `path` at the copy.
+  4. Set `scriptPath` to the same new path in each of the item's `call_script_method` actions (Open, Close…). The lookup is by exact path: an action left on the old one does nothing in play, and a later update removes it.
 - **Sync the new version dropped is removed**, unless the creator added components or actions to the copy: re-check shared behaviour after an update (*Which items sync*).
-- One undo restores the scene and the files. Copies inside custom items are skipped. The current Health Bar and Particle System carry version 1, so their old copies are never offered: place a new one instead.
+- One undo restores the scene and the files. Copies inside custom items are skipped. Items whose catalog version is 1 are never offered, however old the copy: Health Bar, Particle System, doors, chests, levers, seats, platforms, video screens and more. Place a new one instead.
 - `composite.json` and `composite.v<N>.json` in the item's folder are what the update compares against. Leave them there.
 
 ## Health and combat items

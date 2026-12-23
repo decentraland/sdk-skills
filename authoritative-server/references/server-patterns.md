@@ -942,10 +942,10 @@ The server caps what each scene may use; a scene cannot raise the limits. Severa
 
 | Limit | Value | Enforcement on breach |
 |---|---|---|
-| Concurrent requests: `fetch`, `signedFetch` and Storage together | **5** per scene | extra ones wait in a queue |
+| Concurrent requests: `fetch`, `signedFetch` and Storage together | **5** per scene (bevy-explorer `dcl_js/src/request_policy.rs`) | extra ones wait in a queue for a free slot, so a burst of slow requests delays saves |
 | Memory | **512 MiB** of JS heap, plus **512 MiB** of `ArrayBuffer`s | over the heap limit the scene is terminated |
 | Inbound messages per peer | **300** per **1,000 ms** window | excess data frames dropped |
-| Fetch timeout | **15 s** from when the request is sent until the whole response, body included, has arrived; `fetch` and `signedFetch` alike (bevy-explorer `dcl_js/src/request_policy.rs`) | the call fails; the server never retries, so retry in scene code |
+| Fetch timeout | **15 s** from when the request is sent until the whole response, body included, has arrived; `fetch` and `signedFetch` alike (bevy-explorer `dcl_js/src/request_policy.rs`) | the call fails and the server never retries. Retry in scene code only what is safe to repeat (a read, or a write the other side deduplicates by id), a few times at most with a growing delay. The request can have succeeded upstream before the deadline, so blindly retrying a reward `POST` can grant it twice |
 | Fetch redirects | **not followed** on the server (a client follows them) | request the final URL |
 | Max fetch response body | **10 MB** (64 MB for a range request) | fetch fails |
 | Max open WebSockets | **32** concurrent | additional connections rejected |
