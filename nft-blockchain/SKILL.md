@@ -18,11 +18,11 @@ Frame styles: `NftFrameType.*` (classic, baroque, gold, metal, wood, minimal, pi
 
 ## Check Player Wallet
 
-Use `getPlayer()` from `@dcl/sdk/src/players` to get the player's Ethereum address via `player.userId`. Always check `isGuest` before any blockchain interaction -- guest players don't have a connected wallet. Code: `{baseDir}/references/blockchain-patterns.md` → Check Player Wallet.
+Use `getPlayer()` from `@dcl/sdk/src/players` to get the player's Ethereum address via `player.userId`. Before any blockchain interaction, return early on `!player || player.isGuest`: guest players don't have a connected wallet.
 
 ## Signed Requests
 
-Authenticated backend calls: `signedFetch` / `getHeaders` (**scene-runtime** → HTTP). A POST-and-parse example: `{baseDir}/references/blockchain-patterns.md` → Signed Requests.
+Authenticated backend calls: `signedFetch` / `getHeaders`, with a POST-and-parse example and what the backend must check: **scene-runtime** → *HTTP*.
 
 ## Smart Contract Interaction
 
@@ -34,17 +34,11 @@ npm install eth-connect
 
 Wrap all async blockchain calls in `executeTask(async () => { ... })` with a `try`/`catch`: the player can reject, gas can run short, the network can fail.
 
-## Gas Price and Balance
-
-Use `requestManager.eth_gasPrice()` and `requestManager.eth_getBalance()` from `eth-connect` to check current gas prices and account ETH balances (`{baseDir}/references/blockchain-patterns.md` → Gas Price and Balance).
-
-## Custom RPC Calls
-
-Use `sendAsync` from `~system/EthereumController` for low-level Ethereum RPC calls not covered by eth-connect helpers (`{baseDir}/references/blockchain-patterns.md` → Custom RPC Calls).
+Gas price and ETH balance (`requestManager.eth_gasPrice()`, `requestManager.eth_getBalance()`), and `sendAsync` from `~system/EthereumController` for RPC calls eth-connect has no helper for: same file → Gas Price and Balance, Custom RPC Calls.
 
 ## Opening External URLs / NFT Dialogs
 
-`openExternalUrl` and `openNftDialog` are restricted actions (**scene-runtime** → *Restricted Actions*).
+`openExternalUrl` and `openNftDialog({ urn })` are restricted actions: **scene-runtime** → *Restricted Actions*.
 
 ## Testing with Sepolia
 
@@ -52,7 +46,7 @@ Develop against the Sepolia testnet: set MetaMask to Sepolia, get test ETH from 
 
 ## dcl-crypto-toolkit (Higher-Level API)
 
-For common blockchain operations, use `dcl-crypto-toolkit` instead of raw `eth-connect`. It provides a cleaner API for the most frequent tasks.
+For common blockchain operations, use `dcl-crypto-toolkit` instead of raw `eth-connect`.
 
 ```bash
 npm install dcl-crypto-toolkit
@@ -60,11 +54,11 @@ npm install dcl-crypto-toolkit
 
 Import: `import * as crypto from 'dcl-crypto-toolkit'`. Modules: `ethereum`, `mana`, `currency`, `nft`, `marketplace`, `services`, `wearable`, `contract`. There is NO top-level `crypto.signMessage`.
 
-Code for every row below: `{baseDir}/references/blockchain-patterns.md` → dcl-crypto-toolkit Examples.
+Code for every toolkit row below, with argument order and units: `{baseDir}/references/blockchain-patterns.md` → dcl-crypto-toolkit Examples. Building a marketplace that lists or verifies Estate NFTs: same file → Estate Fingerprint Verification.
 
 ## Token Gating
 
-**By NFT ownership:** Use `crypto.nft.checkTokens(contractAddress, tokenIds?)` — returns whether the player holds tokens of that contract. Omit `tokenIds` to check any token of the contract. Grant or deny access on the result. Code: `{baseDir}/references/blockchain-patterns.md` → Token Gating Patterns.
+**By NFT ownership:** Use `crypto.nft.checkTokens(contractAddress, tokenIds?)` — returns whether the player holds tokens of that contract. Omit `tokenIds` to check any token of the contract.
 
 **By MANA balance:** Check `crypto.mana.myBalance()` (or `crypto.currency.balance(contractAddress, address)` for other ERC20 tokens) to gate access based on holdings.
 
@@ -92,8 +86,6 @@ Code for every row below: `{baseDir}/references/blockchain-patterns.md` → dcl-
 
 ## Example scenes
 
-Engine-team test scenes exercising these APIs against the real runtime:
-
 - https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/5,90-scene-bounds-check — `NftShape.create()` with a live `urn:decentraland:ethereum:erc721:<contract>:<tokenId>` URN, mounted on a moving platform that carries it across the parcel boundary (so it also shows an NFT frame being culled out of bounds).
 - https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/80,-4-restricted-actions — `openNftDialog({ urn })` and `openExternalUrl` driven from React-ECS buttons, alongside every other RestrictedAction. Scenes need no `requiredPermissions` for either (that field only gates smart wearables).
-- https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/66,6-signed-fetch — `signedFetch` on click; reads `response.ok`/`.status`/`.body` and inspects the auto-added signature headers; no permission needed in a scene.
+- https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/66,6-signed-fetch — `signedFetch` on click; no permission needed in a scene.

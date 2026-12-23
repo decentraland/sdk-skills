@@ -1,39 +1,13 @@
 # Multiplayer Server Code Examples
 
-## Setup
-
-Install commands and the `authoritativeMultiplayer` auto-add behavior are documented in `{baseDir}/SKILL.md` → Setup. Canonical `scene.json` worked example:
-
-```json
-{
-  "authoritativeMultiplayer": true,
-  "logsPermissions": ["0xYourWalletAddress"]
-}
-```
-
-- `authoritativeMultiplayer: true` (root-level) enables the headless server; it is auto-added on every build and preview — do not remove it. See `{baseDir}/SKILL.md` → Setup.
-- `logsPermissions` (root-level array) is optional: it grants logs, live tail, metrics and executions, including all retained history under the scene key, to additional wallets. Eligible World owners/collaborators and Genesis City base-parcel owners/managers already have access. See `{baseDir}/references/server-patterns.md` → Production Logs.
-- `worldConfiguration.name` is only needed when deploying to a World — not required for Genesis City LAND. Auth server is supported on both Genesis City and Worlds (including multi-scene Worlds).
-
-## Server/Client Branching
-
-The entry-point skeleton (`index.ts`) is in `{baseDir}/references/server-patterns.md` → Complete Server Setup → Entry Point. Concept (branch a single codebase with `isServer()` from `@dcl/sdk/network`): `{baseDir}/SKILL.md` → Server/Client Branching.
+Entry point, shared schemas and messages, and server logic: `{baseDir}/references/server-patterns.md` → *Complete Server Setup*. Storage code: `{baseDir}/references/storage.md`.
 
 ## Validation Patterns
 
-Run every snippet in this section from `main()` or a function it calls (`registerValidators()` in `{baseDir}/references/server-patterns.md` → Shared Schemas), never at module scope: there `isServer()` is still `false` on the server, so the `if (isServer())` blocks below would never install anything.
+Numbered as in `{baseDir}/SKILL.md` → *Validation Patterns*. Run every snippet from `main()` or a function it calls, never at module scope, where `isServer()` is still `false`.
 
-### Pattern 1 — Server-only writes (strictest)
-```typescript
-import { AUTH_SERVER_PEER_ID } from '@dcl/sdk/network/message-bus-sync'
-// `Score` is a custom synced component defined in shared/schemas.ts
+### Pattern 2: Validate the value itself
 
-// senderAddress is never AUTH_SERVER_PEER_ID inside a validator (the server's own
-// writes skip validators), so this refuses every client write.
-Score.validateBeforeChange((v) => v.senderAddress === AUTH_SERVER_PEER_ID)
-```
-
-### Pattern 2 — Validate the value itself
 ```typescript
 import { Transform } from '@dcl/sdk/ecs'
 import { isServer } from '@dcl/sdk/network'
@@ -47,7 +21,8 @@ if (isServer()) {
 }
 ```
 
-### Pattern 3 — Proximity validation (anti-cheat)
+### Pattern 3: Proximity validation (anti-cheat)
+
 ```typescript
 import { engine, PlayerIdentityData, Transform } from '@dcl/sdk/ecs'
 import { Vector3 } from '@dcl/sdk/math'
@@ -69,7 +44,8 @@ if (isServer()) {
 }
 ```
 
-### Pattern 4 — Admin-only writes
+### Pattern 4: Admin-only writes
+
 ```typescript
 import { isServer } from '@dcl/sdk/network'
 // isPreview and getSceneAdmins are NOT exported from @dcl/sdk. The only working
@@ -92,80 +68,20 @@ if (isServer()) {
     }
     adminAddresses = new Set((response ?? []).map((a) => a.admin.toLowerCase()))
   }
-  await updateAdminAddresses()
-
+  // Register the validator before awaiting the list: until it exists, any client can write the component.
   VideoPlayer.validateBeforeChange(videoEntity, (value) => {
     if (isPreview()) return true
     return adminAddresses.has(value.senderAddress.toLowerCase())
   })
+  await updateAdminAddresses()
 }
 ```
 
-`isPreview()`: sync, no args, returns `boolean`. Reads a cached realm fetch — call from server code after the SDK has started (e.g. inside `main()`/`initServer()`, not at module top level).
+`isPreview()` reads a cached realm fetch: call it after the SDK has started (inside `main()`/`initServer()`), not at module top level.
 
-`getSceneAdmins()`: async, no args, returns `Promise<[error: string | null, response: SceneAdminResponse[] | null]>`. The `admin` field on each row is the lowercased wallet address (always normalize with `.toLowerCase()` anyway).
+## Wait for the Room
 
-## Custom Components (Global Validation)
-
-Defining a custom synced component at module scope and gating its writes with a global `validateBeforeChange()` inside `isServer()`: the canonical `GameState` + validator is in `{baseDir}/references/server-patterns.md` → Complete Server Setup → Shared Schemas (see also Pattern 1 above). Concept: `{baseDir}/SKILL.md` → Synced Components with Validation.
-
-## Built-in Components (Per-Entity Validation)
-
-The `protectServerEntity()` helper and the per-entity `validateBeforeChange(entity, cb)` pattern for built-in components (Transform, GltfContainer) are in `{baseDir}/references/server-patterns.md` → Complete Server Setup → Shared Schemas. Call the helper from server code reached through `main()`: validators run only on the server. Either overload works on any component; for one rule across every component see `{baseDir}/references/server-patterns.md` → Deny-by-default write guard.
-
-## Syncing Entities
-
-In an authoritative-server scene, **only the server calls `syncEntity()`** — see `{baseDir}/SKILL.md` → Synced Components with Validation for the rule and rationale.
-
-```typescript
-import { isServer, syncEntity } from '@dcl/sdk/network'
-
-if (isServer()) {
-  syncEntity(entity, [Transform.componentId, GameState.componentId], 1)
-}
-```
-
-## Messages
-
-For the canonical `registerMessages()` pattern see `{baseDir}/references/server-patterns.md` → Complete Server Setup → Shared Messages. The `room` object used below is defined with this example's own message set:
-
-```typescript
-export const room = registerMessages({
-  playerJoin: Schemas.Map({ displayName: Schemas.String }),
-  playerAction: Schemas.Map({ actionType: Schemas.String, data: Schemas.Number }),
-  gameEvent: Schemas.Map({ eventType: Schemas.String, playerName: Schemas.String }),
-})
-```
-
-### Send Messages
-```typescript
-// Client → server
-room.send('playerJoin', { displayName: 'Alice' })
-
-// Server → ALL clients
-room.send('gameEvent', { eventType: 'ROUND_START', playerName: '' })
-
-// Server → ONE client
-room.send('gameEvent', { eventType: 'YOU_WIN', playerName: 'Alice' }, { to: [playerAddress] })
-```
-
-### Receive Messages
-```typescript
-// Server receives from client
-room.onMessage('playerJoin', (data, context) => {
-  if (!context) return
-  const playerAddress = context.from
-  console.log(`[Server] Player joined: ${data.displayName} (${playerAddress})`)
-})
-
-// Client receives from server
-room.onMessage('gameEvent', (data) => {
-  console.log(`Event: ${data.eventType}`)
-})
-```
-
-### Wait for the Room
-A `send()` before the room is ready is queued and goes out when it becomes ready, so a one-off message can be sent right away. Gate whatever needs the server's answer, such as a timeout or a "connecting" state, on readiness:
+A one-off message can be sent right away, since it is queued until the room is ready. Gate whatever needs the server's answer, such as a timeout or a "connecting" state, on readiness:
 
 ```typescript
 let started = false
@@ -179,9 +95,9 @@ room.onReady((ready) => { if (ready) onRoomReady() }) // returns an unsubscribe 
 if (room.isReady()) onRoomReady() // onReady does not fire for the current state
 ```
 
-### Server Liveness Heartbeat
+## Server Liveness Heartbeat
 
-`isStateSyncronized()` turning true already proves the server booted. A heartbeat adds one thing: it notices a server that dies later while the room stays connected. The server pulses a value into a synced component, and the client tracks the **time *it* observed the value change**, not the value itself, which sidesteps clock skew.
+Use it only to notice a server that dies while the room stays connected; `isStateSyncronized()` already proves that it booted. The server pulses a value into a synced component. The client tracks the **time *it* observed the value change**, not the value, which sidesteps clock skew, and treats the server as dead after ~3× the interval.
 
 ```typescript
 // shared/schemas.ts — add a heartbeat field to a state component
@@ -240,94 +156,18 @@ export function isServerAlive(): boolean {
 }
 ```
 
-## Schema Types Reference
-
-Schema types: **multiplayer-sync** → *Schema Types* (`Schemas.Boolean`; `Schemas.Int64` for `Date.now()`).
-
-## Server Reading Player Positions
-
-```typescript
-import { engine, PlayerIdentityData, Transform } from '@dcl/sdk/ecs'
-
-engine.addSystem(() => {
-  for (const [entity, identity] of engine.getEntitiesWith(PlayerIdentityData)) {
-    const transform = Transform.getOrNull(entity)
-    if (!transform) continue
-    const address = identity.address   // wallet address, verified by the server
-    const position = transform.position // actual player position (not client-reported)
-  }
-})
-```
-
-Never trust client-reported positions. The server sees real positions via `PlayerIdentityData` + `Transform`.
-
-## Storage
-
-`Storage.set/get/delete` are top-level methods on `Storage` for scene-wide (global) values — there is no `Storage.world` namespace. `Storage.player.set/get/delete` is scoped by wallet address. Values are JSON-serialized: `set` takes any JSON-serializable value and `get<T>` returns it parsed, or `null` when the key does not exist (a failed read throws). The string-based examples below remain valid — a string is JSON. **Server-only** — guard with `isServer()`.
-
-`set` resolves to a **boolean**: `false` means the write did not persist (the SDK logs the error and resolves `false` instead of throwing). Always check it. `delete` is different: a failed delete **throws**, and it resolves `false` only when the key did not exist (`true` when it was deleted). For the persist-at-checkpoints pattern and the limits, see `{baseDir}/references/server-patterns.md` → Storage Patterns and Server Resource Limits.
-
-### Scene Storage (Global, shared across all players)
-```typescript
-import { Storage } from '@dcl/sdk/server'
-
-const ok = await Storage.set('leaderboard', JSON.stringify(leaderboardData))
-if (!ok) { /* write failed — retry later or surface it, do not assume it saved */ }
-const data = await Storage.get<string>('leaderboard')
-if (data) { const leaderboard = JSON.parse(data) }
-await Storage.delete('oldKey')
-```
-
-### Player Storage (Per-Player, scoped by wallet address)
-```typescript
-import { Storage } from '@dcl/sdk/server'
-
-const saved = await Storage.player.set(playerAddress, 'highScore', String(score))
-if (!saved) { /* write failed — keep the value dirty and retry at the next flush */ }
-const raw = await Storage.player.get<string>(playerAddress, 'highScore')
-const highScore = raw ? parseInt(raw) : 0
-await Storage.player.delete(playerAddress, 'highScore')
-```
-
-### CLI Storage Commands
-The CLI signs each request through the linker dApp in the browser with the user's wallet; `DCL_PRIVATE_KEY` in the environment signs directly (CI only). Never ask a user for a private key.
-
-`--value` is stored as a JSON string: after `set high_score --value 100`, `Storage.get('high_score')` resolves `"100"`, and a JSON object passed in `--value` comes back as its text. A value typed by hand into the local `server-storage.json` keeps its JSON type instead, so read edited keys defensively (`{baseDir}/SKILL.md` → Storage). The `highScore` read above (`parseInt` on the value) accepts both `"100"` and `100`.
-
-```bash
-# Scene storage
-npx sdk-commands storage scene set high_score --value 100
-npx sdk-commands storage scene get high_score
-npx sdk-commands storage scene delete high_score
-npx sdk-commands storage scene clear --confirm
-
-# Player storage
-npx sdk-commands storage player set level --value 10 --address 0x1234...
-npx sdk-commands storage player get level --address 0x1234...
-npx sdk-commands storage player delete level --address 0x1234...
-npx sdk-commands storage player clear --address 0x1234... --confirm
-npx sdk-commands storage player clear --confirm
-```
-
 ## Environment Variables
 
-For `EnvVar.get` behavior (always-string return, `''` on unset or failed fetch, `|| 'fallback'` pattern) and concepts (secrets, write-only UI, live-tunable params) see `{baseDir}/SKILL.md` → Environment Variables.
+Behaviour, secrets and failing closed: `{baseDir}/SKILL.md` → *Environment Variables*.
 
 ```typescript
 import { EnvVar } from '@dcl/sdk/server'
 const maxPlayers = parseInt((await EnvVar.get('MAX_PLAYERS')) || '4')
-const gameDuration = parseInt((await EnvVar.get('GAME_DURATION')) || '300')
-const debugMode = ((await EnvVar.get('DEBUG')) || 'false') === 'true'
+const debugMode = (await EnvVar.get('DEBUG')) === 'true'
 ```
 
-### Local Development (.env file)
-```
-MAX_PLAYERS=8
-GAME_DURATION=300
-DEBUG=true
-```
+Locally, one `KEY=value` per line in `.env`. In production:
 
-### Deploy to Production
 ```bash
 npx sdk-commands storage env set MAX_PLAYERS --value 8
 npx sdk-commands storage env delete OLD_VAR
@@ -335,19 +175,4 @@ npx sdk-commands storage env clear --confirm
 
 # Target specific environment
 npx sdk-commands storage env set MY_KEY --value my_value --target https://storage.decentraland.zone
-```
-
-## Performance: Atomic Components
-
-```typescript
-// BAD — changing the score also re-sends the positions array
-const GameState = engine.defineComponent('GameState', {
-  playerAScore: Schemas.Int,
-  timer: Schemas.Int,
-  playerPositions: Schemas.Array(Schemas.Vector3),
-})
-
-// GOOD — each update is small and independent
-const PlayerScore = engine.defineComponent('PlayerScore', { playerA: Schemas.Int })
-const GameTimer = engine.defineComponent('GameTimer', { secondsLeft: Schemas.Int })
 ```
