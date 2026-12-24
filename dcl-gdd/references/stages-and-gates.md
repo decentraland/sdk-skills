@@ -34,14 +34,14 @@ see [funding and scope](funding-and-scope.md). `03-vertical-slice/` is created o
 
 Sections not yet in scope for the current stage are simply **absent from the grown document** —
 never filled with guesses; the template stays the reference for what is missing (the
-growing-document model is defined in the skill's SKILL.md). Say out loud which stage the document
+growing-document model: [creator-success.md](creator-success.md)). Say out loud which stage the document
 is at when you announce the classification in phase 0.
 
 **The stage bounds the agent, not the owner** (hard rule 8): steps past the stage's set are
 announced as out of scope rather than asked. In a document-only session the mode choice itself
 is the standing request to keep going: once the stage's set is written and the one sanctioned
-offer is declined, the interview continues into the next stage's set (see the skill's SKILL.md,
-Document-only sessions). A stage is an expectation about what is worth asking yet, never a gate
+offer is declined, the interview continues into the next stage's set (see
+[doc-only.md](doc-only.md)). A stage is an expectation about what is worth asking yet, never a gate
 held against the person writing. A **resumed** document may also have been grown at a different
 stage than the one you would assign now — read the stage off what is actually written, and say so.
 
@@ -84,7 +84,7 @@ The Hypothesis Log index also rebuilds at section closes and verdict write-backs
    fields aren't written yet; about five minutes of pulling from your repo would fill some. Want
    it?"* — and offer it. The count is yours to do; declining blocks nothing.
 6. Closing the **core-loop stage** has one extra last check: offer the **mobile QR pass** (~5 min —
-   Creator Hub → the dropdown next to Preview → Show QR Code for Mobile). Offer and record the
+   Creator Hub → **Play** → **Play Options** → **Show QR Code for Mobile**). Offer and record the
    answer, never force it; document-only suppresses this offer.
 
 ### Focused pilot review

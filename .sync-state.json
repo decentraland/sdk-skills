@@ -1,26 +1,72 @@
 {
   "docs": {
-    "lastCommit": "ea7ed7cd6a4b0d2f1cf1a8441ee3af8015a03291",
-    "lastChecked": "2026-11-12"
+    "lastCommit": "4034bd5c932b17e0e15bb72ec3452703f4ab8ef6",
+    "lastChecked": "2026-12-22"
   },
   "protocol": {
-    "lastCommit": "694568db455b07e0eca2c119d9e916a4c5581c69",
-    "lastChecked": "2026-11-12"
+    "lastCommit": "c4d2cae2b68129cb04bd33f1926af560cbd9c4f5",
+    "lastChecked": "2026-12-18"
   },
   "js-sdk-toolchain": {
-    "lastCommit": "f6053ef52bd1e8c057cce32ecce5c3c88b3da758",
-    "lastChecked": "2026-11-12"
+    "lastCommit": "c4d2cae2b68129cb04bd33f1926af560cbd9c4f5",
+    "lastChecked": "2026-12-18"
   },
   "creator-hub": {
-    "lastCommit": "ebf0cb5d04630598f70b19a452f74ee77665ec7b",
-    "lastChecked": "2026-11-12"
+    "lastCommit": "ac52ae081f7a0bc290fa2557253a8dab1cadb720",
+    "lastChecked": "2026-12-23"
   },
   "sdk7-test-scenes": {
-    "lastCommit": "8eb4eeef0193ca5e2c5472843c00a807f114adf7",
-    "lastChecked": "2026-11-12"
+    "lastCommit": "82a5b505160cb0504d57e486a62ed6a5494a6440",
+    "lastChecked": "2026-12-22"
   },
   "sdk-skills": {
-    "lastCommit": "5bfec62d8a72ea25de187d861a64b16e62c0fbf2",
-    "lastChecked": "2026-11-12"
+    "lastCommit": "b33f65a0c4825e3935e538b79b6378873f84fbe7",
+    "lastChecked": "2026-12-22"
+  },
+  "dcl-one": {
+    "lastCommit": "c4d2cae2b68129cb04bd33f1926af560cbd9c4f5",
+    "lastChecked": "2026-12-18"
+  },
+  "featureFlags": {
+    "explorer-alfa-scene-item-purchase": {
+      "state": "off",
+      "gates": "EU_ITEM_PURCHASE / ItemPurchase (openExplorerUiAndWait item purchase, sdk7-test-scenes 79,-5-item-purchase); also the docs pages added by docs PR #274 (sell-items.md, event-listeners.md, earn/README.md), merged 2026-12-03 while this flag was off",
+      "lastChecked": "2026-12-22"
+    },
+    "explorer-alfa-credits-wearable-purchase": {
+      "state": "off",
+      "gates": "EU_ITEM_PURCHASE (buy-with-credits modal); also the docs pages added by docs PR #274 (sell-items.md, event-listeners.md, earn/README.md), merged 2026-12-03 while this flag was off",
+      "lastChecked": "2026-12-22"
+    },
+    "explorer-alfa-user-credits": {
+      "state": "off",
+      "gates": "EU_ITEM_PURCHASE (player credits); also the docs pages added by docs PR #274 (sell-items.md, event-listeners.md, earn/README.md), merged 2026-12-03 while this flag was off",
+      "lastChecked": "2026-12-22"
+    },
+    "creatorhub-ai-prompt-sharing": {
+      "state": "off",
+      "gates": "Creator Hub opt-in sharing of AI assistant conversations (dcl-one #827, #2074); also dcl-one #2220 (consent card, Stop and delete), #2370, #2495",
+      "lastChecked": "2026-12-22"
+    },
+    "explorer-alfa-in-game-shop": {
+      "state": "off",
+      "gates": "ExplorerUi.EU_SHOP (8) / EU_SHOP_NAMES (9) from a scene and the in-game Shop itself (dcl-one #3008, da9b2d2f84; unity-explorer FeaturesRegistry FeatureId.InGameShop). Also used by docs PR #274 event-listeners.md 'Open the in-game shop'. The @dcl/sdk@7.35.2 release (2026-12-02) ships only this and an inspector bump, so it stays off the Release Notes page until the flag turns on",
+      "lastChecked": "2026-12-22"
+    },
+    "scene-credits-server-side": {
+      "state": "off",
+      "gates": "NOT an explorer flag. ~system/SceneCredits.grantCredits (protocol scene_credits.proto via dcl-one #2601, authoritative-server payments #2444), plus the Studio 'Gift Credits' page (decentraland.org/shop/studio). The user confirmed on 2026-12-03 that Credits payouts are not available to content creators: only Decentraland's own Genesis Plaza uses them. Don't document either in the skills or the docs until the user says creators can get a program; the live flag lists can't show this, so ask rather than re-triage",
+      "lastChecked": "2026-12-17"
+    },
+    "creatorhub-use-dcl-dev-setting": {
+      "state": "internal",
+      "gates": "NOT a flag. The Creator Hub 'Use dcl.dev' app setting (creator-hub@1.1.0, dcl-one #3769) is an internal testing switch. The user decided on 2026-12-11 that it stays out of the skills and the docs; don't re-triage it on later syncs.",
+      "lastChecked": "2026-12-17"
+    },
+    "comms-gatekeeper-scene-screens": {
+      "state": "unreleased",
+      "gates": "NOT a flag. Admin Tools screen content kept on the comms gatekeeper /scene-screens (dcl-one #4091, asset-packs 3.1.0, bundled by @dcl/sdk 7.36.0 through #4115). On 2026-12-18 the production gatekeeper (comms-gatekeeper.decentraland.org) answered 404 on GET /scene-screens while /scene-bans answered 400, so the Admin Tools fall back to the old behaviour. Document it in the skills and the docs (late arrivals see the admin's screen; screens keep the admin's setting after the scene empties) and add it to the Release Notes once the route answers, then drop this entry. The asset-packs 3.0.0 part (Admin Tools video panel on @dcl/sdk/cast, dcl-one #2003) was documented on 2026-12-18.",
+      "lastChecked": "2026-12-18"
+    }
   }
 }

@@ -54,11 +54,21 @@ Verified in the desktop Explorer's `AvatarModifierAreaHandlerSystem` (unity-expl
 
 **Pattern that works:** one scene-wide area hiding everyone. To switch mode, `engine.removeEntity` it and create the replacement in the same frame: deleting an area re-shows every avatar inside it, and the replacement applies its own modifiers as its trigger registers them. Whether that leaves avatars visible for a frame was not measured.
 
+**Switching one area off and on:** move its entity out of reach (e.g. `Transform.getMutable(area).position.y = -50`) and back, keeping the component. Avatars that end up outside it are re-shown as they leave, like any exit. A production team found removing and recreating the component the less reliable of the two for this (observed 2026, cause not established).
+
+**One area entity per feature.** A shared hide area that several features move about gets pulled out from under whichever feature is using it. Give each feature its own entity, and keep overlapping areas in agreement (above).
+
+## Recipes
+
+- **Clicking other players.** A pointer box attached to a remote avatar (**player-avatar** → *Attach to a Specific Player*) competes with the client's own passport hitbox, which often wins, nearly always on touch. While the mechanic is armed, cover the play space with an area carrying `AMT_DISABLE_PASSPORTS`; on desktop, also offer a key that targets the avatar nearest the centre of the camera's view.
+- **Scripted carry, grab or blink.** Moving the real player smoothly along a path (picked up, thrown, dragged) jitters and rubber-bands, since every step is a `movePlayerTo`. Instead, cover the player with a prop (a bucket, a claw, a cloud of smoke) or a stand-in model, hide their avatar with an area carrying `AMT_HIDE_AVATARS` at their position, animate the prop, `movePlayerTo` the real player to the landing spot while it is covered, then remove the area to reveal them. The area hides everyone standing in it, so keep it small, and follow the one-area-per-avatar rule above if the scene already hides avatars there.
+- **Over-the-shoulder dialog shot.** The player's own body sits between a dialog camera and the NPC. For the length of the dialog, place a small area with `AMT_HIDE_AVATARS` (no `excludeIds`) at the locked player's position; it hides bystanders standing there too. On mobile the hide may not apply to the local avatar under a scene `VirtualCamera`: check on a device (**sdk-scenes** → `references/mobile-parity.md`). Remove or park the area on every way the dialog can end. Camera side: **camera-control** → `references/camera-patterns.md` → *Dialog shots*.
+
 ## GOTCHA — an explicit `area` wins over `Transform.scale` for the life of the component
 
 You cannot resize the region by scaling. The inverse world scale is re-applied every frame: scaling the area entity (or any of its **parents**; it compensates `lossyScale`) afterwards leaves the region exactly the `area` size, and the player's experience does not change. An axis scaled to **0** still collapses the region on that axis. Consequences:
 
-- **Do not animate or tween the scale of an area entity to grow or shrink the region**: nothing happens. Write `AvatarModifierArea.getMutable(entity).area` instead, and mirror it into `scale`.
+- **Do not animate or tween the scale of an area entity to grow or shrink the region**: nothing happens. Write `AvatarModifierArea.getMutable(entity).area` instead, and mirror it into `scale`. The mobile app keeps the first size: delete and re-create the component there.
 - **Do not parent an area under a group you scale**, e.g. a prop rig that scales up on activation: the region stays put while the visuals grow, and the mismatch is invisible in-world because there is no API to read whether an avatar is hidden.
 - **Keep `Transform.scale` equal to `area` anyway.** The Creator Hub draws the placeholder cube from the scale and writes the gizmo scale into `area` whenever the entity is edited, so a mismatch shows the user a misleading box and the next editor save silently resizes the region to the scale. That mirroring is an editor-time write, not a runtime binding.
 - To *visualise* the region, use a **separate** box entity sized from the same numbers. A visible box on the area entity itself lies the moment either value changes.

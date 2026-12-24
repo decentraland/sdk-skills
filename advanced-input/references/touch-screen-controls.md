@@ -24,15 +24,15 @@ The on-screen slots are fixed too. Visible buttons fill those slots from the top
 | Hide a button (any, including `IA_JUMP`) | Every lower-priority button moves up to fill the gap. Hide jump and `IA_POINTER` takes the central spot. |
 | Change nothing | The default set applies: `IA_JUMP` central, `IA_POINTER` and `IA_PRIMARY` beside it, the other five hidden. Three visible buttons, no "+" overflow. |
 | Set `mainAction` | That action moves to the front of the stack and becomes the central button; the others keep their relative order. |
-| Set `mainAction` on a button that is also hidden | Hiding wins — the button stays hidden. |
+| Set `mainAction` on a button that is also hidden | Hiding wins — the button stays hidden. That includes F and 1–4, which the default set hides: show the button too ([SKILL.md → Lead with F](../SKILL.md#lead-with-f)). |
 | Leave 5 or fewer buttons visible | All show directly (central button + up to 4 around it); no "+" overflow toggle. |
 | Leave more than 5 buttons visible | The "+" takes the last slot: 4 show directly (central + 3), the rest sit behind the "+" overflow. |
 
-The `1`/`2`/`3`/`4` buttons (`IA_ACTION_3`..`IA_ACTION_6`) and `IA_SECONDARY` (F) are hidden by the default set, so a scene that wants them must name them with `hide: false` (or call `showAll()`). Showing all eight brings back the "+" overflow; to get them all on screen directly, keep the visible count to five or fewer — see *The default button set* in SKILL.md.
+The `1`/`2`/`3`/`4` buttons (`IA_ACTION_3`..`IA_ACTION_6`) and `IA_SECONDARY` (F) are hidden by the default set, so a scene that wants them must name them with `hide: false` (or call `showAll()`). `showAll()` leaves eight visible: the central button and three around it show directly, and the other four sit behind the "+"; to get them all on screen directly, keep the visible count to five or fewer — see *The default button set* in SKILL.md.
 
 **It is a stack, not a swap.** `mainAction` pulls one action to the front, and everything else re-packs in priority order behind it — it does not trade places with the old main button. Making `IA_PRIMARY` (E) the main action puts E in the big central slot and lands `IA_JUMP` in the **first cluster slot**, not in E's old position. Hiding buttons re-packs the rest with no gaps.
 
-[UNVERIFIED against the mobile client: this model comes from the Decentraland docs and the Creator Hub UI Designer's MobileHUD preview. Check slot order on a device when a layout depends on it.]
+The "+" reflow (8, 6 and 5 visible) matches the docs screenshots retaken on mobile app 1.16.3 (docs *On-screen Controls*, 2026-12). [UNVERIFIED on a device: the `mainAction` re-pack order comes from the docs and the Creator Hub MobileHUD preview. Check slot order on a device when a layout depends on it.]
 
 **In a Creator Hub scene that uses the UI Designer, all of this is edited from the MobileHUD panel**, which owns `src/mobile-hud.ts`. Do not hand-write `TouchScreenControls` there — see the **build-ui** skill > "MobileHUD".
 
@@ -116,7 +116,7 @@ export function main() {
 
 ## Worked example — full custom touch UI
 
-Clear the native controls entirely, then draw scene UI in their place (see the `build-ui` skill). Field-tested 2026-08-15 on production mobile client `1.12.1`: joystick, crosshair, and all eight gamepad buttons hidden as documented.
+Clear the native controls entirely, then draw scene UI in their place (see the `build-ui` skill). Field-tested on the production mobile client: joystick, crosshair, and all eight gamepad buttons hidden as documented.
 
 ```typescript
 import { engine, TouchScreenControls, InputAction } from '@dcl/sdk/ecs'
@@ -147,6 +147,17 @@ TouchScreenControls.hideCrosshair()
 
 Hiding the joystick removes the only native way to walk on mobile — replace it, or leave the scene unwalkable on purpose (a fixed-camera minigame). Gate this behind `isMobile()` only if the scene's desktop path differs; on desktop the component is a no-op either way.
 
+## One owner for the touch controls
+
+When several features hide or show controls (a dialog, a loading cover, a ride), derive the wanted `TouchScreenControls` value in one system each frame from the features' state (a table of named predicates such as `dialogOpen`, `riding`), compare it with the current value and write only when it differs. Then no close path can leave the joystick hidden, and no feature has to know about the others.
+
+## Context button
+
+A button bound through `uiInputBinding` whose action follows the aimed entity (Pick up, then Throw once the item is in hand). Changing `actions` while the button is held releases the held action (SKILL.md → *Restoring controls and gotchas*), so:
+
+- **Latch the action from the button's own `onMouseDown` to its `onMouseUp`**, with a cap of about 1 s in case the release is missed. Read the release from the button, not from the game input: the mobile client reports a world `PET_UP` only to entities that registered one (**add-interactivity** → *Register every event type you read*).
+- **The label needs hover results on mobile**, which arrive only for registered hover events (same section). Keep the last aimed action for about 0.25 s after the hover leaves, so the label does not flicker when the crosshair slips off an edge.
+
 ## Helper semantics
 
 All helpers read the current `RootEntity` value, mutate a copy, and `createOrReplace` it — safe to call from anywhere, any number of times.
@@ -157,4 +168,5 @@ All helpers read the current `RootEntity` value, mutate a copy, and `createOrRep
 - `showDefault()` merges instead: existing entries keep their `icon` and their position in the list, every entry is flipped to `hide: false`, then `IA_SECONDARY` and `IA_ACTION_3`..`IA_ACTION_6` are set to `hide: true` (appended if they were absent). This is the one helper that restores the scene's starting HUD without losing icons.
 - `showAll()` and `showDefault()` never touch `hideJoystick` / `hideCrosshair`; use `showJoystick()` / `showCrosshair()`.
 - All four button-visibility helpers (`hide`, `hideAll`, `showAll`, `showDefault`) also mark the scene as having chosen its buttons, which suppresses the SDK's default write when they run before the first frame — see SKILL.md → *The default button set*.
-- No helper clears `mainAction`; `setMainAction` only sets it. To go back to the default central button, write the component directly with `mainAction` omitted.
+- No helper clears `mainAction`; `setMainAction` only sets it, and never un-hides the button. To go back to the default central button, write the component directly with `mainAction` omitted.
+- `TouchScreenControls.deleteFrom(engine.RootEntity)` removes the scene's config, and all eight buttons show.

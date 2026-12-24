@@ -10,6 +10,7 @@ read the whole library, turn it into an agenda, or wait for a later stage to use
 | Mood, expression, attention or what a metric means | [experience-prompts](experience-prompts.md) |
 | Horror, dread, suspense or testing an intended scare | [horror-playbook](horror-playbook.md) |
 | Challenge, failure, novice/expert advantage | [challenge-experiments](challenge-experiments.md) |
+| Bosses, enemy movesets, attack warnings, combat phases, co-op scaling or hit feel | [combat-design](combat-design.md) |
 | Sensation, space or a different presentation of the fantasy | [feel-experiments](feel-experiments.md) |
 | Latency, input/state, measurements or a numerical design benchmark | [feel-instruments](feel-instruments.md) |
 | Questions for players, survey timing or interpreting their answers | [player-feedback](player-feedback.md) |

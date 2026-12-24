@@ -3,15 +3,16 @@ import { Card } from "./components/Card";
 import { EndCard } from "./components/EndCard";
 import { Shot } from "./components/Shot";
 import { getEdit } from "./edits";
-import { ramp, sec } from "./lib/config";
+import { LangContext, ramp, sec } from "./lib/config";
 
 /** Renders one edit: shots, cards over or between them, the end card, music, a soft vignette. */
-export const Post: React.FC<{ editId: string }> = ({ editId }) => {
+export const Post: React.FC<{ editId: string; lang?: string }> = ({ editId, lang }) => {
   const edit = getEdit(editId);
   const { durationInFrames } = useVideoConfig();
   const music = edit.music;
   const fade = sec(music?.fadeOut ?? 1.5);
   return (
+    <LangContext.Provider value={lang}>
     <AbsoluteFill style={{ backgroundColor: "#000" }}>
       {music && (
         <Audio
@@ -19,7 +20,7 @@ export const Post: React.FC<{ editId: string }> = ({ editId }) => {
           trimBefore={sec(music.trimStart ?? 0)}
           loop={music.loop ?? false}
           // ramp() keeps the range valid when fadeOut is 0 or longer than the video
-          volume={(f) => ramp(f, [0, sec(0.5), durationInFrames - fade, durationInFrames - 1], [0, music.volume ?? 0.8, music.volume ?? 0.8, 0])}
+          volume={(f) => ramp(f, [0, Math.max(1, sec(music.fadeIn ?? 0.5)), durationInFrames - fade, durationInFrames - 1], [0, music.volume ?? 0.8, music.volume ?? 0.8, 0])}
         />
       )}
       {(edit.sounds ?? []).map((snd, i) => (
@@ -44,5 +45,6 @@ export const Post: React.FC<{ editId: string }> = ({ editId }) => {
       )}
       <AbsoluteFill style={{ background: "radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.55) 100%)", pointerEvents: "none" }} />
     </AbsoluteFill>
+    </LangContext.Provider>
   );
 };

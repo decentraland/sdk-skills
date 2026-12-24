@@ -6,7 +6,7 @@ Read this when an `AvatarShape` NPC must hold a custom pose, move while emoting,
 
 The Explorer builds every scene-emote request for an `AvatarShape` with `loop: false` regardless of the clip's own flag ("looping scene emotes on SDK AvatarShapes is not supported yet", `AvatarShapeHandlerSystem` in unity-explorer). Only the embedded looping emotes (`{baseDir}/../avatar-animations/references/embedded-emotes.md`) hold a pose. Authoring an emote, looping it on the live player via `triggerSceneEmote({ loop: true })`, and triggering it on an `AvatarShape` are three different playback paths.
 
-For a sustained custom pose: author one long static clip and retrigger it shortly before it ends by bumping `expressionTriggerTimestamp`. Verify the seam in-world; the retrigger has not been checked for visible snapping.
+For a sustained custom pose: author one long clip and retrigger it shortly before it ends by bumping `expressionTriggerTimestamp`. **Each restart blends in from the idle pose**, even when the clip's first and last frames match: a 3 s arms-crossed idle re-triggered every 2.9 s visibly uncrossed and re-crossed its arms each cycle, while a 15 s clip of five identical 3 s breaths, re-triggered shortly before its end, held steady (observed in-world on desktop, 2026-12; the blend was not traced in Explorer source). So make held and idle clips 10–15 s of repeated cycles, so the blend shows once per clip instead of every few seconds.
 
 ## Moving the NPC cancels the emote
 
@@ -14,7 +14,7 @@ Writing the `AvatarShape`'s `Transform.position`, or running a `Tween` on it, wh
 
 ## Hiding an `AvatarShape`
 
-Moving it out of sight (e.g. 60 m underground) makes it *walk* there, visibly, because the Explorer interpolates AvatarShape movement. Set `Transform.scale` to near zero (`0.001`) and restore it afterwards. `VisibilityComponent` on an `AvatarShape` has not been tested; do not rely on it until it has. Primitives, GLBs, `AvatarShape`, nametags, lights and colliders each hide differently: check the recipe per kind.
+Moving it out of sight (e.g. 60 m underground) makes it *walk* there, visibly, because the Explorer interpolates AvatarShape movement. Set `Transform.scale` to near zero (`0.001`) and restore it afterwards. `VisibilityComponent` has no effect on an `AvatarShape` (desktop). Primitives, GLBs, `AvatarShape`, nametags, lights and colliders each hide differently: check the recipe per kind.
 
 ## No masked emotes on NPCs
 
@@ -47,4 +47,5 @@ Owner reports, not source-verified. Confirm in-world before designing around the
 - The **first** `expressionTriggerId` pointing at a scene `_emote.glb` shows a visible delay on an NPC (clip load). Playing it once on an off-screen `AvatarShape` at scene start to warm the cache was tried, with unconfirmed effect.
 - A worn **skin** replaces the whole body, so added wearables, hair, skin colour and eye colour do not show on the copy.
 - A **helmet** hides hair, headwear, earrings, eyewear and beard.
-- `AvatarShape` cannot force a hidden wearable to render.
+- `AvatarShape` cannot force a hidden wearable to render: `forceRender` exists in the type, and the desktop client ignores it.
+- Animated or non-uniform `Transform.scale` on an `AvatarShape` (squash on the beat, stretch, growing) read badly to one owner (2026-11); a static uniform scale (or `0.001` to hide) did not. Mechanism unknown.

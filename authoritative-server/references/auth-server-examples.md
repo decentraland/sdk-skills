@@ -21,11 +21,15 @@ The entry-point skeleton (`index.ts`) is in `{baseDir}/references/server-pattern
 
 ## Validation Patterns
 
+Run every snippet in this section from `main()` or a function it calls (`registerValidators()` in `{baseDir}/references/server-patterns.md` → Shared Schemas), never at module scope: there `isServer()` is still `false` on the server, so the `if (isServer())` blocks below would never install anything.
+
 ### Pattern 1 — Server-only writes (strictest)
 ```typescript
 import { AUTH_SERVER_PEER_ID } from '@dcl/sdk/network/message-bus-sync'
 // `Score` is a custom synced component defined in shared/schemas.ts
 
+// senderAddress is never AUTH_SERVER_PEER_ID inside a validator (the server's own
+// writes skip validators), so this refuses every client write.
 Score.validateBeforeChange((v) => v.senderAddress === AUTH_SERVER_PEER_ID)
 ```
 
@@ -37,7 +41,7 @@ import { isServer } from '@dcl/sdk/network'
 if (isServer()) {
   Transform.validateBeforeChange(entity, (value) => {
     // value: { entity, currentValue, newValue, senderAddress, createdBy }
-    // newValue is undefined when the component is being deleted
+    // newValue is null when the component is being deleted
     return !!value.newValue && value.newValue.position.y > 0
   })
 }
@@ -107,7 +111,7 @@ Defining a custom synced component at module scope and gating its writes with a 
 
 ## Built-in Components (Per-Entity Validation)
 
-The `protectServerEntity()` helper and the per-entity `validateBeforeChange(entity, cb)` pattern for built-in components (Transform, GltfContainer) are in `{baseDir}/references/server-patterns.md` → Complete Server Setup → Shared Schemas. Always call the helper inside `isServer()` — `validateBeforeChange()` only has meaning on the server.
+The `protectServerEntity()` helper and the per-entity `validateBeforeChange(entity, cb)` pattern for built-in components (Transform, GltfContainer) are in `{baseDir}/references/server-patterns.md` → Complete Server Setup → Shared Schemas. Call the helper from server code reached through `main()`: validators run only on the server. Either overload works on any component; for one rule across every component see `{baseDir}/references/server-patterns.md` → Deny-by-default write guard.
 
 ## Syncing Entities
 
@@ -160,19 +164,24 @@ room.onMessage('gameEvent', (data) => {
 })
 ```
 
-### Wait for State Sync
-```typescript
-import { isStateSyncronized } from '@dcl/sdk/network'
+### Wait for the Room
+A `send()` before the room is ready is queued and goes out when it becomes ready, so a one-off message can be sent right away. Gate whatever needs the server's answer, such as a timeout or a "connecting" state, on readiness:
 
-engine.addSystem(() => {
-  if (!isStateSyncronized()) return
+```typescript
+let started = false
+function onRoomReady() {
+  if (started) return
+  started = true
   room.send('playerJoin', { displayName: 'Player' })
-})
+  // start reply timeouts here, not before
+}
+room.onReady((ready) => { if (ready) onRoomReady() }) // returns an unsubscribe function
+if (room.isReady()) onRoomReady() // onReady does not fire for the current state
 ```
 
 ### Server Liveness Heartbeat
 
-`isStateSyncronized()` only confirms the CRDT room is connected — the room can be replaying a stale snapshot while the auth server is still cold-booting (or hasn't booted at all because this client is the first to arrive). Detect actual server liveness with a heartbeat the server pulses into a synced component, and on the client track the **time *you* observed the value change**, not the value itself. That sidesteps clock skew and prevents a stale snapshot from a previous server run from reading as alive.
+`isStateSyncronized()` turning true already proves the server booted. A heartbeat adds one thing: it notices a server that dies later while the room stays connected. The server pulses a value into a synced component, and the client tracks the **time *it* observed the value change**, not the value itself, which sidesteps clock skew.
 
 ```typescript
 // shared/schemas.ts — add a heartbeat field to a state component
@@ -192,8 +201,7 @@ let stateEntity: Entity | null = null
 
 export function initMatchState(): void {
   stateEntity = engine.addEntity()
-  // Publish a heartbeat immediately so the first client connecting after a
-  // cold start can detect liveness without waiting a full interval.
+  // Publish a heartbeat immediately so the first client doesn't wait an interval.
   MatchState.create(stateEntity, { /* ...fields..., */ serverHeartbeatAt: Date.now() })
   syncEntity(stateEntity, [MatchState.componentId])
 }
@@ -232,42 +240,6 @@ export function isServerAlive(): boolean {
 }
 ```
 
-### Handling the Two Failure Modes at the UI Layer
-
-Room-not-synced and server-not-alive look similar but need different UX:
-
-- **Room not synced** (~1 s during scene load, always resolves) — buffer the action and fire it from a retry system.
-- **Server not alive** (up to ~15 s on cold start, may not resolve at all if the player abandons) — surface a popup; silent buffering feels like a broken click. Auto-clear the popup when a heartbeat finally lands.
-
-```typescript
-// client/joinAction.ts
-import { isServerAlive } from './serverReadiness'
-
-let pendingAction: 'join' | 'leave' | null = null
-let serverNotReadyWarning = false
-
-export function isServerNotReadyWarningVisible() { return serverNotReadyWarning }
-export function dismissServerNotReadyWarning() { serverNotReadyWarning = false }
-
-export function sendJoin(): void {
-  if (!isServerAlive()) {
-    serverNotReadyWarning = true   // tell the player; don't buffer silently
-    return
-  }
-  pendingAction = 'join'  // retry system flushes once isStateSyncronized()
-}
-
-function joinActionRetrySystem(): void {
-  // Auto-clear the popup the moment the server comes back online so a
-  // player who waited isn't left staring at a stale dialog.
-  if (serverNotReadyWarning && isServerAlive()) serverNotReadyWarning = false
-  if (pendingAction === null || !isStateSyncronized()) return
-  room.send(pendingAction === 'join' ? 'requestJoin' : 'leaveGame', { /* ... */ })
-  pendingAction = null
-}
-engine.addSystem(joinActionRetrySystem)
-```
-
 ## Schema Types Reference
 
 Schema types: **multiplayer-sync** → *Schema Types* (`Schemas.Boolean`; `Schemas.Int64` for `Date.now()`).
@@ -293,7 +265,7 @@ Never trust client-reported positions. The server sees real positions via `Playe
 
 `Storage.set/get/delete` are top-level methods on `Storage` for scene-wide (global) values — there is no `Storage.world` namespace. `Storage.player.set/get/delete` is scoped by wallet address. Values are JSON-serialized: `set` takes any JSON-serializable value and `get<T>` returns it parsed, or `null` when the key does not exist (a failed read throws). The string-based examples below remain valid — a string is JSON. **Server-only** — guard with `isServer()`.
 
-`set` resolves to a **boolean**: `false` means the write did not persist (network error, or the isolate's 40 in-flight host-call cap — the SDK logs the error and resolves `false` instead of throwing). Always check it. `delete` is different: a failed delete **throws**, and it resolves `false` only when the key did not exist (`true` when it was deleted). For the persist-at-checkpoints pattern and the cap details, see `{baseDir}/references/server-patterns.md` → Storage Patterns and Server Resource Limits.
+`set` resolves to a **boolean**: `false` means the write did not persist (the SDK logs the error and resolves `false` instead of throwing). Always check it. `delete` is different: a failed delete **throws**, and it resolves `false` only when the key did not exist (`true` when it was deleted). For the persist-at-checkpoints pattern and the limits, see `{baseDir}/references/server-patterns.md` → Storage Patterns and Server Resource Limits.
 
 ### Scene Storage (Global, shared across all players)
 ```typescript
@@ -319,6 +291,8 @@ await Storage.player.delete(playerAddress, 'highScore')
 
 ### CLI Storage Commands
 The CLI signs each request through the linker dApp in the browser with the user's wallet; `DCL_PRIVATE_KEY` in the environment signs directly (CI only). Never ask a user for a private key.
+
+`--value` is stored as a JSON string: after `set high_score --value 100`, `Storage.get('high_score')` resolves `"100"`, and a JSON object passed in `--value` comes back as its text. A value typed by hand into the local `server-storage.json` keeps its JSON type instead, so read edited keys defensively (`{baseDir}/SKILL.md` → Storage). The `highScore` read above (`parseInt` on the value) accepts both `"100"` and `100`.
 
 ```bash
 # Scene storage
@@ -361,19 +335,6 @@ npx sdk-commands storage env clear --confirm
 
 # Target specific environment
 npx sdk-commands storage env set MY_KEY --value my_value --target https://storage.decentraland.zone
-```
-
-## Performance: Throttling Messages
-
-```typescript
-let acc = 0
-engine.addSystem((dt) => {
-  acc += dt
-  if (acc > 0.1) {
-    room.send('position', transform.position)
-    acc = 0
-  }
-})
 ```
 
 ## Performance: Atomic Components

@@ -20,6 +20,6 @@ Filled last, read first.
   keeps its attribution and limits; no accessible build means no invented playable link. Park the
   remaining uncertainty and offer a relevant test, without erasing the earlier observation.
 - **Fill the header table too:** experience title with the IP & Content Policy status (owner declaration / name screening / unresolved concerns — use the [IP self-check](../scope-and-evidence.md#ip-and-content-declaration--now-a-header-self-check)), the deployment target (World
-  NAME, Genesis City coordinates, or `TBD:`), studio, date, and contact in the template's own form — **Discord plus email**, not one or the other.
+  NAME, Genesis City coordinates, or `TBD:`), studio, date, and contact in the template's own form — **Discord plus email**, not one or the other. The GDD usually sits in `design/` of a repo that goes public, so ask which email the owner wants published there; when they want none in the file, write `email: sent with the submission` and remind them to include it when they submit (Creator Fund review 2026-12: an email address in the contact row of nine public repos).
 - **The one-last-question block** at the template's end is optional feedback to the program — offer
   it once ("which section was hardest?"), never press.

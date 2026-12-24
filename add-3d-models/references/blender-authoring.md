@@ -1,6 +1,6 @@
 # Authoring and editing scene models with Blender
 
-Drive Blender to create and edit the GLB models of a Decentraland scene: import a model from the scene's asset folders (or start from nothing), edit it, and export it back to the same path — the scene preview hot-reloads the file on save.
+Drive Blender to create and edit the GLB models of a Decentraland scene: import a model from the scene's asset folders (or start from nothing), edit it, export it back, and check the result in the running preview.
 
 There are two ways to drive Blender — **headless CLI** and the **Blender MCP** (comparison table in the parent SKILL.md). Whichever path you take, say explicitly which one you're on — never let the user believe the MCP did work the CLI did, or vice versa — and **never simulate Blender edits by hand-writing GLB binary data**. Every rule in this file (low-poly, PBR, palette textures, colliders, limits, export flags) applies identically on both paths. Ready-to-run `bpy` snippets for all the patterns below live in [`blender-patterns.md`](blender-patterns.md).
 
@@ -24,7 +24,7 @@ Any session where Blender is installed can do this; there is nothing to configur
 4. **Verification without a viewport.** No screenshots here — verify with:
    - **Numeric audits first**: the triangle-count, material-audit, and bounding-box scripts in the patterns file print everything the rules below need.
    - **Rendered stills** when you need eyes on it: add a temporary camera + light, `bpy.ops.render.render(write_still=True)` to a scratchpad PNG, and Read the image. Do this **after** the export (or delete the camera/light before exporting) — lights and cameras must never end up in the GLB.
-   - **The scene preview**: the exported GLB hot-reloads in the running scene — verifying in-world (e.g. via **unity-explorer-mcp** screenshots) is often the most honest check.
+   - **The scene preview**: verifying in-world (e.g. via **unity-explorer-mcp** screenshots) is the most honest check, once you have confirmed the preview shows the new export (Workflow step 4).
 
 > If the official Blender MCP happens to be connected, it also exposes `*_for_cli` tools (`execute_blender_code_for_cli`, `get_blendfile_summary_*_for_cli`) that run code in a background Blender against a `.blend` file — a middle ground that doesn't need the GUI side running.
 
@@ -100,7 +100,7 @@ For anything deeper, point the user to the official docs: [blender.org/lab/mcp-s
 1. **Start clean — but never wipe the user's work.** Headless with `--factory-startup` starts from the default scene; just delete the default cube/light/camera. On the MCP, first inspect what's open (`get_objects_summary`): if it's Blender's default startup scene, delete those objects and proceed; if the user has their own file open with unsaved content, ask before touching it — work in a new empty scene/file instead of deleting their objects.
 2. **Import the model from the scene's asset folder** (`assets/Models/`, or wherever the scene keeps it — check first, see the asset folder conventions in the parent SKILL.md): `bpy.ops.import_scene.gltf(filepath=...)`. Skip when authoring from scratch.
 3. **Edit**, verifying as you go — viewport screenshots on the MCP (`get_screenshot_of_window_as_image` or the server's equivalent), numeric audits and rendered stills headless (Path A step 4).
-4. **Run the pre-export checklist** (below), then **export back to the same path** as binary `.glb`. The dev server hot-reloads the file — no restart needed.
+4. **Run the pre-export checklist** (below), then **export back to the same path** as binary `.glb`, and confirm in the running preview that something you changed is visible before judging the edit.
 5. **Re-audit placement if the bounding box or pivot changed.** The entity's `Transform` was tuned for the old geometry; follow the model-swap audit in the parent SKILL.md (native bounding box → scale → pivot → world-space bounds vs. scene limits).
 6. **Keep working files out of the deploy.** If you save a `.blend` alongside the scene, add it to `.dclignore` (see **deploy-scene**) — source files are often the bulk of a project's size and are never needed at runtime.
 
@@ -130,19 +130,22 @@ Equivalently, in glTF terms: **glTF (x, y, z) → DCL (-x, y, z)** — Decentral
 Placement helper (headless `bpy`, objects built at the Blender origin):
 
 ```python
-import math, mathutils
+import bpy, math, mathutils
 
 def place(objs, dcl_x, dcl_z, rot_deg=0.0, dcl_y=0.0):
     """Move objects built at the origin to DCL (dcl_x, dcl_y, dcl_z), yawed rot_deg in DCL's sense.
 
     Because DCL mirrors X, a DCL yaw of +θ is a Blender rotation of −θ about Z.
     """
+    bpy.context.view_layer.update()  # matrix_world is stale after setting location/rotation/scale
     rot = mathutils.Matrix.Rotation(math.radians(-rot_deg), 4, 'Z')
     tr  = mathutils.Matrix.Translation((-dcl_x, -dcl_z, dcl_y))
     for o in objs:
         o.matrix_world = tr @ rot @ o.matrix_world
     return objs
 ```
+
+`matrix_world` is stale until the depsgraph updates: on an object whose `location`, `rotation_euler` or `scale` you just set, it still holds the old matrix (the identity on a new object). Call `bpy.context.view_layer.update()` before reading or composing it (tested in Blender 5.1).
 
 **Put the object origin at the world origin before exporting a world-baked chunk** (`scene.cursor.location = (0,0,0)` then `bpy.ops.object.origin_set(type='ORIGIN_CURSOR')`), so the exported node carries no translation and the mesh's local bounds equal its world bounds. Keeping local and world bounds identical means the bounding-box script's numbers are the numbers the scene boundary is checked against.
 
@@ -168,7 +171,8 @@ The Explorer shows coplanar or near-coplanar faces as flicker (z-fighting), wors
 
 - Keep stacked layers (panels on walls, trim on frames, decals) **at least 1 cm** apart.
 - Let pieces **meet instead of overlapping** with faces in one plane: a post stops at the underside of its lintel rather than running up into it with the same front face.
-- After a boolean or knife cut, **split each edge at any vertex that lies on it, then weld** (`remove_doubles`). A vertex sitting on another face's edge (a T-junction) leaves sub-pixel hairlines along the join. A copy of the outer face a few millimetres behind it hides what remains: a crack then shows the same surface instead of light.
+- After a boolean or knife cut, **split each edge at any vertex that lies on it, then weld** (edit-mode `bpy.ops.mesh.remove_doubles`, see below). A vertex sitting on another face's edge (a T-junction) leaves sub-pixel hairlines along the join. A copy of the outer face a few millimetres behind it hides what remains: a crack then shows the same surface instead of light.
+- **Welding an imported GLB with `bmesh.ops.remove_doubles` rewrites its stored normals.** glTF splits vertices at UV seams and hard edges; merging them in a `bm.from_mesh` → `to_mesh` round trip changed about half the corner normals of a smooth model and the export looked faceted (tested in Blender 5.1, 2026-11). Deleting faces, `holes_fill`, `triangulate` and `Mesh.validate()` keep them. Weld with the edit-mode operator `bpy.ops.mesh.remove_doubles`, which keeps custom normals. If normals are already lost, transfer them from an untouched copy (Data Transfer modifier, `data_types_loops={'CUSTOM_NORMAL'}`, `loop_mapping='POLYINTERP_NEAREST'`), then compare a front render with the original.
 
 ## RULE: Collision sheets are one-sided
 
@@ -187,7 +191,7 @@ Decentraland's triangle budget is **10,000 triangles per parcel** for the whole 
 
 - Model low-poly from the start; don't sculpt high and decimate as a routine (decimation is a rescue tool for imported models, not a workflow).
 - Never leave Subdivision Surface, Multires, or dense Bevel modifiers on at export — if a modifier is doing visual work, keep its level low and remember `export_apply=True` bakes it into the exported mesh.
-- Delete faces the player can never see (undersides, occluded backs of wall-mounted props); enable back-face culling instead of doubling geometry.
+- Delete faces the player can never see (undersides, occluded backs of wall-mounted props).
 - **Count triangles before every export** (evaluated mesh, modifiers included — script in the patterns file) and report the number. Compare against the scene's remaining budget, not just the per-model guideline.
 
 ## RULE: Build interiors oversized — Decentraland is played in third person
@@ -224,12 +228,13 @@ The same logic applies beyond plain colors: prefer one texture atlas over many s
 
 ## RULE: No materials on collider meshes
 
-Collider meshes (name ending in `_collider`) are never rendered — the engine strips them to physics geometry. **Blender is not the engine:** an imported GLB brings its `_collider` meshes in as ordinary visible geometry, so hide or delete them before any preview render, or they show up as white boxes. A material on a collider mesh still counts against the scene's material limit and bloats the file for zero visual effect.
+Collider meshes (name ending in `_collider`) are never rendered — the engine strips them to physics geometry (unless skinned: last bullet below). **Blender is not the engine:** an imported GLB brings its `_collider` meshes in as ordinary visible geometry, so hide or delete them before any preview render, or they show up as white boxes. A material on a collider mesh still counts against the scene's material limit and bloats the file for zero visual effect.
 
 - Clear all material slots on every `_collider` mesh before export (`obj.data.materials.clear()`).
 - Keep colliders ultra-low-poly: boxes, planes, or convex hulls approximating the visible shape — never a copy of the detailed mesh.
 - Name them `<meshName>_collider` and keep them in the export; the entity then needs `visibleMeshesCollisionMask: 0, invisibleMeshesCollisionMask: 3` on its `GltfContainer` (see the parent SKILL.md for the mask patterns).
-- Simple props often don't need a collider mesh at all — colliding on the visible mesh (`visibleMeshesCollisionMask: 3`) is fine when the visible mesh is already low-poly.
+- Simple props often don't need a collider mesh at all — colliding on the visible mesh (`visibleMeshesCollisionMask: 3`) is fine when the visible mesh is already low-poly: under 10,000 visible triangles, the threshold above which the Creator Hub warns. Above it, add a `_collider` mesh.
+- **Never skin a `_collider` mesh to an armature.** The Explorer treats every skinned mesh as a *visible* mesh, whatever its name (unity-explorer `GLTFContainer/Utils.cs`: skinned renderers go to the visible-collider list, never the `_collider` list). So a skinned `_collider` is **drawn** (grey, in its default material) and blocks nothing under the default masks; with a visible mask it collides in its bind pose, not where the animation puts it. Animated doors and stairs built this way showed grey slabs in their doorways (2026-10). The glTF exporter skins a mesh when it has an Armature modifier and vertices weighted to its vertex groups (`io_scene_gltf2` `blender/exp/nodes.py` `gather_skin`), which **Ctrl+P → With Automatic Weights / Armature Deform** sets up. For a collider that follows a bone, parent it to the bone instead (**Ctrl+P → Bone**, no Armature modifier): it exports as a plain node under the bone, which the clip moves. Or animate the `_collider` *object* itself, or leave it out and drive an invisible `MeshCollider` box from code alongside the clip.
 
 ## RULE: Stay within scene limits
 
@@ -239,7 +244,7 @@ Before exporting, check what the model adds against the scene's budget (formulas
 - **Materials**: `log2(n+1) × 20` scene-wide — merge, use the palette pattern, reuse textures across models.
 - **Textures**: `log2(n+1) × 10` scene-wide — power-of-two, ≤1024×1024.
 - **File size**: 15 MB per parcel, 50 MB max per file — keep GLBs well under this; textures are usually the culprit.
-- **Height**: 330 m for every scene, regardless of parcel count — a tall model can break the height limit even when its origin sits at y=0. Geometry above ~200 m may suffer multiplayer sync issues.
+- **Height**: limited by parcel count in Genesis City (20 m on 1 parcel, 46 m on 4), 330 m in Worlds and in the local preview (**optimize-scene** → *Scene Limits*). A tall model can break it even when its origin sits at y=0.
 
 These are soft limits (except file size) — exceeding them hurts performance but does not block publishing. When a model pushes the scene over, say so and propose reductions rather than silently exporting.
 
@@ -251,12 +256,13 @@ Run through this before every export (scripts for each check in [`blender-patter
 2. All materials are Principled BSDF; procedural shading baked; textures ≤1024 power-of-two.
 3. Plain colors unified into a palette texture, not per-color materials.
 4. No lights, no cameras.
-5. Collider meshes named `*_collider`, no material slots, low-poly; sheets that must block from both sides built with both windings.
+5. Collider meshes named `*_collider`, no material slots, low-poly; sheets that must block from both sides built with both windings. After export, check each `_collider` node's bounds against its visible mesh: print each `_collider` node's POSITION accessor min/max (the bounding-box script in [`model-patterns.md`](model-patterns.md) filtered to that node, converted to DCL axes). A count of collider nodes proves nothing.
 6. Faces seen from both sides duplicated with reversed winding on their own vertices; no two faces in one plane (1 cm gaps); T-junctions from cuts split and welded.
 7. Origin at **bottom-center** of the model so `Transform.position.y = 0` grounds it; rotation/scale applied (`transform_apply`).
 8. For architecture: envelope sized from the third-person table in the parent SKILL.md, props near human scale.
 9. Timeline at rest: `scene.frame_set(scene.frame_start)` so animated objects export in their rest pose. The exporter writes each node's transform as it is at the current frame (observed 2026-11: doors exported up to 1.5 m off because the timeline sat mid-animation).
-10. Export as binary `.glb`, **+Y up** (exporter default — Decentraland is Y-up; a Z-up export loads tipped over), `export_apply=True`, `export_cameras=False`, `export_lights=False`, and `export_animation_mode='ACTIVE_ACTIONS'` if the file contains animations (the default mode leaks every action in the .blend into the GLB).
+10. Unused colour attributes and UV maps deleted (Object Data → Color Attributes / UV Maps). Blender exports every one; a preview logged the extra ones as `Unknown vertex attribute COLOR_1` and ignored them while still downloading their bytes (observed 2026-09, 204 attributes in 39 GLBs, 1.25 MB). Keep a second UV map only if a material samples it.
+11. Export as binary `.glb`, **+Y up** (exporter default — Decentraland is Y-up; a Z-up export loads tipped over), `export_apply=True`, `export_cameras=False`, `export_lights=False`, and `export_animation_mode='ACTIVE_ACTIONS'` if the file contains animations (the default mode leaks every action in the .blend into the GLB).
 
 ## Cross-References
 

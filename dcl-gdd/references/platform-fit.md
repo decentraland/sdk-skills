@@ -32,6 +32,12 @@ including which actions or outcomes are personal or shared and any known group r
 Several avatars being present does not establish shared gameplay or state. For shared actions,
 identify what others actually receive; local feedback is not shared state. Keep the first try's
 scope separate from the whole game's: a solo trial leaves future multiplayer untested, not cancelled.
+Separate personal runs in a shared space are visible to everyone there: other visitors watch a
+player react to things they cannot see. Record how the design presents that (said to be solo in
+the description and on screen, other avatars hidden in the play area, separate spots) or choose
+shared play; the routes are in **multiplayer-sync** → *Shared or per-visitor?
+Decide first*. A leaderboard promises a fair comparison, so plan where scores are verified before
+promising one (**authoritative-server**).
 When the idea depends on private or separate group play, use
 [groups and private sessions](platform/dcl-capability-links.md#groups-and-private-sessions)
 to distinguish finding a party, separate match rules, visibility/voice and control of entry.

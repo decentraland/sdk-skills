@@ -5,7 +5,7 @@ description: Deploy a scene to a Decentraland World (DCL NAME or ENS domain). Us
 
 # Deploying to Decentraland Worlds
 
-Worlds are personal 3D spaces not tied to LAND. They have no parcel limitations and are automatically listed on the Places page.
+Worlds are personal 3D spaces not tied to LAND, so a scene's parcels don't depend on LAND ownership. Each scene is still capped at 100×100 parcels (**sdk-scenes** → *Size cap*). Worlds are automatically listed on the Places page.
 
 ## Requirements
 
@@ -30,7 +30,7 @@ If the budget is exceeded (e.g. after selling/transferring assets), there is a *
 
 For a DCL NAME World the server sizes each upload as the wallet's budget minus everything it has deployed, crediting back only the scenes on the parcels this deploy covers — other scenes in the same World still count — clamped at 0 and capped per scene (worlds-content-server `limits-manager`). An over-budget wallet therefore gets an allowance of **0 bytes** and refuses every upload, however small — see Troubleshooting. Other ENS names (36 MB) and whitelisted Worlds have a fixed cap instead, independent of the wallet.
 
-**Size the upload before publishing**, not after: run the size pass in the **deploy-scene** pre-deployment checklist (heavy GLBs with embedded 2048 px texture maps are the usual surprise, and the project's `bin/index.js` is a dev build several MB larger than the minified bundle `deploy` uploads).
+**Size the upload before publishing**, not after: run the size pass and the cleanup pass (items 6 and 9) in the **deploy-scene** pre-deployment checklist (heavy GLBs with embedded 2048 px texture maps are the usual surprise, and the project's `bin/index.js` is a dev build several MB larger than the minified bundle that a deploy uploads).
 
 ## 1. Configure scene.json
 
@@ -73,7 +73,7 @@ Deploy with the CLI. `--target-content` is required: with `worldConfiguration` s
 npx @dcl/sdk-commands deploy --target-content https://worlds-content-server.decentraland.org
 ```
 
-This prompts the user to sign the deployment with their wallet; validations then accept or reject the scene. Large scenes upload in batches, with progress and a cancel option on the linker page (`{baseDir}/../deploy-scene/references/deploy-cli.md`). Done when the deploy exits 0 and `https://decentraland.org/jump?realm=NAME.dcl.eth` shows the new version (fully restart the client first if you loaded the World this session: a scene reload keeps the cached version).
+This prompts the user to sign the deployment with their wallet; validations then accept or reject the scene. Large scenes upload in batches, with progress and a cancel option on the linker page (`{baseDir}/../deploy-scene/references/deploy-cli.md`). Done when the output prints `Content uploaded successfully` and `https://decentraland.org/jump?realm=NAME.dcl.eth` shows the new version; exit 0 alone is not proof, since a run whose World-delete prompt gets no input exits 0 with nothing uploaded (`{baseDir}/../deploy-scene/references/deploy-cli.md` → *Worlds: undeploy first*) (fully restart the client first if you loaded the World this session: a scene reload keeps the cached version).
 
 Files matched by `.dclignore` (at the project root) are excluded from the upload — keep working files like Blender sources, concept art, and markdown docs listed there so the World stays light. See the `.dclignore` section in the **deploy-scene** skill.
 
@@ -83,6 +83,8 @@ Files matched by `.dclignore` (at the project root) are excluded from the upload
 2. Click the **Publish** button (top-right corner)
 3. Select **PUBLISH TO WORLD**
 4. Choose which NAME or ENS domain to publish to; the Deploy step shows `Total Size {size} / {limit}` against that World's limit and disables Publish over it.
+
+No manual production build is needed: **Publish** rebuilds `bin/index.js` with `--production` before uploading, so the size shown is the production bundle's, as long as no code or `main.composite` is saved while it builds (**deploy-scene** → Using Creator Hub).
 
 A placement that overlaps two or more of the World's scenes, or a single-scene publish that removes scenes the new one does not cover, starts a new Places listing; the Hub warns before confirming. Screens, messages and the World detail page: **deploy-scene** → `references/creator-hub-publish.md`.
 
@@ -183,6 +185,8 @@ How they interact depends on how many scenes the World holds:
 | "Scene too large" / "The deployment is too big. The maximum total size allowed is N bytes" with a non-zero N | Scene exceeds the World storage budget (see **Storage Budget** above) | First add all working files (Blender/FBX sources, concept art, docs) to `.dclignore` at the project root so they aren't uploaded — see the `.dclignore` section in **deploy-scene**. Then reduce asset sizes. Check remaining budget in the Creator Hub **Manage** tab or the Builder **Worlds** tab |
 | "The deployment is too big. The maximum total size allowed is **0 bytes** for scenes" | The wallet's deployed Worlds — everything except the scenes this deploy replaces — already use its whole budget, so the remaining allowance is 0: this scene's size is irrelevant and shrinking it cannot help (observed 2026-11: budget ~944 MB, Worlds using ~1,035 MB, every upload refused). DCL NAME Worlds only; other ENS and whitelisted Worlds have a fixed cap | Check usage in the Creator Hub **Manage** tab or the Builder **Worlds** tab, then free space by undeploying another World or another scene of this one (the owner undeployed a 266 MB World and the next deploy went through), or add NAMEs, LAND or MANA. Being over budget also starts the 48-hour grace period for the wallet's other Worlds |
 | Deploy succeeds but world is empty | `main` field misconfigured | Ensure `main` is `"bin/index.js"` and code compiles |
+| HTTP 524 during the upload | Cloudflare's origin timeout: the content server did not answer in time. Not a rejection (observed 2026-11 on a large World deploy; root cause not established) | Check whether the deploy landed (jump URL), then retry; a later retry succeeded |
+| The upload returns an HTML page reading "Sorry, you have been blocked" instead of an error message | Cloudflare's managed rules in front of the content server reject an upload that carries script source: here, Python helper scripts shipped with the scene (creator-reported on a World deploy, 2026-09; not confirmed by the platform team) | Add `*.py` and the folder holding the scripts (`/tools/`) to `.dclignore`, then deploy again |
 | World not showing on Places | Propagation delay | Wait a few minutes after deployment. If opted out via `placesConfig.optOut`, it won't appear |
 
 ## Example scenes

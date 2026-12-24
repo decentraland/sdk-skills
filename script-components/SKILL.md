@@ -1,6 +1,6 @@
 ---
 name: script-components
-description: "Writing .ts script files for the Creator Hub Script component — self-contained classes attached to individual entities. Use when the user wants to create a custom smart item, a reusable scripted entity, or write code that runs on a Creator Hub Script component. Do NOT use for regular scene index.ts code or global systems (see scene-runtime, add-interactivity)."
+description: "Write .ts scripts for the Creator Hub Script component: a class attached to one entity, with editor parameters, actions and events. Use for a custom Smart Item or a reusable scripted entity. Global systems and `src/index.ts` code → scene-runtime, add-interactivity."
 ---
 
 # Writing Script Components for Creator Hub
@@ -9,7 +9,7 @@ This document explains how to write the `.ts` (or `.tsx`) file a **Script compon
 
 ## Where script files must live
 
-Script files referenced by a Script component MUST live **inside the `assets/` folder** — use `assets/scripts/` (e.g. `assets/scripts/MyScript.ts`). Do NOT place them in a root-level `scripts/` folder.
+Script files referenced by a Script component MUST live **inside the `assets/` folder** — use `assets/Scripts/` (e.g. `assets/Scripts/MyScript.ts`). Do NOT place them in a root-level `scripts/` folder.
 
 Why: the scene's `tsconfig.json` only includes `src/**/*` and `assets/**/*`:
 
@@ -17,7 +17,7 @@ Why: the scene's `tsconfig.json` only includes `src/**/*` and `assets/**/*`:
 "include": ["src/**/*.ts", "src/**/*.tsx", "assets/**/*.ts", "assets/**/*.tsx"]
 ```
 
-A file in a root-level `scripts/` folder falls outside these globs, so the TypeScript type checker (and the build's type-check step) won't cover it. The Script component's `path` field is resolved relative to the project root, so it must match the real file location — e.g. `"path": "assets/scripts/SitChair.ts"`.
+A file in a root-level `scripts/` folder falls outside these globs, so the TypeScript type checker (and the build's type-check step) won't cover it. The Script component's `path` field is resolved relative to the project root, so it must match the real file location — e.g. `"path": "assets/Scripts/SitChair.ts"`.
 
 ## Script structure
 
@@ -31,12 +31,13 @@ The first two constructor parameters must always be `public src: string` and `pu
 
 ```ts
 import { engine, Entity, Transform } from '@dcl/sdk/ecs'
+import { Quaternion } from '@dcl/sdk/math'
 
 export class MyScript {
   constructor(
     public src: string,
     public entity: Entity,
-    public speed: number = 1
+    public speed: number = 45
   ) {}
 
   start() {
@@ -45,7 +46,8 @@ export class MyScript {
 
   update(dt: number) {
     const transform = Transform.getMutable(this.entity)
-    transform.rotation.y += this.speed * dt
+    // speed in degrees per second
+    transform.rotation = Quaternion.multiply(transform.rotation, Quaternion.fromEulerDegrees(0, this.speed * dt, 0))
   }
 }
 ```
@@ -72,13 +74,14 @@ Parameters declared in the constructor are exposed in the Creator Hub UI and can
 | `Entity` | entity picker (lets the user pick another entity from the scene) |
 | `ActionCallback` | action picker — see "ActionCallback parameters" |
 | `Slider<Min, Max, Step>` | **slider plus a number box** — see below |
+| `Color3` / `Color4` (from `@dcl/sdk/math`) | colour picker (swatch + hex) |
 | string-literal union (`'box' \| 'sphere'`) | dropdown; the first member is the default unless you give one |
 | inline object literal (`{ x: number; y: number }`) | collapsible group of fields |
 | `T[]` / `Array<T>` | list of rows with Add / remove |
 
 Both `public` and `private` parameters are exposed to Creator Hub. Use `this.<paramName>` to access values in your code.
 
-**Nested shapes must be written inline** — a named interface or type alias is not resolved and renders as an empty text field. Object and list rules, the `@components` / `@actionsOf` / `@format wallet` JSDoc tags that narrow entity and action pickers, and how file-name params are checked and follow renames: `{baseDir}/references/script-params.md`.
+**Nested shapes must be written inline** — a named interface or type alias is not resolved and renders as an empty text field. Object and list rules, colour params, the JSDoc tags (`@components` / `@actionsOf` narrow entity and action pickers, `@format wallet` an address field, `@format image|audio|video|model` a scene-file picker, `@enabledIf [!]<param>` locks a field behind a checkbox), and how file-name params are checked and follow renames: `{baseDir}/references/script-params.md`.
 
 ### `Slider<Min, Max, Step>` — a number edited with a slider
 
@@ -165,6 +168,8 @@ start() {
   })
 }
 ```
+
+**Saving as a custom item makes the script paths portable.** The Script's `path` and the `scriptPath` inside `call_script_method` actions (children included) become `{assetPath}/…`. An action that calls a script from outside the item keeps its scene path, and that script is not copied, so keep every script an item calls inside it. When an action of a placed custom item does nothing in another scene, look for a path from the original scene in its payload: re-choose the script method in the action, then save the item again.
 
 ## Referencing child entities
 
@@ -302,17 +307,17 @@ import {
   getScriptInstancesByPath
 } from '~sdk/script-utils'
 
-callScriptMethod(entity, 'assets/scripts/Padlock.ts', 'solve', 123)
+callScriptMethod(entity, 'assets/Scripts/Padlock.ts', 'solve', 123)
 
-const instance = getScriptInstance(entity, 'assets/scripts/Padlock.ts')
+const instance = getScriptInstance(entity, 'assets/Scripts/Padlock.ts')
 const allOnEntity = getAllScriptInstances(entity)
-const allByPath = getScriptInstancesByPath('assets/scripts/Padlock.ts')
+const allByPath = getScriptInstancesByPath('assets/Scripts/Padlock.ts')
 ```
 
 
 ## Script-based Smart Items
 
-Most catalog Smart Items are `asset-packs::Script` code with `@action` methods, not an Actions/Triggers graph: their "When X" hooks are optional `ActionCallback` params, and their state is a synced `asset-packs::States` component. Before inspecting, extending or copying one (which items are Script-based, the health/combat scripts and their params, the Admin Tools script and its editable `AdminPanel.tsx`, hook names, reference items, seat and teleport behavior, the first-item preview error): `{baseDir}/references/smart-items.md`. Items placed before a catalog item became a script keep their old component form.
+Most catalog Smart Items are `asset-packs::Script` code with `@action` methods, not an Actions/Triggers graph: their "When X" hooks are optional `ActionCallback` params. Before inspecting, extending or copying one (which items are Script-based, which sync between players, versions and updating outdated copies, the health/combat scripts and their params, the Admin Tools script and its editable `AdminPanel.tsx`, hook names, reference items, seat and teleport behavior, the first-item preview error): `{baseDir}/references/smart-items.md`.
 
 ## `@event` — declaring hooks for reaction scripts
 

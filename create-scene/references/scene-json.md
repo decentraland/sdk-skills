@@ -25,8 +25,8 @@ All valid `scene.json` fields:
 | `worldConfiguration`      | Optional     | World settings: name, Places opt-out, skybox, minimap (see worldConfiguration below; deploying: **deploy-worlds**) |
 | `landscapeTerrain`        | Optional     | Boolean, default `true`. Root-level field. **Worlds only** (single-scene Worlds; ignored in Genesis City). Set `false` to disable the auto-generated grassland/trees/sea landscape around the scene — for open-water/space settings and to free rendering budget. Also applies in local preview. In the Creator Hub, it is a toggle in the Scene Inspector settings (and a preview menu option); a scene-level `false` overrides the preview preference. |
 | `creator`                 | Optional     | Root-level wallet address (`"0x…"`) that receives MANA tips. When set, visitors get a **piggy bank icon** at the top left that opens a MANA tip modal (showing the address's Decentraland NAME if it has one), and the creator gets an in-app notification per tip. Creator Hub: scene Settings → Details → **Creator wallet address** |
-| `authoritativeMultiplayer` | Optional | Root-level boolean. `true` enables the scene's headless Multiplayer Server; needs the `@dcl/sdk@auth-server` build, whose sdk-commands adds it when absent. Creator Hub: Scene → SETTINGS → Advanced → **Enable Multiplayer Server** (installs the SDK and writes the field, `false` when off). See **authoritative-server** → Setup |
-| `logsPermissions` | Optional | Root-level `string[]` of wallet addresses allowed to read the Multiplayer Server's production logs and manage its storage. Creator Hub: **Log Access & Storage** under Enable Multiplayer Server (validated, 0x-prefixed, de-duplicated, omitted when empty). See **authoritative-server** |
+| `authoritativeMultiplayer` | Optional | Root-level boolean. `true` enables the scene's headless Multiplayer Server; needs the `@dcl/sdk@auth-server` build, whose sdk-commands adds it when absent. The Creator Hub has no setting for it: it keeps the value on open and save, and its preview starts the server when it is `true`. See **authoritative-server** → Setup |
+| `logsPermissions` | Optional | Root-level `string[]` of wallet addresses allowed to read the Multiplayer Server's production logs and manage its storage. No Creator Hub setting: write it by hand or with the Creator Hub MCP's `set_component` on entity `0`, which validates, 0x-prefixes and de-duplicates the addresses and omits the key when the list is empty. See **authoritative-server** |
 
 ## Tags (scene categories)
 
@@ -72,6 +72,8 @@ The protocol also lists `ALLOW_TO_MOVE_PLAYER_INSIDE_SCENE`, `ALLOW_TO_TRIGGER_A
 ```
 
 Valid values: `"enabled"`, `"disabled"`. For `portableExperiences` also: `"hideUi"`.
+
+`"portableExperiences": "disabled"` also stops visitors' smart wearables while they are in the scene (**smart-wearables** → *Host scenes win*), which suits parkour and race scenes. The client enforces it, so a server that hands out rewards still checks positions.
 
 ## Spawn Points
 
@@ -142,9 +144,11 @@ Deploy steps, multi-scene Worlds and the storage budget: **deploy-worlds**.
 | **2x2 Square** | `["0,0", "1,0", "0,1", "1,1"]`    | Open plazas, arenas, medium games               |
 | **3x3 Square** | 9 parcels from `"0,0"` to `"2,2"` | Large games, multi-room buildings               |
 
-**Base parcel:** Always set `scene.base` to the southwest (lowest x,y) corner parcel.
+**Maximum size: 100×100 parcels**, in preview and deploy alike: how to clamp a larger request or an existing oversized scene is in **sdk-scenes** → *Size cap*.
 
-**Boundaries:** each parcel is 16m x 16m; a 2x2 scene spans 32m x 32m. The height limit is **330 meters** for every scene, regardless of parcel count. ⚠️ Anything placed above ~200 m may suffer multiplayer sync issues — keep gameplay-relevant content below that.
+**Base parcel:** Always set `scene.base` to the southwest (lowest x,y) corner parcel. Mobile apps built before godot-explorer #3160 (November 2026) drop every parcel more than 50 parcels from the base, so a scene wider than 51 parcels loses its far side on those (**sdk-scenes** → `references/mobile-parity.md`).
+
+**Boundaries:** each parcel is 16m x 16m; a 2x2 scene spans 32m x 32m. The height limit depends on the parcel count in Genesis City (20 m on 1 parcel, 46 m on 4) and is 330 m in Worlds: **optimize-scene** → *Scene Limits*.
 
 - **Always validate entity positions against parcel bounds.** With the default base parcel at the lower-left corner, valid range is `0 ≤ x ≤ 16*parcelsWide` and `0 ≤ z ≤ 16*parcelsDeep`. **Any negative X or Z coordinate is outside the scene.** An entity entirely outside the bounds is not rendered and no error is shown; a model that straddles the boundary still renders the part that is inside. The bound check uses **world** positions, so a child whose parent is moved out of bounds disappears with it, and exceeding the height limit hides the entity too. Multi-parcel scenes are only rectangular if you list every parcel; an L-shaped parcel set has "holes" that are out of bounds. (See the `5,90-scene-bounds-check` example scene.)
 

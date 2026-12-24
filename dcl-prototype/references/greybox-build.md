@@ -13,7 +13,8 @@ For a mood, light or sound question, choose a relevant [atmosphere trial](atmosp
 2. **The interaction, real.** Input, timing, collision, camera and feedback; for a toy, connect
    the actions needed to play with it before tuning each part separately.
 3. **Everything else, faked.** In the crudest form that lets a tester keep playing. With the
-   Creator Hub MCP connected, place greybox geometry live in the editor. If the scene is not and
+   Creator Hub MCP connected, place greybox geometry live in the editor (`create_entities` takes
+   a whole layout in one call). If the scene is not and
    will not be open in the Creator Hub, write it to `assets/scene/main.composite`. If it is or may
    be open, follow `sdk-scenes` (*Building static geometry in code*): ask its three choices without
    recommending one; code-spawned geometry is never a default, not even for a throwaway greybox.

@@ -504,7 +504,7 @@ SDK6 used `entity.alive` to track which pool entries were free. SDK7 has no `ali
 ## What this example does NOT cover
 
 - **UI migration** — 2048 has no SDK6 `UICanvas` UI. For scenes that do, expect a full rewrite using React-ECS. See **build-ui**.
-- **Multiplayer sync** — 2048 is single-player. For SDK6 `MessageBus` or community sync libraries → SDK7 `syncEntity` / `MessageBus` from `@dcl/sdk/network`. See **multiplayer-sync**.
+- **Multiplayer sync** — 2048 is single-player. For SDK6 `MessageBus` or community sync libraries → SDK7 `syncEntity` (`@dcl/sdk/network`) / `MessageBus` (`@dcl/sdk/message-bus`). See **multiplayer-sync**.
 - **Physics** — 2048 has no physics-driven entities.
 - **NFT display** — `NFTShape` → `NftShape` (lowercase 't'). See **nft-blockchain**.
 - **Smart wearables / portable experiences** — different deployment path entirely.

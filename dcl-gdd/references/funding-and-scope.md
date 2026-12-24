@@ -17,8 +17,8 @@ and IP**, which it can continue developing and monetizing. It is not a commissio
 client-services fee. Treat funding as a design and production constraint, not a commercial quote.
 
 Fixed milestone funding: **V0: $1,000 · V1: $3,100 · V2: $2,800**, per the public
-[Creator Success onboarding](https://docs.decentraland.org/creator/earn/studio-onboarding)
-(checked October 30, 2026). It names V3 without an amount; do not quote one.
+[Creator Success onboarding](https://docs.decentraland.org/creator/earn-in-decentraland/studio-onboarding)
+(checked December 3, 2026). It names V3 without an amount; do not quote one.
 Do not infer payment timing, eligibility, later funding or guaranteed progression from this table.
 Product versions, document stages, experiment scopes and funding milestones have separate rules.
 Do not turn a skill's workflow constraints into funding requirements.
@@ -32,6 +32,13 @@ program rules; do not silently replace the owner's requested round. Before apply
 the GDD, a repository with test-scene code and a README linking to that scene in the studio's World. The scene needs a game
 interaction connected to the idea, not the complete slice. Check onboarding for the other current
 application requirements; a stronger build alone does not qualify an applicant to skip V0.
+Applicants must be over 18 and speak English well enough for live playtests (the program runs
+playtests only in English).
+
+Applications are open on an ongoing basis and reviewed monthly; a decision can take up to a
+month, depending on when the owner applies. One application per month: if it is not selected,
+the owner can keep developing and apply again the following month. Describe what follows
+submission as that monthly review and its decision; onboarding mentions no call or feedback.
 
 After selection, agree a small V0 slice with the program and build and playtest it together.
 V0 payment follows completion of that agreed scope in a form that can be playtested. Successful
@@ -43,9 +50,10 @@ funding guarantees. Confirm later-stage scope, timing and conditions rather than
 
 ## Creator Fund — rewards for engagement on a published scene
 
-Creator Fund and Creator Success are **separate programs, and a creator can be in both**: a game
-funded through Creator Success is published to a World or LAND the studio owns, so once it is
-live it can also be enrolled. There is nothing to apply for and no pitch to write. Publish the
+Creator Fund and Creator Success are **separate programs, and a creator can be in both**: an
+applicant can join the Fund while waiting for a Creator Success decision without affecting the
+application, and a game funded through Creator Success is published to a World or LAND the
+studio owns, so once it is live it can be enrolled too. There is nothing to apply for and no pitch to write. Publish the
 scene to Genesis City or a World, then opt in from the **Earn** tab in Creator Hub by signing the
 Program Terms with the wallet that owns the LAND, NAME or World. One opt-in covers every eligible
 place that wallet owns, and scenes published later join the next time the Earn tab is opened.
@@ -55,7 +63,7 @@ to engagement from real players, on three metrics:
 
 | Metric | Definition |
 |---|---|
-| New Decentraland players | players who start in Decentraland by coming to your experience |
+| New Decentraland players | players who start in Decentraland by coming to your experience; players brought in by paid ad campaigns run or funded by the Decentraland Foundation or DCL Regenesis Labs Foundation don't count here (they still count toward the other two) |
 | Active playtime | time players actively spend in it |
 | Player retention | players who come back on days after their first visit |
 
@@ -66,9 +74,8 @@ carries a payout as well as a design payoff. It adds no target and does not chan
 advice: keep working from the owner's purpose, and treat the Fund as a reason a good decision
 pays rather than a metric to design backwards from.
 
-**The money.** The Beta Season runs November 15 to December 31, 2026, with a Season Pool of
-**USD 30,000 in USDC** split over three two-week Cycles of **USD 10,000** each (program rules,
-checked November 12, 2026). A Reward is a **proportional share, never a guaranteed amount** — it
+**The money.** The Fund pays in USDC from a fixed pool per two-week Cycle; read the current season's dates and
+pool in the program rules (link below). A Reward is a **proportional share, never a guaranteed amount** — it
 depends on how the scene compares with every other enrolled one. Amounts under **USD 5 per Cycle**
 across all of a creator's experiences are not paid out. Payment is in USDC within 14 days of a
 Cycle ending, to a Payout Wallet set in Creator Hub. **A creator with no Payout Wallet set within
@@ -76,15 +83,15 @@ Cycle ending, to a Payout Wallet set in Creator Hub. **A creator with no Payout 
 
 **Who is eligible.** 18 or older; owns the LAND, NAME or World the scene is deployed to; complies
 with the Terms of Use and Content Policy, with no gambling or other 18+ restricted content.
-A collaborator who does not own the place is not eligible. Only real players on the official
+A collaborator who does not own the place is not eligible. Excluded too: people who design, operate or decide on the Program or have access to its non-public data or detection methods, and consultants, contractors and advisors of the Decentraland Foundation or DCL Regenesis Labs Foundation, except Creator Success creators, who can enrol their own experiences. Only real players on the official
 Decentraland desktop and mobile apps count, and every Cycle is checked for bots and artificial
 activity.
 
 Do not quote a Reward amount for a scene, estimate a creator's share, or make a design decision
 conditional on the Fund. Cycle dates, mid-Cycle joining, transfers and payouts:
-[Creator Fund: Program Rules](https://docs.decentraland.org/creator/earn/program-rules).
+[Creator Fund: Program Rules](https://docs.decentraland.org/creator/earn-in-decentraland/program-rules).
 Every earning route side by side — Wearables and Emotes, the Fund, Creator Success, tips and
-in-scene payments: [How to make money in Decentraland](https://docs.decentraland.org/creator/earn/).
+in-scene payments: [How to make money in Decentraland](https://docs.decentraland.org/creator/earn-in-decentraland).
 
 ## Estimate and shape scope
 

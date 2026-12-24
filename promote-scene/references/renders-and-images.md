@@ -1,4 +1,24 @@
-# Renders, key art, logo and composition
+# Stills, renders, key art, logo and composition
+
+Two sources for the kit's pictures. **In-world stills** are the default whenever an Explorer preview of the scene can run: they are the game itself, avatars and effects included, and each takes seconds. **Blender renders** make the key art, and the stills too when no Explorer is available.
+
+## In-world stills (`capture_play.py still`)
+
+The scene must be running in an Explorer with its MCP server on; follow **unity-explorer-mcp**'s intent and launch gates before starting or touching one, and ask first if the creator is playing in it. The script talks to that server over HTTP, so it works whether or not the Explorer tools are bound in the session.
+
+1. Copy `{baseDir}/scripts/capture_play.py` and `{baseDir}/scripts/takes.example.py` (as `takes.py`) into `promote/tools/` **before** the preview starts, or keep them in a folder outside the scene: any write under the scene folder restarts the scene.
+2. In `takes.py`, write `STILLS = {"<name>": fn}`: one function per signature moment. Each `fn(ex)` only puts the player and the camera there (`ex.move_to`, `ex.camera_pose(x, y, z, look=…, fov=35)` for a framed shot, a `time.sleep` for the moment to arrive); the script takes the picture. `begin(ex)` clears the title card first, as for video takes.
+3. **Look at the avatar first, and ask**: take one still with the player in frame and read it. If the wearables do not fit the game, stop and ask the creator before the rest (the avatar check in `{baseDir}/references/video-capture.md`).
+4. `python3 promote/tools/capture_play.py still` writes `$CAPTURE_OUT/stills/<name>.png` (default `<scene>/../capture/stills/`), one lossless frame, about 0.3 s each (measured 2026-11-27, Apple Silicon). The frame is the window scaled to at most 1920 wide, the screenshot tool's ceiling: a 16:9 window or display gives 1920×1080, a 16:10 laptop display 1920×1169, so pass `--crop` to centre-crop every still to 16:9, the size the Foundation asks for. The script prints each size and flags a small one. **Read every PNG**, fix the framing in `takes.py`, retake by name (`still gate13`).
+5. On the last run add `--to-kit`: every still `STILLS` names that has a PNG, from this run or an earlier one, is copied to `promote/images/screens/` (so `still gate13 --to-kit` retakes one and delivers the set). List them in `posts.json` `images` like any other image; `quote_cards[].render` and `keyart` accept them too (the composer cover-crops to each size).
+
+Frames are world-only: no HUD and no scene UI. `--hud` keeps the interface, for a picture that is about it. **`still` hides every avatar's nametag for the run** (`set_nametags`, restored at the end; `--nametags` keeps them), which should leave no nameplate in a frame (not yet measured: read the frame). With nametags on, the player's nameplate shows in third person and not under a free-camera pose (measured 2026-11-27, with and without `--hud`). One U press followed by `--hud` keeps the game's HUD without the platform UI (`{baseDir}/references/video-capture.md` > Hide the platform UI). The script returns the camera to third person before each still; after a free-camera still it keeps that direction until a `move_to(look=…)` turns it. The rules for moving the player, cheats and dev overlays are the video ones: `{baseDir}/references/video-capture.md` > rung 2.
+
+What these stills cover: every signature moment the player can reach, NPCs and other `AvatarShape`s, particles, tweens, UI moments. What they do not: a clean hero plate with room for the title (key art, below) and the Foundation's "people playing, no overlays" screenshot with real players in it: it needs other people in the world, which only the creator can bring, so it goes on the shot list for them (`capture_play.py still` can take it from their Explorer while they play).
+
+## Blender renders
+
+Use for key art, and for the stills when no Explorer can run (no desktop client on this machine, the creator is using it, the scene does not load). Say in the README which source each image came from.
 
 All commands run from the scene root. `B=/Applications/Blender.app/Contents/MacOS/Blender` (macOS; Windows `"C:\Program Files\Blender Foundation\Blender 5.1\blender.exe"`; Linux `blender`; or find the binary as in `{baseDir}/../add-3d-models/references/blender-authoring.md`). Needs **Blender 4.2 or newer**: clip mode uses the EEVEE that shipped in 4.2 (the script picks `BLENDER_EEVEE_NEXT` on 4.2–4.5 and `BLENDER_EEVEE` on 5.x by itself). Tested with Blender 5.1 and Pillow 12.
 
@@ -12,8 +32,6 @@ All commands run from the scene root. `B=/Applications/Blender.app/Contents/MacO
 | `$B -b -P promote/tools/render_shots.py -- keyart`           | `images/keyart/<KEYART_SHOT>_<w>x<h>.png`  | `KEYART_SIZES`, 160 samples           |
 | `$B -b -P promote/tools/render_shots.py -- clip preview <shot>` | `images/preview/<shot>_clip.mp4`      | 640×360, EEVEE, `CLIP_SECONDS` (6 s) at 30 fps |
 | `$B -b -P promote/tools/render_shots.py -- clip <shot …>`    | `clips/<shot>.mp4`                         | 1920×1080, EEVEE 16 samples (`CLIP_SAMPLES`), same length; shot names required; opt-in, for post videos only (`{baseDir}/references/video-posts.md`) |
-
-Measured on Apple Silicon (Metal + CPU)
 
 The whole-interior case is the common one for Creator Hub scenes (one big GLB, the scene's own lamp rig reproduced). Plan on 2–3 minutes per final and split the pass into one or two shots per command, or background it. Run one Blender process at a time: two or three Cycles renders of a large outdoor region side by side crashed the creator's machine twice and the key-art plate alone took three hours (owner report, 2026-11-06). Each `RENDERED` line reports its seconds, so time the first final before launching the rest; `TIME_LIMIT` in the script caps every Cycles still, so a runaway shot stops and prints its time instead of holding the machine.
 
@@ -52,7 +70,7 @@ Read every preview PNG (combine them into one contact sheet with Pillow if there
 
 ## What cannot be rendered
 
-`AvatarShape` entities (NPCs, copies of the player, the player) are assembled from wearables at runtime in the Explorer. There is no GLB. Route them to footage. Effects that exist only at runtime (`ParticleSystem`, `Tween` motion, video screens, UI) render as nothing or as a static mesh. Pick other moments for stills.
+`AvatarShape` entities (NPCs, copies of the player, the player) are assembled from wearables at runtime in the Explorer. There is no GLB. Take them as in-world stills, or route them to footage. Effects that exist only at runtime (`ParticleSystem`, `Tween` motion, video screens, UI) render as nothing or as a static mesh. Pick other moments for stills.
 
 ## Key art
 
@@ -74,4 +92,5 @@ Read every preview PNG (combine them into one contact sheet with Pillow if there
 - X header 1500×500: the middle band of the landscape plate, wordmark on `x_header_logo` side.
 - Quote cards 1080×1080: render, bottom gradient, small `quote_tag` label in the accent colour, the line in upper-case DIN at 92 px (~28 characters per line), and a small wordmark bottom right. The script warns when a line is too wide. Break it with `\n`.
 - Event-page banners (optional, `"event_banners": true` or `--events`): 1340×670 from the landscape key art and 716×1814 from the square one, wordmark at `keyart_logo_y`. Saved as progressive JPEG, stepping quality down from 92 by 4 until each file is ≤ 500,000 bytes. The script warns if it can't get there. The tall banner is a narrow centre strip, so check the subject survives the crop.
+- The 1080×1920 key art (expanded kit) posts to Instagram and TikTok Stories, whose own UI covers the top 250 px and the bottom 320 px, and TikTok's buttons the right edge (x ≥ 960, y 700–1500). Keep the lockup clear of them (`keyart_logo_y`), and leave an empty band around y 1010–1430 when the creator plans a native sticker (poll, question, link) on top.
 - Read the composed images: the logo must sit off the subject, lines must not overflow, and the tag must not collide with props.

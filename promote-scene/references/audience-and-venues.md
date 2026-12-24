@@ -26,7 +26,7 @@ Do this after the context gather (SKILL.md step 1) and before `posts.json`. Fill
 
 Sources, best first:
 
-1. **`design/gdd.md` §8 "Audience & Comparables"**: the primary player described through experience ("for players who already enjoy …"), how the first group arrives, "deliberately not for", and the two comparables. Treat `[agent-decided]` and `TBD` lines as `assumed`, not `gdd`.
+1. **The audience section of `design/gdd.md`** (§8 "Audience & Comparables" in a proposal GDD): the primary player described through experience ("for players who already enjoy …"), how the first group arrives, "deliberately not for", and the two comparables. Treat `[agent-decided]` and `TBD` lines as `assumed`, not `gdd`.
 2. **`design/promo-brief.md`** (question 4, audience and comparables) → `brief`.
 3. **The repo**: genre, mechanics, player count, mood, named inspirations in `design/references.md` → `repo` (these prove the game, not the people; use them to pick candidate venues).
 4. **The creator, this session** → `creator`. When the GDD and brief are silent, ask the four questions from the deck, one or two at a time, each with a suggested answer: *Which subreddit, Discord or meetup are they in right now?* · *What are they playing this week?* · *What did they last complain about, in their own words?* · *Who do they trust?* Also ask what they care about outside games. Offer to proceed on assumptions if they prefer; mark those `assumed`.
@@ -56,6 +56,16 @@ A venue is a specific named place: `r/LiminalSpace`, `#showcase in the Backrooms
 - `verified`: the date you read the rules.
 
 Outside Reddit, the same fields apply to Discord servers, forums, Steam-adjacent communities, newsletters, local meetups, and the Decentraland ones (the Decentraland DAO and community Discords, the weekly community calls, the Events page). Include at least one place that is about the players' outside interest, not about games.
+
+### Language
+
+Read which language each venue writes in while reading its rules, and record it as `lang` on the venue when it is not the kit's (`"pt-BR"`, `"es"`; the regional code when the venue is regional). Then:
+
+- **Write that venue's post in that language, natively.** Start from the venue's own posts (the `modelled_on` ones), their slang and their length, not from the English post. A translated post reads as an outsider's, and the room notices.
+- **Give it a `gloss`**: what the post says, in the kit's language. The creator must know what they sign.
+- **Ask the creator once: who answers the replies in that language?** If nobody on the team can, say so in the plan and keep that venue for listening; a post that cannot be followed up in its language burns the room. If nobody fluent has read the copy, mark it `[CHECK: read by a native speaker]`.
+- **Do not imply the game is localised.** In-game lines stay as the game shows them, and when the game has no text in that language the post says so in one line.
+- Tags in that language go in `hashtags.by_lang`; schema in `posts-guide.md` > Languages.
 
 ### Research recipe (what actually answers, measured on the Eeireport kit, 2026-10-22)
 
@@ -98,6 +108,7 @@ For each Short write:
 
 Audience fit over trend: a format from r/gaming's front page is not a model for a Short aimed at people who post empty-corridor photos. Pick the format from what *they* watch (`audience.likes`, `audience.trusts`).
 
+
 ## The plan (`plan`)
 
 Short, concrete, this scene only. It renders as the page's last section and in `copy.md`.
@@ -114,5 +125,5 @@ Report behaviour, not reach, in every follow-up: new players → completed the l
 
 - Invent a community, a rule, a member count or a "top post". Everything in `venues` and `modelled_on` carries a URL from this session's search, or a `[CHECK]`.
 - Post for the creator, create accounts, or write anything meant to hide that the creator made the game.
-- Replace the GDD's audience with its own. When §8 exists and is confirmed, `who` and `not_for` are quoted from it; research adds venues and words, not a new target.
+- Replace the GDD's audience with its own. When that section exists and is confirmed, `who` and `not_for` are quoted from it; research adds venues and words, not a new target.
 - Promise results. The plan is an experiment with a stop rule, and the page says so.

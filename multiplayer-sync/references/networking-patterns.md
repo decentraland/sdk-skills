@@ -29,7 +29,7 @@ executeTask(async () => {
 })
 ```
 
-### Reconnection with Exponential Backoff
+### Reconnection with Backoff
 
 ```typescript
 import { executeTask, timers } from '@dcl/sdk/ecs'
@@ -50,7 +50,7 @@ executeTask(async () => {
 		ws.onclose = () => {
 			if (reconnectAttempts < maxReconnectAttempts) {
 				reconnectAttempts++
-				timers.setTimeout(connect, 1000 * reconnectAttempts) // exponential backoff
+				timers.setTimeout(connect, 1000 * reconnectAttempts) // wait longer after each failure
 			}
 		}
 
@@ -62,6 +62,8 @@ executeTask(async () => {
 	connect()
 })
 ```
+
+A reconnect needs the listeners again: register `onmessage`/`onclose` (or a client library's room callbacks) inside `connect()`, on each new connection. A service that sets its "initialized" flag before it has a connection can never be initialized again, and its later calls register nothing without an error; set the flag only after setup succeeds, and clear it on disconnect.
 
 ### Heartbeat Pattern
 
@@ -133,10 +135,11 @@ executeTask(async () => {
 ```typescript
 executeTask(async () => {
 	try {
-		const response = await fetch('https://api.example.com/submit', {
+		// A plain fetch proves nothing about who sent it: fine for public data, never for scores or rewards
+		const response = await fetch('https://api.example.com/guestbook', {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ username: 'player123', score: 1500 }),
+			body: JSON.stringify({ message: 'Hello from the plaza' }),
 		})
 		const result = await response.json()
 		console.log('Submission result:', result)
@@ -188,7 +191,7 @@ type SpawnMessage = {
 }
 
 type ChatMessage = {
-	sender: string
+	// No sender field: anything in the payload is written by the sending client
 	text: string
 	timestamp: number
 }
@@ -206,10 +209,21 @@ bus.on('spawn', (message: SpawnMessage) => {
 	})
 })
 
-bus.on('chat', (msg: ChatMessage) => {
-	console.log(`[${msg.sender}]: ${msg.text}`)
+bus.on('chat', (msg: ChatMessage, sender: string) => {
+	// Use the sender the callback receives, never an address inside the payload.
+	// Your own emit() is delivered locally with sender 'self', not your address.
+	console.log(`[${sender}]: ${msg.text}`)
 })
 ```
+
+Every field of a `MessageBus` payload is chosen by the client that sent it. Don't put a player's address in the payload and act on it (claiming a seat, releasing someone else's): a modified client can name anyone. Use the `sender` argument for display, and move anything that matters (seats, scores, ownership) to a server.
+
+On receive, treat the payload as hostile input:
+- **Shape and range.** Check each field's type; clamp numbers, cap string length, accept only listed enum values. An index into a local table is bounds-checked *before* anything is created, or the handler throws halfway and leaks what it already built.
+- **Asset paths.** Accept only paths inside the scene's own folder (a prefix such as `assets/` and no `..`), never a URL: a remote client must not point yours at arbitrary content.
+- **Volume.** Rate-limit per `sender`, force an expiry on anything shown on screen, and cap any list a message can grow (a queue, a set of names).
+- **Lifetime.** Remove what a player's messages created when that player leaves (**multiplayer-sync** → *Player Enter/Leave Events*); a "release" message alone is never guaranteed to arrive.
+- **Errors.** `on()` runs your handler inside `try { … } catch (_) {}`, so an exception in it disappears without a log line. Wrap the body in your own `try/catch` that logs.
 
 ## Architecture Patterns
 
@@ -221,12 +235,6 @@ Apply changes locally immediately, then let sync propagate. With `syncEntity`, l
 // Player clicks a door — update locally, sync handles the rest
 Transform.getMutable(door).rotation = Quaternion.fromEulerDegrees(0, 90, 0)
 ```
-
-### Authority Models
-
-- **Decentralized (syncEntity):** Any player can mutate synced components. Good for simple shared objects.
-- **Authoritative server (WebSocket):** Server validates and broadcasts state. Use for competitive games, economies, or anti-cheat.
-- **Hybrid:** Use `syncEntity` for world objects, WebSocket for game logic validation.
 
 ### syncEntity identity: stable IDs vs auto IDs
 
@@ -284,6 +292,8 @@ When a client drives a synced entity through client→server messages and then w
 - For all other clients: render purely from the synced entity.
 
 This keeps the acting player's feedback instant while the authoritative state still arrives via sync for everyone.
+
+**Every refusal must undo the prediction.** When a server request applied locally first (an item bought, a pickup hidden, tokens spent) comes back refused, or never comes back, re-fetch the authoritative state instead of patching the local copy; otherwise the player keeps a purchase that never happened until some later success. Send only the intent (`{ itemId, quantity }`, never the price the UI computed). Route every request of a kind through one function that keeps a pending set keyed by target id, so spam clicks during the round trip send one request. Clear a pending mark when fresh state confirms it, or after a timeout, not wholesale on any reply: a refetch for another target can land first.
 
 ### Multiplayer Testing
 

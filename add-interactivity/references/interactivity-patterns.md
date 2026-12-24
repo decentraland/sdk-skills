@@ -89,7 +89,8 @@ pointerEventsSystem.onProximityDown(
     opts: {
       button: InputAction.IA_PRIMARY,
       hoverText: 'Press E',
-      maxDistance: 5,
+      maxDistance: 3,
+      maxPlayerDistance: 3, // the mobile app reads only this one
     },
   },
   () => { console.log('Player pressed button near entity') }
@@ -101,7 +102,8 @@ pointerEventsSystem.onProximityUp(
     opts: {
       button: InputAction.IA_PRIMARY,
       hoverText: 'Release E',
-      maxDistance: 5,
+      maxDistance: 3,
+      maxPlayerDistance: 3, // the mobile app reads only this one
     },
   },
   () => { console.log('Player released button near entity') }
@@ -109,11 +111,14 @@ pointerEventsSystem.onProximityUp(
 ```
 
 ### Proximity Enter and Leave
+
+Desktop only: the mobile app never fires these. Use a `TriggerArea` for anything a mobile player needs.
+
 ```typescript
 pointerEventsSystem.onProximityEnter(
   {
     entity: myEntity,
-    opts: { button: InputAction.IA_POINTER, hoverText: 'Nearby', maxDistance: 5 },
+    opts: { button: InputAction.IA_POINTER, hoverText: 'Nearby', maxDistance: 3 },
   },
   () => { console.log('Player entered proximity') }
 )
@@ -121,7 +126,7 @@ pointerEventsSystem.onProximityEnter(
 pointerEventsSystem.onProximityLeave(
   {
     entity: myEntity,
-    opts: { button: InputAction.IA_POINTER, hoverText: 'Nearby', maxDistance: 5 },
+    opts: { button: InputAction.IA_POINTER, hoverText: 'Nearby', maxDistance: 3 },
   },
   () => { console.log('Player left proximity') }
 )
@@ -132,7 +137,7 @@ pointerEventsSystem.onProximityLeave(
 pointerEventsSystem.onProximityDown(
   {
     entity: doorEntity,
-    opts: { button: InputAction.IA_PRIMARY, hoverText: 'Open door', maxDistance: 5, priority: 2 },
+    opts: { button: InputAction.IA_PRIMARY, hoverText: 'Open door', maxDistance: 3, maxPlayerDistance: 3, priority: 2 },
   },
   () => { console.log('Door activated') }
 )
@@ -140,7 +145,7 @@ pointerEventsSystem.onProximityDown(
 pointerEventsSystem.onProximityDown(
   {
     entity: floorEntity,
-    opts: { button: InputAction.IA_PRIMARY, hoverText: 'Step here', maxDistance: 5, priority: 1 },
+    opts: { button: InputAction.IA_PRIMARY, hoverText: 'Step here', maxDistance: 3, maxPlayerDistance: 3, priority: 1 },
   },
   () => { console.log('Floor activated') }
 )
@@ -170,7 +175,7 @@ const openRot = Quaternion.fromEulerDegrees(0, 90, 0)
 pointerEventsSystem.onProximityDown(
   {
     entity: door,
-    opts: { button: InputAction.IA_PRIMARY, hoverText: 'Open / Close', maxDistance: 5, priority: 1 },
+    opts: { button: InputAction.IA_PRIMARY, hoverText: 'Open / Close', maxDistance: 3, maxPlayerDistance: 3, priority: 1 },
   },
   () => {
     if (isDoorOpen) {
@@ -190,7 +195,7 @@ For more control, use the system-based approach with `InteractionType.PROXIMITY`
 
 > **Warning:** `interactionType` is a field of the pointer event entry — a sibling of `eventType` and `eventInfo`, NOT a field inside `eventInfo`. Placing it inside `eventInfo` is silently ignored and the event defaults to `InteractionType.CURSOR`.
 >
-> For range, set `maxDistance` inside `eventInfo`: it is **avatar distance** (default `10`) on both the cursor and the proximity path. `maxPlayerDistance` is a `[DEPRECATED]` alias of it (larger of the two wins if both are set). `maxCameraDistance` measures from the active camera and is **ignored entirely on the proximity path**. See `add-interactivity/SKILL.md` > "Distance rules".
+> For range, set `maxDistance` inside `eventInfo`: it is **avatar distance** on both paths (default `10` for the cursor; for proximity, 3 m on desktop, default and ceiling). `maxPlayerDistance` is a `[DEPRECATED]` alias of it (larger of the two wins if both are set). On the proximity path also set `maxPlayerDistance` to the same value: the mobile app reads only that one there and treats it as 0 when unset. `maxCameraDistance` measures from the active camera and is **ignored entirely on the proximity path**. See `add-interactivity/SKILL.md` > "Distance rules".
 
 ```typescript
 import { PointerEvents, InteractionType, inputSystem, PointerEventType } from '@dcl/sdk/ecs'
@@ -203,7 +208,8 @@ PointerEvents.create(myEntity, {
       eventInfo: {
         button: InputAction.IA_PRIMARY,
         hoverText: 'Press E',
-        maxDistance: 5,
+        maxDistance: 3,
+        maxPlayerDistance: 3, // the mobile app reads only this one
       },
     },
   ],
@@ -229,7 +235,7 @@ PointerEvents.create(myEntity, {
     {
       eventType: PointerEventType.PET_DOWN,
       interactionType: InteractionType.PROXIMITY,
-      eventInfo: { button: InputAction.IA_SECONDARY, hoverText: 'Press F nearby', maxDistance: 5 },
+      eventInfo: { button: InputAction.IA_SECONDARY, hoverText: 'Press F nearby', maxDistance: 3, maxPlayerDistance: 3 },
     },
   ],
 })
@@ -253,7 +259,7 @@ Transform.create(area, {
 })
 
 triggerAreaEventsSystem.onTriggerEnter(area, (event) => {
-  console.log('Entity entered trigger:', event.trigger.entity)
+  console.log('Entity entered trigger:', event.trigger?.entity)
 })
 
 triggerAreaEventsSystem.onTriggerExit(area, () => {
@@ -365,7 +371,7 @@ raycastSystem.removeRaycasterEntity(myEntity)
 
 ### Component-Based Raycasting
 ```typescript
-import { engine, Raycast, RaycastResult, RaycastQueryType } from '@dcl/sdk/ecs'
+import { ColliderLayer, engine, Raycast, RaycastResult, RaycastQueryType } from '@dcl/sdk/ecs'
 import { Vector3 } from '@dcl/sdk/math'
 
 const rayEntity = engine.addEntity()
@@ -373,6 +379,7 @@ Raycast.create(rayEntity, {
   direction: { $case: 'localDirection', localDirection: Vector3.Forward() },
   maxDistance: 16,
   queryType: RaycastQueryType.RQT_HIT_FIRST,
+  collisionMask: ColliderLayer.CL_POINTER | ColliderLayer.CL_PHYSICS, // the default differs per client
   continuous: false
 })
 
@@ -392,7 +399,8 @@ raycastSystem.registerGlobalDirectionRaycast(
     entity: engine.CameraEntity,
     opts: {
       direction: Vector3.rotate(Vector3.Forward(), Transform.get(engine.CameraEntity).rotation),
-      maxDistance: 16
+      maxDistance: 16,
+      collisionMask: ColliderLayer.CL_POINTER | ColliderLayer.CL_PHYSICS // default is CL_PHYSICS only
     }
   },
   (result) => {
@@ -400,6 +408,44 @@ raycastSystem.registerGlobalDirectionRaycast(
   }
 )
 ```
+
+### Hit volumes on players (shooters)
+
+A ray that hits another player's avatar on `CL_PLAYER` reports no `entityId` (unity-explorer `ExecuteRaycastSystem.DoesHitColliderQualify`: "No CRDT entity ID to report for a remote avatar"), so it cannot tell whom it hit. Give each enemy avatar invisible colliders of your own, on a custom layer, and cast against that layer:
+
+- An `AvatarAttach` anchor per volume (`AAPT_HIP` for the body, `AAPT_HEAD` for the head), and the collider on a **child** of the anchor: the Explorer overwrites the anchor's own position and rotation (**player-avatar** → *Avatar Attachments*).
+- The colliders on `ColliderLayer.CL_CUSTOM1` only. Without `CL_PHYSICS` they never block or lift anyone; the default (no layer passed) is `CL_POINTER | CL_PHYSICS`.
+- The layer is the **4th** argument of `MeshCollider.setCylinder(entity, radiusBottom?, radiusTop?, colliderLayers?)` and the 2nd of `setBox`, `setSphere` and `setPlane`. `setCylinder(e, ColliderLayer.CL_CUSTOM1)` type-checks and builds a solid cylinder of radius 256 on the default layers.
+- Cast with `collisionMask: CL_CUSTOM1 | CL_PHYSICS` so walls stop the shot, and `RQT_QUERY_ALL`, because the head box sits inside the top of the body volume and the ray reaches the body first. Sort `hits` by `length`; the nearest wall hit closer than a volume blocks it.
+- Volumes only on enemies, created when a round starts and removed when it ends or the player leaves; keep a `Map<Entity, address>` to resolve a hit.
+
+```typescript
+import { AvatarAnchorPointType, AvatarAttach, ColliderLayer, engine, Entity, MeshCollider, Transform } from '@dcl/sdk/ecs'
+import { Vector3 } from '@dcl/sdk/math'
+
+export const HIT_LAYER = ColliderLayer.CL_CUSTOM1
+export const hitOwner = new Map<Entity, { address: string; part: 'body' | 'head' }>()
+
+export function addHitVolumes(address: string): Entity[] {
+  const bodyAnchor = engine.addEntity()
+  AvatarAttach.create(bodyAnchor, { avatarId: address, anchorPointId: AvatarAnchorPointType.AAPT_HIP })
+  const body = engine.addEntity()
+  Transform.create(body, { parent: bodyAnchor, scale: Vector3.create(1.2, 1.8, 1.2) }) // unit cylinder: 1 m tall, 1 m wide
+  MeshCollider.setCylinder(body, 0.5, 0.5, HIT_LAYER) // layer 4th
+
+  const headAnchor = engine.addEntity()
+  AvatarAttach.create(headAnchor, { avatarId: address, anchorPointId: AvatarAnchorPointType.AAPT_HEAD })
+  const head = engine.addEntity()
+  Transform.create(head, { parent: headAnchor, position: Vector3.create(0, 0.1, 0), scale: Vector3.create(0.6, 0.6, 0.6) })
+  MeshCollider.setBox(head, HIT_LAYER) // layer 2nd
+
+  hitOwner.set(body, { address, part: 'body' })
+  hitOwner.set(head, { address, part: 'head' })
+  return [body, bodyAnchor, head, headAnchor] // remove all four (and the map entries) when the round ends
+}
+```
+
+Sizes are a starting point: draw the volumes with a translucent `MeshRenderer` while tuning, and size them generously, since the shooter sees the target where it was a moment ago. For an `AvatarShape` NPC, parent the volumes to the NPC entity itself (offsets from its feet). The server re-checks each claimed hit: **authoritative-server** → `references/server-patterns.md` → *Hit and projectile claims (shooters)*.
 
 ---
 

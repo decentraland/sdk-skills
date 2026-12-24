@@ -1,6 +1,6 @@
 # Embedded emotes (shipped inside the Explorer)
 
-These 21 emotes ship in the Explorer client binary, so they need no catalyst fetch. Play them by id from a scene with `triggerEmote` on the player, or by setting `emotes` / `expressionTriggerId` on an `AvatarShape` (API details in **player-avatar**). Ids are **case-sensitive exactly as written**.
+These 21 emotes ship in the Explorer client binary, so they need no catalyst fetch. Play them by id from a scene with `triggerEmote` on the player, or by setting `emotes` / `expressionTriggerId` on an `AvatarShape` (API details in **player-avatar**). Write each id with the casing listed.
 
 **Loop** is each entry's own `loop` flag (`Emote.IsLooping()` → `metadata.emoteDataADR74.loop`). A looping emote **holds its pose indefinitely with no re-trigger**; a non-looping one plays through once and the avatar returns to idle.
 

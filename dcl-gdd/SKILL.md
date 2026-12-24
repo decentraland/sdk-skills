@@ -1,6 +1,6 @@
 ---
 name: dcl-gdd
-description: "Help design a Decentraland game or experience: brainstorm, develop mechanics and atmosphere, explore a core loop, audit an idea, write or revise a GDD, or resume from notes and a built scene. Use for game-design questions about player experience, audience and acquisition, readability, social play, retention, mobile or scope, or when a build request describes a game (a goal, an opponent, a win or lose condition), to keep a basic design record from the first build. General design is the default; Creator Success proposals are an optional route. Pairs with the optional dcl-prototype skill for playable exploration and focused tests."
+description: "Design a Decentraland game or experience: brainstorm, develop or audit a mechanic, loop or idea, work on audience, readability, social play, retention, mobile or scope, write or resume a GDD, or prepare a Creator Success proposal. Also load when a build request describes a game (a goal, an opponent, a win or lose condition). Playable tests → dcl-prototype; marketing and first players → promote-scene."
 ---
 
 # Game Design in Decentraland
@@ -126,7 +126,7 @@ with its actual structure; refresh on request or concluding finalization, not af
 
 ## Files
 
-For specialist advice about core actions, boredom, mood, horror, challenge, space, latency,
+For specialist advice about core actions, boredom, mood, horror, challenge, combat, space, latency,
 return visits, social play or mobile, consult the [topic index](references/topic-index.md)
 and read the matching guide before advising. Use already loaded guides; the index is not an
 agenda or a request to read the whole library. Program-specific quotas apply only to proposals.

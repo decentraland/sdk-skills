@@ -1,11 +1,25 @@
 ---
 name: multiplayer-sync
-description: Serverless (peer-to-peer) multiplayer in Decentraland with CRDT syncEntity and MessageBus. Use when the user wants synced entities, shared world state, broadcast events, player-to-player communication without a server, or to test a scene with two local players. For server-authoritative state, anti-cheat or persistence see authoritative-server.
+description: "Serverless multiplayer in Decentraland: syncEntity and MessageBus. Use for shared state or events between players, deciding what is shared and what runs per visitor, a third-party realtime server (Colyseus and similar), or testing with two local players. Anti-cheat, validation or persistence → authoritative-server."
 ---
 
 # Multiplayer Synchronization in Decentraland
 
 > **Smart wearables:** none of this works there — no `syncEntity`, no `MessageBus`. Only the wearer's avatar position and emotes reach other players; anything else needs a third-party server. See **smart-wearables** → Multiplayer.
+
+## Shared or per-visitor? Decide first
+
+Every scene is a shared space: other visitors are there, and they watch each other play. Before writing the core state of a game or activity (the round, the puzzle, an NPC's behaviour, a race), decide which it is and record it in the design:
+
+1. **Per-visitor instance.** Each client runs its own copy and syncs nothing. Say so in `display.description` and on screen ("solo run: other visitors play their own"), because others otherwise see a player react to things they can't see. Optionally hide other avatars inside the play area (`AvatarModifierArea` with `AMT_HIDE_AVATARS` and the local player's own address in `excludeIds`, so each visitor still sees themself: **player-avatar** → Avatar Modifier Areas) or give each visitor their own spot. A social space never runs its shared content this way.
+2. **Shared.** Shared game state lives on an authoritative server, which validates every input: **authoritative-server**. Serverless `syncEntity` (below) suits shared props where a conflicting write is harmless (a door, a light, a decoration).
+
+A shared NPC that routes around obstacles needs one owner that moves it: **npc-navigation** → `references/movement-and-recovery.md` → *Choose who moves shared NPCs* (server-run recipe: [Move an NPC on the Multiplayer Server](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/authoritative-navigation.md)).
+
+For a shared game:
+
+- **Don't build host election over `MessageBus`.** Host election, clock offsets from `Date.now()` and "trust whoever is host" built on messages break under loss, late joiners and two clients that both think they are host. Put the state on the server.
+- **A shared mode ships only after it has run with two clients**, joining and leaving mid-round (*Multiplayer Testing* below). A network layer never run with two real clients, or shipped switched off behind a flag, is a per-visitor scene that doesn't say so.
 
 ## Sync Strategy Decision Tree
 
@@ -13,19 +27,22 @@ Choose the right networking approach based on what you need:
 
 | Strategy           | Use When                                                             | Persistence                                                                                                                                          | Example                                         |
 | ------------------ | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| `syncEntity`       | Shared state that all players see and that persists for new arrivals | Yes — state survives player join/leave, but only as long as at least one player remains in the scene. The state resets as soon as the scene is empty | Doors, switches, scoreboards, elevators         |
+| `syncEntity`       | Shared state that all players see and that persists for new arrivals | Yes — state survives player join/leave, but only as long as at least one player remains in the scene. The state resets as soon as the scene is empty | Doors, switches, elevators                      |
 | `MessageBus`       | Ephemeral events that only matter in the moment                      | No — late joiners miss past messages                                                                                                                 | Chat messages, sound effects, particle triggers |
-| `fetch` / REST API | Reading or writing data to an external server                        | Server-dependent                                                                                                                                     | Leaderboards, inventory, external game state    |
-| `signedFetch`      | Authenticated requests that prove player identity                    | Server-dependent                                                                                                                                     | Claiming rewards, submitting verified scores    |
+| `fetch` / REST API | Reading or writing data to an external server                        | Server-dependent                                                                                                                                     | Weather, prices, an external service's state    |
+| `signedFetch`      | Authenticated requests that prove player identity                    | Server-dependent                                                                                                                                     | Calling your own backend as the player          |
 | `WebSocket`        | Real-time bidirectional communication with a server                  | Connection-dependent                                                                                                                                 | Live game servers, real-time chat.              |
 
 **Decision flow:**
 
+0. Can every client work it out without a message, from something they already share? --> sync nothing. Two common cases:
+   - **From the clock.** Every scene has `Date.now()`: ambient loops and scheduled events take their phase from `Date.now() % periodMs`. A shuffle every client agrees on takes its seed from `Math.floor(Date.now() / intervalMs)`. Late joiners are right automatically. Device clocks differ by seconds, so keep this to cosmetic state, and lock a choice once it is on screen rather than re-picking it at the next block boundary.
+   - **From what the platform already replicates.** An emote playing on any avatar, remote ones included, is in `AvatarEmoteCommand` on that avatar's entity (**player-avatar**).
 1. Does every player need to see the same state, including late joiners? --> `syncEntity`
 2. Is it a fire-and-forget event only for players currently in the scene? --> `MessageBus`
-3. Do you need the information to be persisted even after all players leave, or to run secure validations on that information? --> `fetch` or `signedFetch`
+3. Do you need the information to be persisted even after all players leave, or validated (scores, rewards, inventory)? --> the Multiplayer Server (**authoritative-server**), or `signedFetch` to a backend you already run
 4. Do you need continuous real-time server communication? --> `WebSocket`
-5. Combine approaches freely: use `syncEntity` for world state, `MessageBus` for effects, and `fetch` for persistence.
+5. Combine approaches freely: use `syncEntity` for world state, `MessageBus` for effects, and the Multiplayer Server for persistence.
 
 ---
 
@@ -111,7 +128,7 @@ function addScore(points: number) {
 }
 ```
 
-> **Use `Schemas.Int64` for timestamps and other large numbers.** `Schemas.Number` / `Schemas.Int` corrupt values over 13 digits (like `Date.now()`) — always store such values in `Schemas.Int64` (as `lastUpdated` above does).
+> **Use `Schemas.Int64` for timestamps and other large numbers.** `Schemas.Number` and `Schemas.Float` are 32-bit floats: a `Date.now()` value comes back rounded to the nearest 131,072 ms (up to ±65 s off), so a timeline synced from it drifts by up to a minute. `Schemas.Int` is a 32-bit integer and overflows. `Schemas.Int64` holds such values exactly (as `lastUpdated` above does); it serializes through `BigInt`, so round first: a fractional value throws. A field clients compare to detect a new version (`if (state.updatedAt === shown) return`) is the case that fails silently: as a `Schemas.Number` holding `Date.now()`, two updates up to about two minutes apart can round to the same value, and the second is never shown. Use a counter the writer increments (`version: Schemas.Int`) for change detection.
 
 **Custom schemas must be deterministic:** the same component name must map to the same schema across all clients.
 
@@ -221,11 +238,13 @@ engine.addSystem(() => {
 
 **Note:** The function is spelled `isStateSyncronized` (not "Synchronized") in the SDK.
 
+**The first synced state a late joiner reads is history, not news.** A spin result, a winner or a round counter that arrives with the initial sync describes something that already happened. Snap the scene to it with no animation, sound or "YOU WON", and play an effect only when the value changes after that first read (keep a counter or nonce in the synced component and compare against the value seen at sync). Creator Fund review 2026-12: late joiners were shown a win banner for a spin they never saw.
+
 ---
 
 ## MessageBus
 
-Send custom messages between players (fire-and-forget, no persistence). The SDK marks `MessageBus` `@deprecated` and the docs say it may be removed in a future version; it still works. Use `syncEntity` for anything late joiners need (the docs' recommendation for most cases), and keep `MessageBus` for transient effects.
+Send custom messages between players (fire-and-forget, no persistence). The SDK marks `MessageBus` `@deprecated` and the docs say it may be removed in a future version; it still works. Use `syncEntity` for anything late joiners need (the docs' recommendation for most cases), and keep `MessageBus` for transient effects. In an `authoritativeMultiplayer` scene the mobile app sends every MessageBus message to the auth server only, so relay effects through the server: **authoritative-server** → *MessageBus is client-only*.
 
 ```typescript
 import { MessageBus } from '@dcl/sdk/message-bus'
@@ -239,7 +258,9 @@ bus.on('hit', (data: { damage: number }) => {
 bus.emit('hit', { damage: 10 })
 ```
 
-> **Authoritative-server scenes:** construct `MessageBus` only inside the client branch (`if (!isServer())`); a module-scope `new MessageBus()` fails on the server. Use `registerMessages` instead: **authoritative-server** → Messages.
+**Every received payload is written by another client**, and `on()` swallows any exception your handler throws, without a log line. Validate each payload, take identity from the callback's `sender` argument, and wrap the handler body in your own `try/catch` that logs: `{baseDir}/references/networking-patterns.md` → *MessageBus Typed Payloads*.
+
+> **Authoritative-server scenes:** call `.on()` only inside the client branch (`if (!isServer())`, from `main()`); the comms subscription it starts fails on the server. Use `registerMessages` instead: **authoritative-server** → Messages.
 
 ### syncEntity vs MessageBus
 
@@ -286,11 +307,15 @@ For communicating with your own backend (leaderboards, game state persistence, p
 
 See the **scene-runtime** skill for full `fetch` and `signedFetch` patterns.
 
+**A score your backend ranks must not come from the request body.** Anyone can send your endpoint any body, with any `address` or `score` in it. The server takes the player's identity from the verified `signedFetch` headers (the signer of the `x-identity-auth-chain-*` chain), never from the body or a query string, and times or recomputes the result itself: the client reports what happened (run started, run finished), never the time or score. Checks the server needs besides the signature: **scene-runtime** → *Your own backend*. With a Multiplayer Server, the same recipe without HTTP: **authoritative-server** → `references/server-patterns.md` → *Server-timed runs*.
+
 ---
 
 ## WebSocket Connections
 
 WebSocket connect, reconnect with backoff, heartbeat and message format: `{baseDir}/references/networking-patterns.md`. Raw `WebSocket` API in the scene runtime: **scene-runtime**.
+
+A browser-oriented realtime client library (a Colyseus or similar SDK) runs in the scene only after you supply the browser globals it expects and do its matchmaking with `signedFetch`. Wiring, identity, remote visuals driven by state changes, and reconnection: `{baseDir}/references/third-party-realtime-client.md`. Read it before adding such a library.
 
 ---
 
@@ -309,20 +334,26 @@ onLeaveScene((userId) => {
 })
 ```
 
-### SDK Observables (low-level)
+Both fire repeatedly, for the local player too: the local player is tracked by position against the scene's parcels (SDK 7.34.0+), so `onEnterScene` fires each time they step onto the parcels and `onLeaveScene` each time they step off; remote players are tracked by their `PlayerIdentityData` / `AvatarBase` components. That makes them usable for zone logic at the scene boundary (start a round on entry, pause it on exit), with one gap: a teleport away from a nearby scene may never fire `onLeaveScene`. An `@dcl/sdk@auth-server` build older than 7.34 still fires `onEnterScene` once for the local player and never `onLeaveScene`; check the installed version before relying on this. Timing details and that gap: **player-avatar** → `references/avatar-apis.md` → Scene Entry/Exit.
 
-The SDK also exposes lower-level observables (`onPlayerClickedObservable`, `onEnterSceneObservable`, `onLeaveSceneObservable`, `onRealmChangedObservable`, `onPlayerExpressionObservable`, `onProfileChangedObservable`) from `@dcl/sdk/observables`. These are the primitives underlying the `onEnterScene`/`onLeaveScene` helpers above.
+### SDK Observables (low-level, `[DEPRECATED]`)
+
+`@dcl/sdk/observables` also exports `onPlayerClickedObservable`, `onEnterSceneObservable`, `onLeaveSceneObservable`, `onPlayerConnectedObservable`, `onPlayerDisconnectedObservable`, `onRealmChangedObservable`, `onPlayerExpressionObservable` and `onProfileChanged`, all `[DEPRECATED]` SDK6 carry-overs. The enter/leave and connected/disconnected ones are fed by the `onEnterScene` / `onLeaveScene` helper above, so they fire for the local player on every walk in and out, not once per session. Use the helper.
 
 ## Remote players' Transforms are scene-relative
 
-Another player's `Transform` is in the same scene-relative frame as the local player's (desktop, and mobile app 1.15.0+), which is what distance checks, proximity leaderboards and follow cameras that iterate `PlayerIdentityData` rely on. Older mobile apps report world coordinates; the conditional conversion and the safety-critical rule are in **player-avatar** → *Remote players' positions are scene-relative*.
+Another player's `Transform` is in the same scene-relative frame as the local player's, which is what distance checks, proximity leaderboards and follow cameras that iterate `PlayerIdentityData` rely on. The safety-critical rule is in **player-avatar** → *Remote players' positions are scene-relative*.
 
 ## Per-player visuals are NOT automatically shared
 
 Some components that *look* multiplayer are evaluated or stored **per client**, so each player can see something different:
 
 - **`Billboard`** (camera-facing) is recomputed in each client, so every player sees it facing their own camera; it needs no `syncEntity`. A `Billboard` with a `targetEntity` faces that entity instead, so all players see it oriented the same way: use it when the orientation must agree (e.g. a sign pointing at a shared object). Details: **advanced-rendering** → *Billboard (Face the Camera)*.
-- **`AvatarNametag`** (the rank/role plate above an avatar, `@dcl/sdk` 7.28.0+) is client-local: writing it on a remote player's entity changes only what the writing client sees, and `syncEntity` cannot relay it (player entities are engine-owned). If every player should see the same plate on everyone, each client must compute and write the whole set itself. It is not rendered on mobile, so never make it the only carrier of information a player needs (**player-avatar** → *Custom Nametag Plates* → Gotchas).
+- **`AvatarNametag`** (the rank/role plate above an avatar, `@dcl/sdk` 7.28.0+) is client-local: writing it on a remote player's entity changes only what the writing client sees, and `syncEntity` cannot relay it (player entities are engine-owned). If every player should see the same plate on everyone, each client must compute and write the whole set itself. The mobile app never draws it on other players (local player and `AvatarShape` NPCs only, app 1.16.5+), so never make it the only carrier of information a player needs (**player-avatar** → *Custom Nametag Plates* → Gotchas).
+- **`AvatarShape` on a player entity** (scene wearables: a costume or uniform on a real player) shows only on the client that writes it, and nothing relays it. For everyone to see it, every client writes it on every player from synced state: each client syncs its own choice on an entity of its own (this skill), or an authoritative server validates the choices; both in **player-avatar** → `references/scene-wearables.md` → *Everyone sees it*.
+- **Engine-reserved entities never take a peer's write.** The SDK accepts messages for the root, player, camera and avatar entities only from the renderer (`@dcl/sdk` 7.36.0+, `@dcl/ecs` `systems/crdt/index.ts`), so a component another peer writes on `engine.PlayerEntity`, `engine.CameraEntity` or a player's entity is dropped on arrival. Sync on entities the scene creates.
+
+- **Most Creator Hub button, sign, effect and invisible-blocker Smart Items** change only for the player who triggered them; doors, chests, levers, seats, platforms and video screens sync. The list, and how to share one (the **Multiplayer** component, or `syncEntity`): **script-components** → `references/smart-items.md` → *Which items sync*.
 
 Two ways to make a client-local visual agree across clients:
 
@@ -363,6 +394,7 @@ For Decentraland Worlds that do not need multiplayer:
 | Sync ID collision                                        | Two entities share the same numeric sync ID                            | Use an enum to assign unique IDs to every predefined synced entity                                                                                                                              |
 | State not ready on join                                  | Reading synced state before sync completes                             | Guard with `if (!isStateSyncronized()) return` in your system                                                                                                                                   |
 | MessageBus messages lost                                 | Late joiner expecting past messages                                    | MessageBus is fire-and-forget. Use `syncEntity` for persistent state                                                                                                                            |
+| Local preview exits with `TypeError: message.recipients is not iterable` (`WsPeerUpdate.encode`) once clients exchange updates, and restarts in a loop | `@dcl/sdk-commands` older than 7.35.1 (auth-server builds included) relays through `@dcl/mini-comms`, and the scene's lockfile holds a `@dcl/protocol` build whose encoder throws on those updates | Run `npm update @dcl/protocol` in the scene (stays within its version ranges), or update `@dcl/sdk` to 7.35.1+. The Creator Hub runs that update itself when it opens or installs the scene |
 
 > **Need guaranteed consistency, server-side validation, or anti-cheat?** `syncEntity` and `MessageBus` are not entirely reliable — if it's important that all players see the same state change, see the **authoritative-server** skill for the headless server pattern. For a complete competitive game architecture (anti-cheat with server-side proximity validation, checkpoint-only Storage persistence, atomic component splits by change rate), see the Gem Rush reference scene ([`92,-9-authoritative-server-gem-rush`](https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/92,-9-authoritative-server-gem-rush)).
 

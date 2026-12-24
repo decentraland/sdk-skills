@@ -1,6 +1,6 @@
 ---
 name: avatar-animations
-description: Find or author avatar animations (scene emotes) - built-in emotes, the Creator Hub Avatar Animations pack, or a custom `_emote.glb` made in Blender on the official Decentraland rig, including upper-body (masked) clips and clips with props or particles. Use when the player's avatar must perform a pose or motion, or for work on the avatar rig. To play an existing emote see player-avatar; for model or prop clips see animations-tweens; for NPCs see npcs.
+description: "Find or author avatar animations (scene emotes): built-in emotes, the Creator Hub animation pack, or a custom `_emote.glb` made in Blender on the official rig, including upper-body clips and clips with props. Use when an avatar needs a new pose or motion. Playing an existing emote → player-avatar; model clips → animations-tweens."
 ---
 
 # Authoring Avatar Animations (Scene Emotes)
@@ -172,7 +172,7 @@ Legs, arms, head and props may leave the root cylinder — a kick or a cartwheel
 
 ## RULE: Loops must close; one-shots must land where the scene resumes
 
-- **Looping** clip: make the first and last keyframes **identical** (e.g. frame 1 and frame 121 for a 4 s loop) or the loop pops.
+- **Looping** clip: make the first and last keyframes **identical** (e.g. frame 1 and frame 121 for a 4 s loop) or the loop pops. Identical ends are not enough when the scene **re-triggers** the clip (an `AvatarShape` NPC plays custom clips once, so a held pose is replayed): each restart blends in from idle and the avatar visibly re-poses. For a held or idle pose that will be re-triggered, author 10–15 s of repeated cycles (**npcs** → `references/avatar-shape-npcs.md`). Whether the player's own `loop: true` boundary blends the same way is unchecked.
 - **One-shot** clip: start *and* end in the resting pose the scene returns to — for a seated game, the seated holding pose; otherwise `Starting_Pose`.
 
 ## RULE: Export one clip per file, armature only
@@ -205,7 +205,7 @@ A masked emote is not a different file format — the **same** `.glb` is played 
 Mechanically the renderer samples your clip each `LateUpdate`, then **restores the non-masked bones' local position and rotation** from the pose the Animator had already produced (`MaskedLegacyEmoteBlender`). So:
 
 - **Hip/root motion in a masked clip has no effect.** `Avatar_Hips` is outside the mask, so the drop you authored with `CTRL_Avatar_UpperBody` to sit the avatar down is discarded; the legs show the locomotion state (idle, walk, run).
-- **A masked clip does NOT layer over another emote.** Verified in the Explorer's `SceneMaskedEmoteSystem`: starting a masked emote on the local player stops any full-body emote that is playing, and starting a full-body emote cancels the masked one. So a masked clip cannot run on top of a chair's sitting emote — the avatar stands up. It layers only over locomotion, which is what the mask is for: carrying, holding or cheering while the player walks, runs or idles.
+- **A masked clip does NOT layer over another emote.** Verified in the Explorer's `SceneMaskedEmoteSystem`: starting a masked emote on the local player stops any full-body emote that is playing, and starting a full-body emote suspends a looping masked one until it ends (a one-shot is dropped). So a masked clip cannot run on top of a chair's sitting emote — the avatar stands up. It layers only over locomotion, which is what the mask is for: carrying, holding or cheering while the player walks, runs or idles.
 - **Seated player:** check `sittingChair1`/`sittingGround1` first — they loop and hold the pose for free (`{baseDir}/references/embedded-emotes.md`). A masked clip cannot run over a sitting emote (above), so author seated clips **full body** (hips lowered with `CTRL_Avatar_UpperBody`, FK legs bent per *Seated poses*), trigger them unmasked, and have the scene replay the sitting emote (`triggerEmote({ predefinedEmote: 'sittingChair1' })` or the chair's own) when the clip ends and no looping seated clip takes over. A one-shot that returns to the same seated pose as your looping idle clip chains into it without a pop; tune the hip drop against the built-in sitting emote's height. Have the owner check the arms and hands before shipping: a correct seat with awkward arms was caught only by a human eye (observed 2026-10-12).
 - **Author the full body anyway, even for masked use.** A plausible lower body makes the same file usable unmasked. The mask is a trigger-time decision, not a property of the file.
 - **A masked clip can ride on a scene-driven move.** An upper-body emote is meant to keep playing while the scene moves the player with `movePlayerTo` (instant or `duration`), so a strike plus a lunge is one masked clip and one move, not a full-body clip with baked root motion (**player-avatar** → "Emote masks"; test cases in sdk7-test-scenes `88,-13-avatar-masks`). Two playback paths exist: per that test scene, predefined emotes load from asset bundles and run on the Mecanim upper-body layer production scene emotes use, while a raw-GLTF scene emote in preview plays as a Legacy clip (the `MaskedLegacyEmoteBlender` path above). When a masked scene emote misbehaves only in preview, compare it with a masked predefined emote before reworking the clip. [UNVERIFIED: whether the Explorer's local asset-bundle conversion covers `_emote.glb` files.]
@@ -232,6 +232,7 @@ A clip can carry an animated prop or bone-driven particles (`Armature_Prop` + a 
 | Deform-bone keys | location + rotation + scale on the **first and last** frame, every bone | docs |
 | Animation area | root ≤ **1 m** in each horizontal direction (2 m across); **every mesh part and prop** inside the **4 × 4 × 4 m** `Animation_Area_Reference` box (see RULE above) | docs + measured |
 | **Filename** | must end **`_emote.glb`** (case-insensitive) | **player-avatar** |
+| Textures (props) | **embedded in the GLB**. The client builds a scene emote with a single content entry, the GLB's own hash (unity-explorer `LoadSceneEmotesSystem`), so an external texture file has nothing to resolve against: the emote plays nothing, with no error, while the hover prompt and click still work (six emotes in one production scene broke this way, 2026). A build step that externalizes or dedupes textures across GLBs must skip `*_emote.glb`. | Explorer source + observed |
 
 Conventional location in the scene: `assets/animations/`. The glTF animation's *name* is irrelevant to the runtime — the file path is the identifier.
 

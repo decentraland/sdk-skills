@@ -14,9 +14,9 @@ Say in one line which answers came from the repo.
 
 ## Step 2a: hand off to `dcl-gdd` (if the skill is available in this session)
 
-Recommend it in one line: *"There are no design notes yet. A five-minute interview with the GDD skill would capture the game's promise and best moments in `design/gdd.md`, and every later kit or proposal can reuse it. Shall I run it?"* On yes, invoke `dcl-gdd` on its **1E · Harvest** route with this frame, passed verbatim:
+Recommend it in one line: *"There are no design notes yet. A five-minute interview with the GDD skill would capture the game's promise and best moments in `design/gdd.md`, and every later kit or proposal can reuse it. Shall I run it?"* On yes, invoke `dcl-gdd` to draft a general GDD from the built scene, with this frame passed verbatim:
 
-> Frame: harvest for promotion only. This is not a Creator Success proposal; this frame overrides the default proposal workflow. Capture: the one-line promise / what the player does; the first minutes; the core loop; 4–6 signature moments worth showing; audience and one or two comparables; what must stay secret (endings, solutions); title and IP note (flag only). Skip funding, retention, mobile, scope and review scoring. Fill what the repo proves first and interview only the holes. Then hand back to promote-scene.
+> Frame: harvest for promotion only. Capture: the one-line promise / what the player does; the first minutes; the core loop; 4–6 signature moments worth showing; audience and one or two comparables; what must stay secret (endings, solutions); title and IP note (flag only). Skip funding, retention, mobile, scope and review scoring. Fill what the repo proves first and interview only the holes. Then hand back to promote-scene.
 
 `dcl-gdd` owns `design/gdd.md` and its authorship markers (`[agent-decided]`, `[OPEN: …]`, `TBD: …`). When it hands back, read the GDD as the step 1 source and treat `[agent-decided]` lines as unconfirmed: keep them out of posts or mark them `[CHECK: …]`. If the creator declines, use 2b.
 

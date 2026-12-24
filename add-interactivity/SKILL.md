@@ -7,7 +7,7 @@ description: Event-driven interactivity on Decentraland entities - clicks and ho
 
 ## RULE: Fetch composite entities — never re-create them
 
-An entity defined in `assets/scene/main.composite` gets its handlers from code that looks it up by name (`engine.getEntityOrNullByName(EntityNames.Door_1)`; use the `EntityNames` member and log a `null` lookup — **composites** → By Name) or tag (`engine.getEntitiesByTag('Crystal')`) inside `main()` or later; `engine.addEntity()` would create a duplicate. Patterns: `{baseDir}/../composites/composite-reference.md` → Referencing Composite Entities from Code.
+A clickable or otherwise interactive static prop lives in the composite like any static entity (**sdk-scenes** → *CRITICAL RULE — Composite-first scene authoring*). An entity defined in `assets/scene/main.composite` gets its handlers from code that looks it up by name (`engine.getEntityOrNullByName(EntityNames.Door_1)`; use the `EntityNames` member and log a `null` lookup — **composites** → By Name) or tag (`engine.getEntitiesByTag('Crystal')`) inside `main()` or later; `engine.addEntity()` would create a duplicate. Patterns: `{baseDir}/../composites/composite-reference.md` → Referencing Composite Entities from Code.
 
 ---
 
@@ -35,6 +35,8 @@ Use `pointerEventsSystem.onPointerDown()` to add click handlers to entities. Als
 - **Faces seen from behind don't stop the ray.** Like the renderer, the pointer ray does not hit a face from its back side, so a wall built as single-sided panels, or a window's paper facing outward, lets hovers and clicks through to whatever is behind it (observed 2026-11: a board hung inside a room over a window was hovered from outside, through the window, although the walls carry `CL_POINTER`). Put an invisible `CL_POINTER` box behind such an object, or build the panel with both windings.
 - **Register the handler on the entity that owns the collider.** Pointer events reach the entity whose collider the ray hits — a handler on a parent group, or on a child that has no collider of its own, never fires. When a model is an empty parent with the collider mesh on a child entity, register on the child (or give the parent its own `MeshCollider`).
 - Skinned / armature-rigged GLB (NPCs, characters) with no `_collider` mesh: the visible-mesh mask does not make it clickable — see *Skinned-mesh exception* below.
+- **Hiding is not disabling.** A prop hidden with `VisibilityComponent` keeps its colliders, so it still takes clicks, its handler still fires and it occludes clickables behind it (**advanced-rendering** → *VisibilityComponent*). A flag in your own logic does not shrink a collider either: an invisible `CL_POINTER` click box you stopped reacting to keeps blocking the ray to props behind it. To switch a clickable off, remove its handler and its collider together (`MeshCollider.deleteFrom`, or the GLB masks set to `CL_NONE` as that section shows), and add them back together.
+- **A handler without a collider is logged:** every 10 s the SDK reports `Missing MeshCollider component on entity <n>` once per entity that has `PointerEvents` but no `GltfContainer`, no `UiTransform` and no `MeshCollider` on `CL_POINTER` (`@dcl/ecs` `pointer-event-collider-checker.ts`).
 
 ### Skinned-mesh exception
 
@@ -62,7 +64,7 @@ The `GltfContainer` itself can keep `visibleMeshesCollisionMask: 0`. For an Avat
 
 - `maxDistance` is the distance from the **avatar**, not the camera; default `10`. Older SDK/protocol comments calling it a camera distance are wrong.
 - `maxCameraDistance` (`@dcl/sdk` 7.28.0+, unset by default) measures from the active camera and combines with `maxDistance` as an **OR**. Use it only when the check belongs to the camera (e.g. a fixed `VirtualCamera`).
-- `maxPlayerDistance` is a `[DEPRECATED]` alias of `maxDistance`.
+- `maxPlayerDistance` is a `[DEPRECATED]` alias of `maxDistance`; set it only on proximity events, where the mobile app needs it (see *Proximity Events*).
 - Proximity events ignore `maxCameraDistance`, and their range can be clamped to ~3 m (see *Proximity Events*).
 
 When a range or outline behaves differently from what you computed, read `{baseDir}/references/input-reference.md#distance-and-outline-rules` (combination table, measurement origins, what the hover outline draws).
@@ -73,8 +75,8 @@ Verified via `30,20-pointer-events-feedback`:
 
 - `showFeedback` (default `true`) — enables the hover UI. **`hoverText` only appears when `showFeedback` is true.** With `showFeedback: false`, no hover text shows regardless of `hoverText`.
 - `showHighlight` (default `true`) — the entity edge/outline highlight on hover. Independent of the text; requires `showFeedback` to be on to be visible.
-- With `showFeedback: true` and no/empty `hoverText`, the explorer shows its default action prompt (e.g. the button glyph) rather than nothing.
-- The outline covers the hit entity and its **descendants** only, so an invisible hitbox beside a model outlines nothing; make the visible parts children of the hitbox (details in the reference above).
+- With `showFeedback: true` and no `hoverText`, desktop shows "Interact"; an empty string shows no tooltip.
+- The outline covers the hit entity and its **descendants** only, so an invisible hitbox beside a model outlines nothing; make the visible parts children of the hitbox (details in the reference above). The reverse holds too: a hint marker, light beam or particle mesh parented under a clickable lights up with it, so keep decorations you do not want outlined on a sibling anchor.
 
 ### PITFALL: never (re-)register a pointer handler from inside its own callback
 
@@ -98,6 +100,10 @@ function setHoverText(entity: Entity, hoverText: string) {
 
 Register the handler exactly once (e.g. at entity creation); never re-call it from a click/hover callback or from a per-frame system.
 
+### Callbacks run before your systems
+
+`pointerEventsSystem` callbacks run inside a system the SDK adds when the engine is created, at the default priority (`100e3`). Systems of equal priority keep insertion order and higher priority runs first (`@dcl/ecs` `engine/systems.ts`), so a callback runs before every scene system at the default priority in the same tick. Handle a click in one place: a callback that sets a flag or removes an entity in reaction to a click hides that click from a system of yours that would also have read it through `inputSystem.isTriggered(..., entity)`.
+
 ### Input actions
 
 The `button` in `opts` is an `InputAction` (`IA_POINTER` left mouse, `IA_PRIMARY` E, `IA_SECONDARY` F, `IA_ACTION_3`–`IA_ACTION_6` keys 1–4, …). Full key map: **advanced-input** → *All InputAction Values*.
@@ -113,12 +119,22 @@ PointerEventType.PET_PROXIMITY_ENTER; // Player walks within entity's proximity 
 PointerEventType.PET_PROXIMITY_LEAVE; // Player moves out of entity's proximity range
 ```
 
+### Register every event type you read
+
+The mobile client and Bevy write a `PointerEventsResult` for an entity only for the event types, and buttons, listed in its `PointerEvents` (godot-explorer `pointer_events.rs`, bevy-explorer `pointer_results.rs`). The desktop client sends down and up for every button once the entity is in range (give all its entries the same `maxDistance`: the last one listed decides), but hover only for registered hover entries with button `IA_POINTER` or `IA_ANY` (unity-explorer `ProcessPointerEventsSystem.cs`, `AppendPointerEventResultsIntent.cs`). A scene that polls a type it never registered works on desktop and is silent on phones.
+
+- **Release:** an entity whose `PET_UP` you read (`inputSystem.getInputCommand(IA_POINTER, PET_UP, entity)`, a hold-and-release mechanic) also registers it: `pointerEventsSystem.onPointerUp`, or a `PET_UP` entry in its `PointerEvents`.
+- **Hover as aim:** to know what the player aims at (a mobile action button's label, a throw target), register `onPointerHoverEnter` / `onPointerHoverLeave` beside the click, with `showFeedback: false, showHighlight: false` (the click's entry keeps the hint, but on desktop these flags remove the entity's outline) and the click's own `maxDistance`, so hover is reported exactly where the click would work. The client resolves the hovered entity under the cursor, or under the crosshair while the cursor is locked and on mobile, against every collider in the way, so no scene raycast is needed. Keep the default button (`IA_ANY`): the mobile client reports hover with button `IA_ANY`.
+- **Click or camera drag:** where the press that clicks can also turn the camera, guard a click that must be deliberate. On mobile this is rare: under the player camera a tap on the world only turns the camera and fires no pointer event (clicks come from the interaction prompt or an action button and hit what the crosshair is over), and under a scene `VirtualCamera` taps land under the finger and do not turn the camera (**advanced-input** → *Mobile considerations*). For such a click (placing an object at the spot clicked), store the camera rotation (`Transform.get(engine.CameraEntity).rotation`) on `PET_DOWN` and ignore the `PET_UP` if it has changed by more than a small threshold (about 0.01 per quaternion component). Register both types.
+
 ### Handler removal keeps the `PointerEvents` entry in step (`@dcl/sdk` 7.29.0+)
 
 - `removeOnPointerDown` / `removeOnClick` / `removeOnPointerUp` / the hover and proximity variants **remove the `PointerEvents` entry the registration created, whether or not `hoverText` was passed**, so the renderer stops advertising an interaction whose callback is gone, and re-registering does not grow the array.
 - The callback map is keyed by `eventType:interactionType`, so **`onProximityDown` and `onPointerDown` coexist** on the same entity: register both a cursor and a proximity handler for the same event type, and **both callbacks fire** when both conditions are met.
 - A removal takes only its own registration's entry: `removeOnClick` and `onPointerDown` (both `PET_DOWN` + `CURSOR`) are independent.
 - On an older pin, a removal without `hoverText` leaves its entry behind (the interaction stays advertised and re-registering grows the array), and `onProximityDown` replaces an existing `onPointerDown` on the same entity.
+
+**Opening a client panel from a handler**: `openExplorerUi` opens Explorer panels (map, backpack, places, events, …), and `openExplorerUiAndWait` (`@dcl/sdk/explorer-ui`) resolves when the player closes it. A click or button-press callback (`onPointerDown` / `onPointerUp`, not hover or proximity) counts as the user gesture, but only for its own tick plus one — call them **first** in the handler, before any `await`. See **scene-runtime** > "openExplorerUi -- Open Explorer Panels".
 
 ---
 
@@ -128,23 +144,23 @@ Proximity events let entities react to button presses when the player is nearby 
 
 Three gates must all pass for a proximity event to fire (verified against `34,20-pointer-events-distances` and the Unity explorer's proximity path):
 
-1. **Distance** — player distance <= `maxDistance` (default 10), measured from the capsule center (~1m above the feet).
+1. **Distance** — player distance <= `maxDistance` (on desktop 3 m, both default and ceiling), measured from the capsule center (~1m above the feet).
 2. **Facing cone** — the entity must fall inside a ~120 degree horizontal cone in front of the avatar.
 3. **Occlusion raycast** — nothing may sit between the player and the entity.
 
-> **Gotcha — the 3m broad phase.** The Unity explorer's proximity broad phase is a hard-coded 3m `OverlapSphere`. A `maxDistance` larger than 3 on a proximity entry can be silently clamped to ~3m, so a proximity handler asking for 8m may go dead at ~3m. Design proximity interactions for close range and use a `TriggerArea` (or a cursor pointer event) when you need reach beyond ~3m.
+> **Gotcha — the 3m broad phase.** The Unity explorer's proximity broad phase is a hard-coded 3m `OverlapSphere`. A `maxDistance` larger than 3 on a proximity entry is silently clamped to 3m. Design proximity interactions for close range and use a `TriggerArea` (or a cursor pointer event) when you need reach beyond ~3m.
 
 If the player is both in proximity of an entity with a proximity interaction AND aiming at an entity with a pointer interaction, the **pointer interaction always takes priority**. Among multiple proximity entities in range, only the closest one (or highest priority) is activated.
 
-Use `pointerEventsSystem.onProximityDown()` and `.onProximityUp()` — same signature as pointer events. Range comes from `maxDistance` (avatar distance, default 10); `maxPlayerDistance` is a deprecated alias of it. Only one proximity registration per event type per entity. Register once at setup, outside any system.
+Use `pointerEventsSystem.onProximityDown()` and `.onProximityUp()` — same signature as pointer events. **Set both `maxDistance` and `maxPlayerDistance` to the same value, 3 or less.** Desktop uses the larger of the two (3 m by default and at most). The mobile app reads only `maxPlayerDistance` here and treats it as 0 when unset, so without it the interaction never fires on a phone. This is the one place to use that deprecated option. Only one proximity registration per event type per entity. Register once at setup, outside any system.
 
-Use `.onProximityEnter()` and `.onProximityLeave()` for detecting when a player walks into/out of range — useful for sounds, animations, or UI hints.
+Use `.onProximityEnter()` and `.onProximityLeave()` for detecting when a player walks into/out of range — useful for sounds, animations, or UI hints. The mobile app never fires them: use a `TriggerArea` for anything a mobile player needs.
 
 Use the `priority` option (higher number wins) when multiple entities overlap. Closest entity wins ties. Remove with `.removeOnProximityDown(entity)` etc.
 
 ### Proximity Options
 
-Same options as pointer events (`button`, `maxDistance`, `hoverText`, `showHighlight`, `showFeedback`, `priority`); `maxCameraDistance` is ignored on this path. Table: `{baseDir}/references/input-reference.md` → *Proximity Interactions* → *Options*. Full door example: `{baseDir}/references/interactivity-patterns.md` → *Proximity Door Example*.
+Same options as pointer events (`button`, `maxDistance`, `maxPlayerDistance`, `hoverText`, `showHighlight`, `showFeedback`, `priority`); `maxCameraDistance` is ignored on this path. Table: `{baseDir}/references/input-reference.md` → *Proximity Interactions* → *Options*. Full door example: `{baseDir}/references/interactivity-patterns.md` → *Proximity Door Example*.
 
 For the system-based approach (combining pointer + proximity on the same entity), use `InteractionType.PROXIMITY` with the `PointerEvents` component and `inputSystem.isTriggered()`: `{baseDir}/references/input-reference.md` → *System-Based Proximity*.
 
@@ -232,11 +248,13 @@ triggerAreaEventsSystem.onTriggerExit(zone, () => {
 - Detach with `removeOnTriggerEnter/Stay/Exit(entity)`
 
 **Callback shape — common gotcha:**
-The callback receives a `PBTriggerAreaResult`. `result.trigger?.entity` is the entity that entered (compare with `engine.PlayerEntity` to filter to the local player). `result.triggeredEntity` is the trigger area itself, despite its name — comparing it to the player is always true and the guard never fires. All fields: `{baseDir}/references/input-reference.md#trigger-area-callback-fields`.
+The callback receives a `PBTriggerAreaResult`. `result.trigger?.entity` is the entity that entered (compare with `engine.PlayerEntity` to filter to the local player). `result.triggeredEntity` is the trigger area itself, despite its name — so filter on `trigger?.entity`. All fields: `{baseDir}/references/input-reference.md#trigger-area-callback-fields`.
 
 **Multiplayer note:** With `CL_PLAYER`, the trigger fires for every player that enters — remote players included. Always guard physics/UI side-effects with `if (result.trigger?.entity !== engine.PlayerEntity) return`.
 
 **Underlying components:** `TriggerArea` (config) and `TriggerAreaResult` (CRDT result). You normally don't read `TriggerAreaResult` directly — use the events system.
+
+**Create the area once; gate the reaction with your own flag.** Deleting and re-adding `TriggerArea` gives the Explorer a fresh volume, so a player standing inside gets a new enter, which repeats a grant or reward with no new action (observed in a production scene; consistent with unity-explorer `TriggerAreaHandlerSystem` setting up a new volume per component). Changing the `collisionMask` of a live area also sends enter or exit to entities already inside whose layers now match or stop matching (the Explorer synthesizes them, same system).
 
 ### Pickups / collectibles: polish details
 
@@ -253,13 +271,24 @@ Four direction modes: local direction (relative to entity rotation), global dire
 
 **Callback-based** (recommended): `raycastSystem.registerLocalDirectionRaycast()`, `.registerGlobalDirectionRaycast()`, `.registerGlobalTargetRaycast()`, `.registerTargetEntityRaycast()`. Remove with `.removeRaycasterEntity()`.
 
-**Component-based**: Create `Raycast` component, read `RaycastResult` in a system. Set `continuous: false` unless you genuinely need per-frame results (`true` re-casts every frame and costs accordingly). Fields (verified `77,-1-raycast-unit-tests`): `direction: { $case: 'localDirection'|'globalDirection'|'globalTarget'|'targetEntity', ... }`, `originOffset`, `maxDistance`, `queryType`, `continuous`, `timestamp`. `RaycastResult` (added a frame later) contains `globalOrigin`, a normalized `direction`, `hits[]`, `timestamp`, and `tickNumber`.
+**Component-based**: Create `Raycast` component, read `RaycastResult` in a system. Set `continuous: false` unless you genuinely need per-frame results (`true` re-casts every frame and costs accordingly). Fields (verified `77,-1-raycast-unit-tests`): `direction: { $case: 'localDirection'|'globalDirection'|'globalTarget'|'targetEntity', ... }`, `originOffset`, `maxDistance`, `queryType`, `continuous`, `timestamp`. `RaycastResult` (added on a later tick: timing below) contains `globalOrigin`, a normalized `direction`, `hits[]`, `timestamp`, and `tickNumber`.
 
 **Ray origin respects the world transform:** the ray starts at the entity's world position (parent chain applied) plus `originOffset`, so a raycast entity nested under moved/scaled parents casts from its resolved world pose. `localDirection` is rotated by the entity's world rotation; `globalDirection` ignores it.
 
-PITFALL: `RaycastQueryType.RQT_HIT_FIRST` picks the **first** hit in range, **not necessarily the closest** (verified enum doc). Use `RQT_QUERY_ALL` and sort by distance if you need the nearest. `RQT_NONE` skips the cast and returns empty hits.
+PITFALL: `RaycastQueryType.RQT_HIT_FIRST` picks the **first** hit in range, **not necessarily the closest**. Use `RQT_QUERY_ALL` and sort by distance if you need the nearest. `RQT_NONE` skips the cast and, on desktop, writes no result, so a callback never fires.
 
-**Camera raycast**: Use `engine.CameraEntity` as the entity to detect what the player is looking at. To cast along the cursor (works locked or free), use `PrimaryPointerInfo.worldRayDirection` as the direction (see advanced-input).
+**Always pass `collisionMask`.** The `raycastSystem` helpers default to `CL_PHYSICS`. A raw `Raycast` with no mask hits only `CL_PHYSICS` on desktop but `CL_POINTER | CL_PHYSICS` on mobile (unity-explorer `PBRaycastDefaults.cs`, godot-explorer `raycast.rs`).
+
+**Hitting other players (shooters)**: a ray hit on a remote avatar carries no `entityId`. Attach invisible collider volumes to each enemy with `AvatarAttach` (hip and head anchors), put them on `ColliderLayer.CL_CUSTOM1` only so they never block movement, and cast with that layer in `collisionMask`: `{baseDir}/references/interactivity-patterns.md` → *Hit volumes on players*. The layer is the 4th argument of `MeshCollider.setCylinder(entity, radiusBottom?, radiusTop?, layers?)`; passed 2nd it type-checks and becomes the radius.
+
+**Camera raycast**: Use `engine.CameraEntity` as the entity to detect what the player is looking at. To cast along the cursor (works locked or free), use `PrimaryPointerInfo.worldRayDirection` as the direction (see advanced-input). Check that it is defined before copying it into a `Raycast`: every `PrimaryPointerInfo` field is optional, and an unset field copied into a component throws when that component serializes (**advanced-input** → *Field details*).
+
+**Callback raycasts, many rays** (`@dcl/ecs` `systems/raycast.ts`):
+
+- One pending ray per entity: the callback map is keyed by entity, so registering a second ray on the same entity replaces the first. To cast many rays (snapping falling props to the ground), keep one dedicated raycaster entity with only a `Transform`, queue the requests, move it to each origin and cast the next when the previous answers. Casting from the prop itself can hit the prop.
+- **A one-shot ray answers two scene ticks after you create it**, every time, at any distance (desktop, measured 2026-10): the registration takes effect on the next tick (below) and the answer arrives on the one after. For an action that must hit what the player aims at *now* (a shot, a placement), keep a `continuous: true` ray on a child of `engine.CameraEntity` while the action is available and read its latest `RaycastResult` in the click handler: it holds the newest tick's hit, so the click needs no wait. Remove it (`removeRaycasterEntity`) when the action is off. A chain of one-shot rays (reflections off moving mirrors) lags further behind each step; trace that kind of chain in scene code against your own geometry.
+- Registration takes effect on the next tick, and the answer arrives later still. Guard the callback against state that changed meanwhile (an epoch counter, `Transform.has(target)`), and add a timeout: the Unity Explorer leaves rays on entities more than about 64 m from the camera pending, so their callback never comes.
+- Hit `position` is in scene coordinates (`RaycastHit`: "relative to the scene"). Convert to the parent's local space before writing it into a parented `Transform`.
 
 ---
 
@@ -275,7 +304,7 @@ For complex interactions (multi-step sequences, cooldowns, several entities reac
 
 ## Smart Items: behavior is Script code, not a trigger graph
 
-Most catalog Smart Items are `asset-packs::Script` code with `@action` methods, not an Actions/Triggers graph: their "When X" hooks are optional `ActionCallback` params and their state is a synced `asset-packs::States`. Before inspecting or extending one: **script-components** → *Script-based Smart Items*.
+Most catalog Smart Items are `asset-packs::Script` code with `@action` methods, not an Actions/Triggers graph: their "When X" hooks are optional `ActionCallback` params. Doors, chests and levers share their state between players; most buttons, signs and effects do not. Before inspecting, extending or making one shared: **script-components** → *Script-based Smart Items*.
 
 ## Example scenes
 

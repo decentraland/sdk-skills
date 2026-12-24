@@ -43,10 +43,12 @@ export function registerUiBehaviors() {
     anim = clamp01(anim + ((target > anim ? 1 : -1) * dt) / OPEN_TIME)
     const t = easeOutCubic(anim)
     banner.panelWidth = Math.max(1, Math.round(OPEN_WIDTH * t))
-    banner.textColor.a = t
+    if (banner.textColor.a !== t) banner.textColor = { ...banner.textColor, a: t }
   })
 }
 ```
+
+Colours are replaced, not mutated: an in-place `banner.textColor.a = t` is invisible to react-ecs's prop diff (`SKILL.md` → **The driver pattern**).
 
 The component binds `width: state.panelWidth` and `color={state.textColor}` and contains no math.
 
@@ -89,9 +91,9 @@ if (dialog.visible) dialog.hidden = false // show immediately, then fade in
 const target = dialog.visible ? 1 : 0
 anim = clamp01(anim + ((target > anim ? 1 : -1) * dt) / 0.25)
 const t = easeOutCubic(anim)
-dialog.panelColor.a = t
-dialog.borderColor.a = t
-dialog.textColor.a = t
+dialog.panelColor = { ...dialog.panelColor, a: t }
+dialog.borderColor = { ...dialog.borderColor, a: t }
+dialog.textColor = { ...dialog.textColor, a: t }
 if (target === 0 && anim <= 0) dialog.hidden = true // release only when finished
 ```
 

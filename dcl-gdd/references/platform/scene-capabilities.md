@@ -30,7 +30,8 @@ not built-in genre modes. A side view also needs suitable movement bounds and in
 For a **nearly orthographic look**, try a narrow FOV with a more distant camera to retain the
 framing and reduce perspective differences across a shallow play area. This is a perspective
 approximation, not a verified orthographic SDK mode. Check framing and depth readability within
-the scene's camera bounds; moving the camera farther away is not unlimited.
+the scene's camera bounds; moving the camera farther away is not unlimited. Older mobile apps
+ignore the FOV ([mobile parity](../../../sdk-scenes/references/mobile-parity.md)).
 
 Only one virtual camera is active. A strictly vertical view makes movement direction ambiguous;
 tilt it slightly. GLTF cameras do not become SDK cameras. The chosen view still needs occlusion,
@@ -63,6 +64,9 @@ These are distinct routes, with their own control and recovery needs; arbitrary 
 behavior is not established. Sources: player-avatar (`{baseDir}/../player-avatar/SKILL.md`)
 and [player physics](https://docs.decentraland.org/creator/scenes-sdk7/interactivity/player-physics).
 Implementation: `player-avatar`, `advanced-input`, `player-physics` according to the intended effect.
+Tune launch pads, wind and knockback on the default push rules (Physics 1), which every client
+applies; the velocity-style Physics 2 pushes act only on the Bevy web client (`player-physics`
+→ *Physics 1 and Physics 2 pushes*).
 
 **Player physics is not item physics.** The documented impulses and continuous forces act on the
 local player. Other players see movement, but this is not a shared rigid-body simulation.
@@ -84,7 +88,9 @@ selection and zone detection are separate choices; appearance alone does not def
 animated shapes do not automatically deform their colliders. Native `TriggerArea` provides an
 enter/stay/exit route for players or chosen objects. Give a thin visible floor enough detection
 space to register a player. Overlapping zones and teleports can leave stale exit events, so base
-persistent effects on current occupancy when that matters. The
+persistent effects on current occupancy when that matters. At the scene boundary itself,
+`onEnterScene` / `onLeaveScene` fire each time a player steps onto or off the scene's parcels
+(SDK 7.34.0+; a teleport away can miss the exit). The
 interaction guidance (`{baseDir}/../add-interactivity/SKILL.md`)
 and official trigger example were inspected, not tested on every client/version.
 Implementation: `add-interactivity`; `add-3d-models` for model colliders.
@@ -115,6 +121,10 @@ route cue or avoid a searchlight. Scene time and `SkyboxTime` can change global 
 is not equivalent. An emissive cue can remain useful even when dynamic lighting is reduced.
 Sources: [skybox](https://docs.decentraland.org/creator/scenes-sdk7/interactivity/skybox-control),
 [lights](https://docs.decentraland.org/creator/scenes-sdk7/3d-content-essentials/lights).
+`Skybox`, `Sun` and `EnvironmentFog` (SDK 7.32.0+; desktop, and mobile app 1.16.5+) set sky colours or a sky image, sunlight and
+fog; a creator working in the Creator Hub can tune them without code through the **Skybox** smart
+item. A sky image shows fine horizon detail only in a World (`dcl-platform-facts.md` →
+*Publishing, access and population*).
 Implementation: `lighting-environment`. Check the visual result on the intended graphics profile.
 Detection and success rules are scene logic, separate from the light's appearance.
 
@@ -154,20 +164,24 @@ Choose an attachment that stays readable during the intended movement and gestur
 
 **NPCs:** players can meet a greeter, serve a customer or react to an enemy with dialogue,
 movement and authored behavior. An avatar-style character or a custom model offers different
-visual and animation options. The toolkit supplies building blocks; the game still defines
+visual and animation options. The NPC Smart Item supplies the dialogue; the game still defines
 customer or enemy logic. Player emotes, AvatarShape expressions and GLB Animator
 clips are different playback paths. The **npcs** skill records limitations on custom looping
 and upper-body masks for AvatarShape; inspect them before choosing an animation-dependent design.
-Implementation: `AvatarShape`, or a GLB with the NPC Toolkit. Source: npcs (`{baseDir}/../npcs/SKILL.md`).
+Implementation: the NPC Smart Item for dialogue, `AvatarShape`, or a GLB body. A greeter or guide that only talks needs no
+code: the Creator Hub's NPC Smart Item gives click-to-talk with branching answers written in a `dialogs.json`.
+Source: npcs (`{baseDir}/../npcs/SKILL.md`).
 For planned behavior (patrol, notice, chase, search, give up), follow the [HTN finding](dcl-capability-links.md#htn-bots-and-reusable-logic);
-its NPCs run per client, so a shared enemy still needs a synced owner, and obstacle-aware pathfinding is not established.
+its sample NPCs run per client, so a shared enemy still needs a synced owner.
 Implementation: **npcs** → *Behaviour: the HTN planner module*.
 
-The NPC patterns (`{baseDir}/../npcs/references/npc-library.md`)
-include authored waypoint movement and direct following. Those are useful for a customer route
-or an enemy in an open space; they do not establish obstacle-aware pathfinding. A changing
-kitchen layout needs a navigation implementation or deliberately simpler movement rules.
-Inspect that missing piece when it matters rather than researching the whole NPC stack again.
+The NPC patterns (`{baseDir}/../npcs/SKILL.md`) include authored waypoint
+movement and direct following for a customer route or an enemy in an open space. For NPCs
+that route around obstacles, reach another floor or adapt to a changing kitchen layout,
+use **npc-navigation** and its [Ground Navigation Lab recipes](https://docs.decentraland.org/creator/tutorials-and-examples/gameplay-interaction/ground-navigation-lab).
+For a shared NPC, choose who owns movement. The [server-owned NPC recipe](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/authoritative-navigation.md)
+shows one implementation of server routing and synchronization.
+Check the chosen recipe against the intended layout, body clearance and target client.
 Some older patterns use legacy networking; use the maintained shared-state route for new work.
 
 ## Use sound and video
@@ -190,7 +204,7 @@ only `AudioSource` is analysed and a stream or video visualizer stays at zero (s
 warns that silence and an unread source both produce zeros. Source and implementation:
 audio-analysis (`{baseDir}/../audio-analysis/SKILL.md`).
 If play must also work without audio, provide a readable alternative. Official [docs change b4d4c88](https://github.com/decentraland/docs/commit/b4d4c88191f3d65fc2214f586c86dfb9447ce55e)
-records AudioAnalysis and AudioEvent support in mobile v1.14.0; an unqualified “desktop only”
+records AudioAnalysis and AudioEvent support on mobile; an unqualified “desktop only”
 claim is outdated. For a speaking indicator rather than audio analysis, see the separate
 [voice activity finding](dcl-capability-links.md#voice-and-communication).
 
@@ -198,8 +212,9 @@ claim is outdated. For a speaking indicator rather than audio analysis, see the 
 
 **A readable themed interface:** HUDs, choices and world signs can share a visual identity
 through custom fonts (`fontSrc`). The [UI text documentation](https://github.com/decentraland/docs/blob/5a25e287f0440486196afa2bb3067608249547a8/creator/sdk7/2d-ui/ui_text.md)
-requires SDK **newer than 7.30.1** and a usable fallback font. Mobile uses the fallback; Desktop
-and Bevy web have different asset-loading routes. Plan glyph coverage, readable dimensions and
+requires SDK **7.31.0+** and a usable fallback font. A `.ttf` shipped with the scene shows on
+Desktop, mobile app 1.16.2+ and Bevy web; a Google Fonts family name shows on mobile and Bevy web
+only, Desktop draws the fallback (**fonts**). Plan glyph coverage, readable dimensions and
 font redistribution rights. Supplied icon art can help a symbol read consistently across clients.
 Use the [typography route](sdk-scene-examples.md#interfaces-media-and-client-journeys) for file,
 bundle and layout details.
@@ -235,7 +250,7 @@ see each other are separate questions; the last two are not proved by that fix. 
 [moving-platform evidence](sdk-scene-examples.md#riding-moving-platforms) before researching again,
 then check only what the chosen game still needs. World labels can keep stations readable,
 and hiding a group can reveal a clue set or completed stage. Hiding does not by itself disable
-collisions or actions. Implementation: [object sequences](sdk-scene-examples.md#move-objects-and-sequence-their-actions)
+collisions or actions, and on mobile it does not reach a hidden parent's children. Implementation: [object sequences](sdk-scene-examples.md#move-objects-and-sequence-their-actions)
 and [labels and groups](sdk-scene-examples.md#world-labels-and-visible-groups).
 
 **Ready cues and optional feedback:** a loading state can explain why a room or action is not
@@ -252,7 +267,7 @@ mechanic needs implementation or a specific gap affects its design; the examples
 
 The [mobile gap list](https://docs.decentraland.org/creator/build-for-mobile/mobile-client/missing-features)
 was reviewed for v1.15.0, October 2026. It records remaining movement/collision/moving-platform
-differences, missing AvatarNametag and TweenSequence, and lack of official Smart Items support.
+differences, missing AvatarNametag, and lack of official Smart Items support.
 YouTube/Google Drive video URLs are unsupported there. These conditions guide the affected
 interaction; they are not genre-wide prohibitions. Omission from that page alone does not prove
 feature support. Check newer releases when a listed gap matters.
@@ -263,8 +278,6 @@ Coverage still needing a focused lookup when relevant:
   scene APIs from renderer internals.
 - Target-client behavior and budgets for the selected particle or physics effect; the inspected
   API/examples do not establish performance, multiplayer authority or reuse permission.
-- Obstacle-aware NPC navigation in the intended layout; authored paths and direct following are
-  established routes, dynamic pathfinding remains a focused lookup.
 - Detailed animation authoring and Bevy/VR parity: `avatar-animations` and target-client sources.
 
 ### Further social and asset directions

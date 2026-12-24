@@ -48,6 +48,7 @@ Here `!` names a primitive the host executes, while `&` delays a compound task u
 These are illustrative game-owned primitives. The host's successful move writes `at_dropoff`;
 put-down clears `carrying`. The deferred `deliver` reads that updated world rather than assuming
 movement changed facts during planning.
+For obstacle-aware `!move_to` executors, load `npc-navigation` for routes, movement and arrival checks.
 
 ## The rules
 

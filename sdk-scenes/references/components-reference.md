@@ -12,8 +12,8 @@ All components are imported from `@dcl/sdk/ecs`.
 
 | Component | Key Fields | Description |
 |-----------|-----------|-------------|
-| **MeshRenderer** | Static methods: `setBox()`, `setSphere()`, `setCylinder()`, `setPlane()` | Renders primitive 3D shapes. |
-| **MeshCollider** | Static methods: `setBox()`, `setSphere()`, `setCylinder()`, `setPlane()` | Adds collision geometry for physics/pointer events. |
+| **MeshRenderer** | Static methods: `setBox()`, `setSphere()`, `setCylinder(e, radiusBottom?, radiusTop?)`, `setPlane()` | Renders primitive 3D shapes. |
+| **MeshCollider** | Static methods: `setBox(e, layers?)`, `setSphere(e, layers?)`, `setPlane(e, layers?)`, `setCylinder(e, radiusBottom?, radiusTop?, layers?)` | Adds collision geometry for physics/pointer events. Default layers `CL_POINTER \| CL_PHYSICS`. The cylinder's layer is the **4th** argument: `ColliderLayer` is a number, so `setCylinder(e, ColliderLayer.CL_CUSTOM1)` compiles and makes a radius-256 cylinder on the default layers. |
 | **Material** | Static methods: `setPbrMaterial({ albedoColor, metallic, roughness, texture })`, `setBasicMaterial()` | PBR or unlit material for meshes. |
 | **GltfContainer** | `src: string`, `visibleMeshesCollisionMask?`, `invisibleMeshesCollisionMask?` | Loads a .glb/.gltf 3D model file. |
 | **GltfContainerLoadingState** | `currentState` | Read-only loading state for GLTF models. |
@@ -34,7 +34,7 @@ All components are imported from `@dcl/sdk/ecs`.
 | **PointerLock** | `isPointerLocked: boolean` | Whether pointer is locked (first-person mode). |
 | **PrimaryPointerInfo** | Read-only: `pointerType`, `screenCoordinates`, `screenDelta`, `worldRayDirection` | Screen coordinates and world ray of the primary pointer. It has no entity field — get the hovered/hit entity from `PointerEventsResult` or a raycast. |
 | **InputModifier** | `mode` | Modify input behavior for the entity. |
-| **Raycast** | `direction`, `maxDistance`, `queryType`, `continuous` | Cast rays for collision detection. |
+| **Raycast** | `direction`, `maxDistance`, `queryType`, `continuous`, `collisionMask`, `shape`, `includeWorld` | Cast rays for collision detection. `shape` and `includeWorld` act only on the Bevy web client (**add-interactivity** → `references/input-reference.md` → Raycast Options). |
 | **RaycastResult** | Read-only | Results of a raycast (hits, distances). |
 | **TriggerArea** | `mesh?: TriggerAreaMeshType` (TAMT_BOX/TAMT_SPHERE), `collisionMask?: number` (default `CL_PLAYER`) | Volume that detects entities matching the mask. Size/pose come from the entity's `Transform`. Use `TriggerArea.setBox(entity)` / `TriggerArea.setSphere(entity)` and subscribe via `triggerAreaEventsSystem.onTriggerEnter/onTriggerExit/onTriggerStay`. |
 | **TriggerAreaResult** | Read-only — CRDT result component | Underlying result component for `TriggerArea`. Don't read directly — use `triggerAreaEventsSystem` callbacks (`PBTriggerAreaResult`: `triggeredEntity`, `triggeredEntityPosition`, `triggeredEntityRotation`, `eventType`, `timestamp`, nested `trigger: { entity, layers, position, rotation, scale }`). |
@@ -45,7 +45,7 @@ All components are imported from `@dcl/sdk/ecs`.
 |-----------|-----------|-------------|
 | **Animator** | `states: Array<{ clip, playing, loop, speed, weight }>` | Play animations embedded in GLTF models. |
 | **Tween** | `mode`, `duration`, `easingFunction`, `currentTime`, `playing?` | Animate entity properties over time. `mode` is a discriminated union: `move`, `rotate`, `scale`, `textureMove`, `moveRotateScale`, plus the endless variants `moveContinuous`, `rotateContinuous`, `textureMoveContinuous` (these loop forever — take a speed rather than a `duration`). While a tween plays, the engine updates the entity's `Transform` in real time — `Transform.get(entity)` returns the live mid-tween value. |
-| **TweenSequence** | `sequence: Array<{ ... }>`, `loop` | Chain multiple tweens together. ⚠️ **Not implemented on mobile — sequenced tweens do not animate at all.** Plain `Tween` works there; the sequence wrapper does not. |
+| **TweenSequence** | `sequence: Array<{ ... }>`, `loop` | Chain multiple tweens together. On mobile the SDK runs the legs from inside the scene (**animations-tweens** → *Who runs the sequence*). |
 | **TweenState** | Read-only | Current state of a tween. |
 
 ## Audio & Video
@@ -64,13 +64,13 @@ All components are imported from `@dcl/sdk/ecs`.
 | Component | Key Fields | Description |
 |-----------|-----------|-------------|
 | **PlayerIdentityData** | `address: string`, `isGuest: boolean` | Player's wallet address and guest status. |
-| **AvatarShape** | `id: string`, `name: string`, `bodyShape`, `wearables`, `emotes` | Render an avatar (for NPCs). |
+| **AvatarShape** | `id: string`, `name: string`, `bodyShape`, `wearables` (catalog URNs or scene `.glb` paths), `emotes` | Render an NPC avatar (**npcs**). On a player entity it restyles that player's real avatar, on the writing client only: see `player-avatar` (scene wearables). |
 | **AvatarBase** | `skinColor`, `eyesColor`, `hairColor`, `bodyShapeUrn`, `name`, `talking?: boolean` | Base avatar appearance, written by the engine on every player entity. `talking`: `true` speaking in voice chat, `false` silent, `undefined` no voice data. `onProfileChanged` ignores `talking` changes — watch the component. Not `AvatarShape.talking` (**npcs**). See `player-avatar`. |
 | **AvatarAttach** | `avatarId: string`, `anchorPointId` | Attach an entity to a player's avatar. |
 | **AvatarModifierArea** | `area: Vector3`, `modifiers: Array<AvatarModifierType>` | Modify avatars in an area. Modifiers: `AMT_HIDE_AVATARS` (0), `AMT_DISABLE_PASSPORTS` (1), `AMT_HIDE_NAMETAGS` (2). |
-| **AvatarNametag** | `label: string`, `labelColor?`, `backgroundColor?`, `borderColor?` (all `Color3`) | Plate with scene-provided text above an avatar's native nametag (rank/role). Valid only on `engine.PlayerEntity`, a remote player entity, or an entity with `AvatarShape` — other writes are ignored. Client-local, never relayed. Not implemented on mobile. `@dcl/sdk` 7.28.0+. See `player-avatar`. |
+| **AvatarNametag** | `label: string`, `labelColor?`, `backgroundColor?`, `borderColor?` (all `Color3`) | Plate with scene-provided text above an avatar's native nametag (rank/role). Valid only on `engine.PlayerEntity`, a remote player entity, or an entity with `AvatarShape` — other writes are ignored. Client-local, never relayed. Mobile (app 1.16.5+) draws it on the local player and `AvatarShape` NPCs, never on other players. `@dcl/sdk` 7.28.0+. See `player-avatar`. |
 | **AvatarEmoteCommand** | `emoteUrn`, `loop` | Read-only. Written by the Explorer to report avatar emote playback to the scene. Appended to every player entity (local and remote). Do NOT use to trigger emotes -- use `triggerEmote`/`triggerSceneEmote` from `~system/RestrictedActions` instead. |
-| **AvatarEquippedData** | Read-only | Data about equipped wearables. |
+| **AvatarEquippedData** | Read-only: `wearableUrns`, `emoteUrns`, `wearables: { urn, visible? }[]` | The player's profile outfit, never a scene's `AvatarShape` override; `visible` tells which profile items show. See `player-avatar`. |
 | **AvatarLocomotionSettings** | `walkSpeed?`, `jogSpeed?`, `runSpeed?`, `jumpHeight?`, `runJumpHeight?`, `hardLandingCooldown?`, `doubleJumpHeight?`, `glidingSpeed?`, `glidingFallingSpeed?` | Override the player's movement speeds and jump/glide behavior (m/s and m). Apply to `engine.PlayerEntity`. All fields optional; engine defaults apply when omitted. Defaults: `walkSpeed` 1.5, `jogSpeed` 8, `runSpeed` 10, `jumpHeight` 1, `runJumpHeight` 1.5, `doubleJumpHeight` 2, `glidingSpeed` 6, `glidingFallingSpeed` 1, `hardLandingCooldown` 0.75 — the `.proto` carries none, but the docs page `creator/sdk7/interactivity/avatars/locomotion.md`, the Creator Hub "Locomotion Settings" smart item, and unity-explorer's `CharacterControllerSettings.asset` all agree on these. Negative values clamp to 0. See `player-avatar/references/avatar-apis.md`. |
 
 ## Camera
@@ -89,14 +89,14 @@ These are the underlying ECS UI components (from `@dcl/sdk/ecs`). You normally d
 | Component | Key Fields | Description |
 |-----------|-----------|-------------|
 | **UiTransform** | `width`, `height`, `positionType`, `flexDirection`, `alignItems`, `justifyContent`, `margin`, `padding`, `position` | Layout and positioning (CSS flexbox-like). |
-| **UiText** | `value: string`, `fontSize`, `color`, `textAlign`, `font`, `fontSrc` | Render text in UI. `fontSrc` (custom `.ttf`) is covered by the **fonts** skill. |
+| **UiText** | `value: string`, `fontSize`, `color`, `textAlign`, `font`, `fontSrc` | Render text in UI. `fontSrc` (a `.ttf` shipped with the scene, or a Google Fonts family name) is covered by the **fonts** skill. |
 | **UiBackground** | `color?`, `textureMode?`, `texture?` | Background color or image for UI elements. |
 | **UiInput** | `placeholder`, `fontSize`, `color`, `onSubmit` | Text input field. |
 | **UiInputResult** | Read-only | Input field value. |
 | **UiDropdown** | `options: string[]`, `selectedIndex`, `onChange` | Dropdown selector. |
 | **UiDropdownResult** | Read-only | Selected dropdown value. |
 | **UiCanvasInformation** | Read-only | Screen dimensions and device pixel ratio. |
-| **UiInputBinding** | `actions: InputAction[]` | Bind `InputAction`s to a UI element so they fire while it is pressed (touch or pointer). Used as a React-ECS prop `uiInputBinding={{ actions: [InputAction.IA_JUMP] }}` on `UiEntity`. |
+| **UiInputBinding** | `actions: InputAction[]` | Bind `InputAction`s to a UI element so they fire while it is touched. Mobile app only; desktop ignores it (**build-ui** → *uiInputBinding*). Used as a React-ECS prop `uiInputBinding={{ actions: [InputAction.IA_JUMP] }}` on `UiEntity`. |
 
 ## Touch / Mobile Controls
 
@@ -111,12 +111,13 @@ These are the underlying ECS UI components (from `@dcl/sdk/ecs`). You normally d
 | **EngineInfo** | Read-only: `tickNumber`, `totalRuntime`, `frameNumber`, `sceneHidden` | Engine timing information. `sceneHidden` is `true` while the Explorer's fullscreen UI (the loading screen) covers the scene — watch for it flipping to `false` to time intros to the loading screen fade-out. See `scene-runtime`. |
 | **RealmInfo** | Read-only: `realmName`, `networkId`, `baseUrl` | Current realm/server info. |
 | **SkyboxTime** | `fixedTime: number`, `transitionMode?: TransitionMode` | Fix the time of day (seconds since 00:00; 43200 = noon, 86400 = full day). |
-| **Skybox** | `skyboxTexture?: string` (image path, equirect 2:1), `skyColors?: { zenith?, horizon?, nadir?, rim? }`, `clouds?: { opacity?, speed?, color? }`, `stars?: { brightness? }` | Not supported yet on mobile or Bevy. `engine.RootEntity` only, active while the player is in the scene. Sky image, or procedural sky colors, clouds and stars; `skyColors` also set the ambient light, even under a sky image. Colors are `ColorGradient = { keys: { time: 0..1 (time of day), color: Color4 }[] }`. See `lighting-environment`. |
-| **Sun** | `color?: ColorGradient`, `visible?: boolean`, `intensity?: number`, `direction?: Vector3` | Not supported yet on mobile or Bevy. `engine.RootEntity` only, active while the player is in the scene. Tints, scales, fixes the direction of, or hides (discs and lens flare; the light stays) the sun/moon light. See `lighting-environment`. |
-| **EnvironmentFog** | `color?: ColorGradient`, `density?: number` | Not supported yet on mobile or Bevy. `engine.RootEntity` only, active while the player is in the scene. Fog color and exponential `density` (default 0.0005); fog on/off is a player setting. See `lighting-environment`. |
+| **Skybox** | `skyboxTexture?: string` (image path, equirect 2:1), `skyColors?: { zenith?, horizon?, nadir?, rim? }`, `clouds?: { opacity?, speed?, color? }`, `stars?: { brightness? }` | Mobile: app 1.16.5+. `engine.RootEntity` only, active while the player is in the scene. Sky image, or procedural sky colors, clouds and stars; `skyColors` also set the ambient light, even under a sky image. Colors are `ColorGradient = { keys: { time: 0..1 (time of day), color: Color4 }[] }`. See `lighting-environment`. |
+| **Sun** | `color?: ColorGradient`, `visible?: boolean`, `intensity?: number`, `direction?: Vector3` | Mobile: app 1.16.5+. `engine.RootEntity` only, active while the player is in the scene. Tints, scales, fixes the direction of, or hides (discs and lens flare; the light stays) the sun/moon light. See `lighting-environment`. |
+| **EnvironmentFog** | `color?: ColorGradient`, `density?: number` | Mobile: app 1.16.5+. `engine.RootEntity` only, active while the player is in the scene. Fog color and exponential `density` (default 0.0005); fog on/off is a player setting. See `lighting-environment`. |
 | **AssetLoad** | `assets: string[]` | Pre-request loading of asset files (paths). Loading state is reported separately via `AssetLoadLoadingState`. |
 | **AssetLoadLoadingState** | Read-only | Loading state of external assets. |
 | **MapPin** | `position: Vector2`, `iconSize: number`, `title: string`, `description: string`, `texture?: TextureUnion` | Place a marker on the world/mini-map at parcel coordinates. |
+| **ExplorerUiEventsResult** | Read-only grow-only value set on `engine.RootEntity`: `ui: ExplorerUi`, `timestamp` (scene tick), `requestId`, `event` (oneof `{ $case: 'opened' }` / `{ $case: 'closed' }`) | Lifecycle events of the explorer panels **this scene** opened via `openExplorerUi`; a panel the player opens by hand emits nothing. `get()` returns the 100 most recent entries, not a per-frame delta — drain it with a `timestamp` watermark or `onChange`. See `scene-runtime`. |
 
 ## Physics (player forces)
 
@@ -124,8 +125,8 @@ Raw force components — most scenes should use the `Physics.*` helper functions
 
 | Component | Key Fields | Description |
 |-----------|-----------|-------------|
-| **PhysicsCombinedForce** | `vector: Vector3` | Continuous force applied to the player each frame. |
-| **PhysicsCombinedImpulse** | `vector: Vector3`, `eventId: number` | One-shot impulse applied to the player. |
+| **PhysicsCombinedForce** | `vector?: Vector3`, `vector2?: Vector3` | Continuous force applied to the player each frame. `vector` is a Physics 1 push, `vector2` a Physics 2 push (Bevy web client only): **player-physics** → *Physics 1 and Physics 2 pushes*. |
+| **PhysicsCombinedImpulse** | `vector?: Vector3`, `eventId: number`, `vector2?: Vector3` | One-shot impulse applied to the player (`vector2`: Physics 2, as above). Write it through `Physics.applyImpulseToPlayer` (**player-physics**), which increments `eventId` (a monotonic counter that tells impulses apart) and merges same-frame calls. |
 
 ## Multiplayer / Networking (from `@dcl/sdk/network`)
 
