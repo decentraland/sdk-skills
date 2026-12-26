@@ -167,6 +167,7 @@ triggerAreaEventsSystem.onTriggerExit(zone, (result) => {
   if (result.trigger?.entity !== engine.PlayerEntity) return
   console.log('player left')
 })
+triggerAreaEventsSystem.onTriggerStay(zone, (result) => { /* every tick while result.trigger?.entity is inside */ })
 ```
 
 - **Callbacks:** `onTriggerEnter` and `onTriggerExit` fire once, `onTriggerStay` every tick while inside. Detach with `removeOnTriggerEnter/Stay/Exit(entity)`. Use these rather than reading the `TriggerAreaResult` component.

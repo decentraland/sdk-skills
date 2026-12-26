@@ -266,11 +266,11 @@ Texture `src` paths are relative to the scene root (`'images/panel.png'`), not `
 
 **Nine-slice borders are a fixed number of virtual pixels, not a share of the element.** Each border is `textureSlices` fraction × the texture's pixel size, whatever the element measures: a 128 px texture with `left: 0.125` gives a 16 px corner on a 100 px button and the same 16 px on a 1,400 px panel, where a chamfer is nearly invisible.
 
-- Decide the corner in virtual px from the design, and draw the texture so that `fraction × texture px` equals it. This needs the default virtual canvas.
+- Decide the corner in virtual px from the design, and draw the texture so that `fraction × texture px` equals it. This needs a fixed virtual canvas, which is the default.
 - Each `textureSlices` value must reach at least as far as the art's corner (rounding, bevel, chamfer) on that side: measure the PNG. A smaller slice puts part of the curve into the edge cells, which stretch, so the rounding smears along the edges.
 - One texture per **size class** when buttons and panels are cut differently (e.g. 16 px for buttons, 48 px for cards and full panels): a larger `textureSlices` on the same art does not enlarge the corner. Two or three textures cover a whole UI kit.
 - Geometry (plain rectangles plus a triangle image sized in code) only where the cut must follow a bound, continuously varying size. Translucent colours on such shapes band on mobile: `SKILL.md` → **Sizing and mobile**.
-- The same textures serve mobile, where corners are fixed-size too but edge and centre cells tile (`SKILL.md` → **Gotchas**).
+- The same textures serve mobile: the border is the same number of virtual px on desktop and phone (the phone only draws each virtual px larger). On mobile the edge and centre cells tile (`SKILL.md` → **Gotchas**).
 
 **Texture UVs.** `uvs` selects a region of a texture: 8 numbers (4 UV pairs) in the order bottom-left, top-left, top-right, bottom-right, values 0–1, with `textureMode: 'stretch'`. A literal crop round-trips in the editor; computed UVs (sprite-sheet helpers, rotation) are in `coded-ui.md`, and in editable UI a driver writes a `number[]` state variable.
 
@@ -334,7 +334,7 @@ Two ways to keep UI inside a safe part of the screen. They read the same areas:
 **Never stack a wrapper on the matching renderer inset.** The renderer's default is `'device'`, so a hand-placed wrapper on 7.26.0+ applies the margin twice unless the renderer passes `screenInset: 'none'`.
 
 ```tsx
-import ReactEcs, { ReactEcsRenderer, UiEntity, ScreenInsetArea } from '@dcl/sdk/react-ecs'
+import ReactEcs, { ReactEcsRenderer, UiEntity, ScreenInsetArea, InteractableArea } from '@dcl/sdk/react-ecs'
 
 ReactEcsRenderer.setUiRenderer(MyUI, { virtualWidth: 1920, virtualHeight: 1080, screenInset: 'interactable' })
 ReactEcsRenderer.addUiRenderer(owner, MyWidget, { virtualWidth: 1920, virtualHeight: 1080, screenInset: 'none' }) // independent of the main UI
@@ -346,6 +346,8 @@ ReactEcsRenderer.setUiRenderer(() => (
       {/* a child sized 100%×100% fills the safe area exactly */}
       <UiEntity uiTransform={{ width: '100%', height: '100%' }} />
     </ScreenInsetArea>
+    {/* InteractableArea takes the same props: a subtree kept clear of the client's own HUD */}
+    <InteractableArea><CornerHud /></InteractableArea>
   </UiEntity>
 ), { virtualWidth: 1920, virtualHeight: 1080, screenInset: 'none' })
 ```

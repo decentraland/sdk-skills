@@ -19,7 +19,7 @@ pointerEventsSystem.onPointerDown(
 )
 ```
 
-`onPointerUp`, `onPointerHoverEnter`, `onPointerHoverLeave` and the four `onProximity…` functions take the same two arguments. Each has a remover that takes the entity: `removeOnPointerDown(cube)`, `removeOnPointerHoverEnter(cube)`, `removeOnProximityDown(cube)`, …
+`onPointerUp`, `onPointerHoverEnter`, `onPointerHoverLeave` and the four `onProximity…` functions take the same two arguments. Each has a remover that takes the entity: `removeOnPointerDown(cube)`, and likewise `removeOnPointerUp`, `removeOnPointerHoverEnter`, `removeOnPointerHoverLeave`, `removeOnProximityDown`, `removeOnProximityUp`, `removeOnProximityEnter`, `removeOnProximityLeave`.
 
 For a GLB with no `_collider` meshes, the collider is `GltfContainer.create(entity, { src: 'assets/Models/button.glb', visibleMeshesCollisionMask: ColliderLayer.CL_POINTER })`.
 
@@ -133,6 +133,15 @@ pointerEventsSystem.onProximityDown(
     isDoorOpen = !isDoorOpen
   }
 )
+```
+
+```typescript
+import { InputAction, pointerEventsSystem } from '@dcl/sdk/ecs'
+
+// Enter and leave: desktop only
+const nearOpts = { button: InputAction.IA_POINTER, hoverText: 'Nearby', maxDistance: 3 }
+pointerEventsSystem.onProximityEnter({ entity: myEntity, opts: nearOpts }, () => { console.log('Player entered proximity') })
+pointerEventsSystem.onProximityLeave({ entity: myEntity, opts: nearOpts }, () => { console.log('Player left proximity') })
 ```
 
 ## Trigger area on custom layers
