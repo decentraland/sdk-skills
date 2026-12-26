@@ -6,7 +6,7 @@ Read what a **deployed** Multiplayer Server scene did: its server logs (not clie
 - Run the `npx` examples below from the scene folder, or call `<scene>/node_modules/.bin/sdk-commands` directly. Elsewhere `npx sdk-commands` fetches an unrelated unscoped npm package or a cached build, which answers `Command "scene-insights" is invalid`.
 - Stable releases have no `scene-insights`. If it is unavailable, explain the SDK update it needs (an `auth-server` build from **`7.31.1-41472004640.commit-3147448`** on; **`7.31.1-41498712919.commit-5e4cada`** on for contract wallets). Do not install a different SDK or switch dist-tags silently.
 
-**Prefer the direct commands to `npm run server-logs`.** From build **`7.31.1-41508430758.commit-0af8af0`** on, full project builds generate `scripts.server-logs: "sdk-commands scene-insights tail"` when it is missing, migrate the previous SDK default and preserve custom scripts. Before using it, confirm in `package.json` that it is exactly that command, then pass `-- --for 30s --lines 20 --json`. Do not build or modify a project just to migrate its script during an investigation.
+**Prefer the direct commands to `npm run server-logs`.** From build **`7.31.1-41508430758.commit-0af8af0`** on, full project builds generate `scripts.server-logs: "sdk-commands scene-insights tail"` when it is missing, migrate the previous SDK default and preserve custom scripts. Previews with `--skip-build` and single-file builds do not migrate scripts; `code-to-composite` also runs a full project build. Before using it, confirm in `package.json` that it is exactly that command, then pass `-- --for 30s --lines 20 --json`. Do not build or modify a project just to migrate its script during an investigation.
 
 ## Investigate automatically within the debugging task
 
@@ -87,7 +87,7 @@ npx sdk-commands scene-insights tail --for 30s --lines 20 --json
 - **Never run `tail` without `--for`**: it follows until interrupted. For questions about the past use `logs`.
 - `--from`/`--to` take a duration back from now (`15m`, `2h`, `7d`), epoch milliseconds, or ISO-8601 with an offset. `logs` defaults to the last hour; `metrics` (names) and `executions` to the last 24 hours. At most 7 days.
 - `logs --level` is a minimum (`warn` includes `error`). `--source` filters by origin and accepts `scene`, `engine` and `stderr`, singly or comma-separated.
-- The CLI handles pagination up to `--limit` and reconnect/resume within a running tail. There is no CLI `--cursor` flag. `tail` accepts level/text filters, but not `--execution`, `--source`, `--from` or `--to`; use `logs` for those filters.
+- The CLI handles pagination up to `--limit` and reconnect/resume within a running tail. There is no CLI `--cursor` flag; a direct API client gets up to 1,000 rows per page and pages with a cursor. `tail` accepts level/text filters, but not `--execution`, `--source`, `--from` or `--to`; use `logs` for those filters.
 - `logs` returns the newest `--limit` lines (1-10000, default 100); `--order asc` returns the oldest instead.
 
 ## Reading the Output
@@ -115,6 +115,7 @@ npx sdk-commands scene-insights tail --for 30s --lines 20 --json
 
 - `logs` is oldest first. `more: true` means more lines matched than were returned: narrow the range or filters, or raise `--limit`.
 - `level`: the server's `console.log` is `info`, `console.error` is `error`. `source: engine` lines are written by the platform, not the scene.
+- Recurring error lines of a deployed server (`RemoteError: not implemented`, `400 Invalid metadata content`, a Storage 404 on `.../values/<KEY>`), with cause and fix: `{baseDir}/references/local-testing.md` → *Error signatures*.
 - `truncated: true`: the message exceeded the service's configured character limit (8192 characters by default) and was cut.
 - An `engine` `warn` line **`Rate limit: dropped N log lines (M bytes) in the last Xs`** means the scene logged more than its budget (50 lines/s and 64 KiB/s sustained, bursts of 500 lines and 512 KiB) and those lines were **not stored**. They cannot be recovered: reduce per-frame or per-player logging.
 - An `engine` `warn` line **`Daily log quota reached (...): dropped N log lines (M bytes); logs are stored again from <time>`** means the scene used up its daily storage quota (a soft cap of 500,000 lines or 128 MiB per server process per UTC day by default). Nothing more is stored until the time it names (the next 00:00 UTC); it repeats at most hourly while lines keep being dropped. The live server keeps running; only what is persisted stops.

@@ -176,3 +176,4 @@ These don't have a clean 1:1 mapping and need redesign:
 - **UI built with the SDK6 `UICanvas` / `UIImage` / `UIText` / `UIClickable`**: not API-compatible with SDK7. SDK7 UI is React-ECS (JSX). See **build-ui**: this often requires a from-scratch rewrite, with a virtual canvas size (*Common Pitfalls*).
 - **`@Component('name')` decorator metadata**: SDK7 component IDs are strings supplied to `engine.defineComponent('name', ...)`. Use the **same name** as the SDK6 decorator if other tools (composites, multiplayer sync) reference it by name. Otherwise pick a consistent naming scheme.
 - **SDK6 `MessageBus` or community sync libraries**: `syncEntity` (`@dcl/sdk/network`) or `MessageBus` (`@dcl/sdk/message-bus`). See **multiplayer-sync**.
+- **Smart wearables and portable experiences**: a different deployment path from a scene. See **smart-wearables**.

@@ -4,7 +4,14 @@
 
 ## API
 
-Scene-wide values use `Storage.set/get/delete(key)` (there is no `Storage.world`); per-player values use `Storage.player.set/get/delete(address, key)`.
+Scene-wide values use `Storage.set(key, value)`, `Storage.get(key)` and `Storage.delete(key)` (there is no `Storage.world`); per-player values use the same methods on `Storage.player`, with the address as the first argument.
+
+```typescript
+const ok = await Storage.set('leaderboard', rows)          // boolean: false = not persisted
+const saved = await Storage.get<Row[]>('leaderboard')      // parsed value, or null when the key does not exist
+await Storage.delete('oldKey')
+await Storage.player.delete(address, 'highScore')
+```
 
 - **`set`** serializes any JSON value and throws on `undefined`, `NaN`/`Infinity`, functions, `Map`/`Set`. It resolves a **boolean**: `false` means the write did not persist (the SDK logs a `console.error`). It rejects only for an invalid key, address or value, or when called outside the server, module scope included.
 - **`get<T>`** resolves the parsed value, or `null` **only** when the key does not exist. A **failed read throws**. Builds older than `7.29.1-36041177279.commit-502e633` resolve `null` for a failed read too, so load-or-create overwrites saves there: upgrade an older pin first. `get<T>` casts, it never converts.

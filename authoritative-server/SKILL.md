@@ -133,7 +133,7 @@ room.onMessage('playerJoin', (data, context) => { /* context.from: sender's wall
 
 **Size limits: keep each room message under 13 KB and each synced component value under 12 KB.**
 - `room.send()` does not split payloads. A message over **13,269 bytes** is lost (the tick's others still go out), with `binary message not sent: N bytes, the limit is 13269 bytes (warned once per scene)` on the first drop only. Unity players silently drop any message over 13 KiB, received or sent.
-- For synced components the SDK drops any single component update over 12 KB, with a `Message too large (N bytes)` console error.
+- For synced components the SDK splits CRDT batches at 12 KB and drops any single component update over 12 KB, with a `Message too large (N bytes)` console error.
 - Sizing a list from its schema, and splitting by UTF-8 bytes: `{baseDir}/references/room-messages.md`. Never forward an upstream response body (an HTML error page) to a client unchecked.
 
 **`MessageBus` is client-only.** On the server its first `.on()` fails with `RemoteError: not implemented`. In a scene with `authoritativeMultiplayer` the mobile app sends `MessageBus` messages only to the server, where nothing receives them, so desktop players never see a phone player's effects. Send client-to-client effects through `room` and have the server rebroadcast them with the sender from `context.from`.
@@ -165,20 +165,20 @@ room.onMessage('playerJoin', (data, context) => { /* context.from: sender's wall
 
 Read positions with `engine.getEntitiesWith(PlayerIdentityData)` + `Transform.getOrNull(entity)`. **One address can have several `PlayerIdentityData` entities** (a reconnect can leave the old one behind): scan them all and use the one that has a `Transform`.
 
-**A position the client reports is whatever the client typed.** When the server has no `Transform` for a player, refuse the claim; never fall back to a reported position for anything that grants or decides (ammo, heals, pickups, a shot's origin). If a game shows a reported position at all, check it for plausibility (inside the play area, no faster than the avatar can move since the last accepted one, continuous with the last server-read position) and use it only for low-stakes display.
+**A position the client reports is whatever the client typed.** The production server writes a player's `Transform` from that player's comms position updates, which every other player also sees; a position sent in a scene message costs nothing to fake. When the server has no `Transform` for a player, refuse the claim; never fall back to a reported position for anything that grants or decides (ammo, heals, pickups, a shot's origin). If a game shows a reported position at all, check it for plausibility (inside the play area, no faster than the avatar can move since the last accepted one, continuous with the last server-read position) and use it only for low-stakes display.
 
 **The server's copy of a position runs behind the client.** A player who reports "I reached the exit" may not be there yet in the server's view, or may already have moved on.
 - Stamp each message on arrival, keep about a second of recent positions per player, and accept if any position from shortly before arrival matches. If none does, re-check for a few seconds before rejecting (1 s of look-back and 3 s of grace have worked).
 - Messages queued during a cold start arrive long after the moment they describe, so their position checks fail: decide what that costs (for example, keep the progress and drop only the leaderboard time).
 - A claim about a **moving target** (a hit, a tag, a catch) needs the target's position history too: `{baseDir}/references/runs-and-hit-claims.md` → *Lag rewind for moving targets*.
 
-**Time runs on the server.** Measure elapsed time between the arrivals of the start and stop messages. Accept the client's own timer only as a cross-check within a margin (such as 2 s + 3 %). Ranked runs: `{baseDir}/references/runs-and-hit-claims.md` → *Server-timed runs*.
+**Time runs on the server.** Measure elapsed time between the arrivals of the start and stop messages. Accept the client's own timer only as a cross-check within a margin (such as 2 s + 3 %). Ranked runs: `{baseDir}/references/runs-and-hit-claims.md` → *Server-timed runs*; a solo score that depends on how the run was played can be checked by replaying its input tape on the server (*Replay-verified solo runs*, same file).
 
 **Countdowns cross the wire as time remaining.** Send milliseconds left (`remainingMs`); the client sets a local deadline on arrival (`localNow + remainingMs`). A server epoch (`roundEndTimeMs`) compared with the client's `Date.now()` is wrong by that player's clock skew, often seconds on a phone. For many timers, keep one offset: each server message carries the server's `now`, the client stores `serverNow - localNow` (keep the sample with the least delay over a window) and reads `serverNow()` from it.
 
 ## Storage
 
-`Storage` from `@dcl/sdk/server` persists JSON values across restarts and deploys. **Server-only.** Scene-wide: `Storage.set/get/delete(key)`. Per player: `Storage.player.set/get/delete(address, key)`. **Read `{baseDir}/references/storage.md` before writing any save, leaderboard or log.** The rules that lose data when broken:
+`Storage` from `@dcl/sdk/server` persists JSON values across restarts and deploys. **Server-only.** Scene-wide: `Storage.set(key, value)`, `get(key)`, `delete(key)`. Per player: the same on `Storage.player`, with the address first. **Read `{baseDir}/references/storage.md` before writing any save, leaderboard or log.** The rules that lose data when broken:
 
 - **`set` resolves `false` when the write failed**; it does not throw, so a retry in `.catch()` never runs. Check the boolean and retry.
 - **`get` resolves `null` only when the key does not exist; a failed read throws.** Load or create: `get` first, create only on `null`, and never catch a failed read and write defaults. Assigning defaults on join wipes the player's save.

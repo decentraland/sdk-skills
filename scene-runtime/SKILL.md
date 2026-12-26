@@ -188,7 +188,7 @@ engine.addSystem(function waitForSceneRevealed() {
 });
 ```
 
-The scene keeps ticking normally while hidden: use the flag only to time presentation, not to gate scene logic.
+The scene keeps ticking normally while hidden: use the flag only to time presentation, not to gate scene logic. End the system with a one-shot variable, as `revealed` in the sample, or with a deferred `removeSystem` (*Adding and removing systems mid-tick*); otherwise it re-runs every frame.
 
 ## System Execution Order & Priority
 
