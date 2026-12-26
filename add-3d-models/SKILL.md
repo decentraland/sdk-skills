@@ -229,6 +229,7 @@ Run curl and the helper from the project root; never `cd` into the models direct
 | --- | --- | --- |
 | Model not visible | Wrong file path, scale near 0, or outside the parcels | Check `src` relative to the project root, `Transform.scale`, and the bounds |
 | Part of a model is cut off | Those portions are outside the parcels | Move or scale the model so its bounds fit inside the scene |
+| Part of a model disappears from some angles, or an open end shows its hollow inside | Back faces are culled and `doubleSided` is ignored | *RULE: Single-sided models* |
 | Triangles counted, 0 visible renderers from every viewpoint | Mesh baked wholly outside the parcels (the entity position can still be inside) | Check the GLB's bounds in **DCL** axes (*RULE: Geometry baked in world coordinates*) |
 | Coloured in Blender or a browser viewer, white in-world | Colour is in vertex colours | *Model Best Practices* |
 | "FINISHED_WITH_ERROR" | Corrupted .glb | Re-export as `.glb` (binary GLTF) |

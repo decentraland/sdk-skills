@@ -193,6 +193,7 @@ GltfNodeModifiers.create(entity, {
 import { VisibilityComponent } from '@dcl/sdk/ecs'
 
 VisibilityComponent.create(entity, { visible: false })
+VisibilityComponent.getMutable(entity).visible = true // later changes: a second create() throws
 ```
 
 **Hidden is not disabled: colliders stay.** `visible: false` turns off the entity's renderers only; its `MeshCollider`, a GLB's `_collider` meshes and visible-mesh colliders keep blocking clicks and the player. To take a hidden object out of play:

@@ -192,7 +192,7 @@ bpy.ops.export_scene.gltf(
 )
 ```
 
-Then confirm the preview shows the new version. If its bounding box or pivot changed, re-audit the entity's `Transform` (*RULE: Swapping a model `src`*).
+Then confirm the preview shows the new version. If its bounding box or pivot changed, re-audit the entity's `Transform` (**add-3d-models** → *RULE: Swapping a model `src`*).
 
 ### One clip from a model animated as many objects
 

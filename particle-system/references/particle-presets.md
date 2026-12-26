@@ -1,6 +1,6 @@
 # ParticleSystem Presets
 
-Complete `ParticleSystem.create(...)` payloads from the engine test scene (`https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/0,7-particle-system`), for an `entity` that has a `Transform`. Imports: SKILL.md → *Import*. Fields left at their default are omitted. Most look best with a sprite `texture`; many leave it out so they need no extra files.
+Complete `ParticleSystem.create(...)` payloads adapted from the engine test scene (`https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/0,7-particle-system`), for an `entity` that has a `Transform`. Imports: SKILL.md → *Import*. Fields left at their default are omitted. Most look best with a sprite `texture`; many leave it out so they need no extra files.
 
 | Effect | Preset | Key fields |
 | --- | --- | --- |
@@ -16,11 +16,11 @@ Complete `ParticleSystem.create(...)` payloads from the engine test scene (`http
 | Tumbling debris | Tumbling Leaves | `billboard: false`, 3D `rotationOverTime` |
 | Trails on moving emitters | Moving Trail | Tween + `simulationSpace` |
 
-Variants the test scene also has:
+Variants the test scene also has, as the fields to change in the parent preset:
 
-- **Bee Swarm:** Bat Swarm with a 1×20 strip (`tilesX: 1, tilesY: 20, framesPerSecond: 30`), rate 8, lifetime 5.
-- **Flame Wisps:** Campfire from a `Cone({ angle: 20, radius: 0.3 })`, rate 10, lifetime 2, at 10 fps, shrinking to 0, with a slow Z spin.
-- **Purple Swirl:** Magic Aura in purple from a sphere of radius 0.3, with `additionalForce: Vector3.create(0.5, 0, 0)` and a fast Z spin.
+- **Bee Swarm:** Bat Swarm with `rate: 8`, `lifetime: 5`, `initialSize: { start: 0.4, end: 0.6 }`, `sizeOverTime: { start: 1, end: 1 }`, `initialVelocitySpeed: { start: 0.3, end: 0.8 }`, `rotationOverTime: Quaternion.fromEulerDegrees(0, 0, 10)`, `texture: { src: 'assets/Images/bee.png' }`, `spriteSheet: { tilesX: 1, tilesY: 20, framesPerSecond: 30 }` (a 1×20 strip) and `shape: ParticleSystem.Shape.Sphere({ radius: 1 })`.
+- **Flame Wisps:** Campfire with `rate: 10`, `lifetime: 2`, `maxParticles: 50`, `initialSize: { start: 0.5, end: 1 }`, `sizeOverTime: { start: 1, end: 0 }`, `initialColor: { start: Color4.create(1, 0.8, 0.6, 0.9), end: Color4.create(1, 0.5, 0.2, 0.9) }`, `colorOverTime: { start: Color4.create(1, 0.7, 0.4, 0.8), end: Color4.create(0.8, 0.2, 0.05, 0) }`, `initialVelocitySpeed: { start: 0.5, end: 1.2 }`, `gravity: -0.4`, `rotationOverTime: Quaternion.fromEulerDegrees(0, 0, 30)`, `texture: { src: 'assets/Images/sprite_flame.png' }`, `spriteSheet: { tilesX: 4, tilesY: 3, framesPerSecond: 10 }` and `shape: ParticleSystem.Shape.Cone({ angle: 20, radius: 0.3 })`.
+- **Purple Swirl:** Magic Aura with `rate: 25`, `lifetime: 4`, `initialSize: { start: 0.15, end: 0.35 }`, `sizeOverTime: { start: 0.8, end: 1.2 }`, `initialColor: { start: Color4.create(0.6, 0.1, 1, 1), end: Color4.create(0.8, 0.3, 1, 1) }`, `colorOverTime: { start: Color4.create(0.7, 0.2, 1, 1), end: Color4.create(0.4, 0, 0.8, 0) }`, `initialVelocitySpeed: { start: 0.5, end: 1.5 }`, `rotationOverTime: Quaternion.fromEulerDegrees(0, 0, 180)`, `additionalForce: Vector3.create(0.5, 0, 0)` and `shape: ParticleSystem.Shape.Sphere({ radius: 0.3 })`.
 
 ## Fire Ember: Point + ADD, warm orange/red, slight upward drift
 

@@ -73,6 +73,8 @@ import { Color4, Vector3, Quaternion } from '@dcl/sdk/math'
 
 ## Emitter shapes
 
+In code, always build `shape` with the `ParticleSystem.Shape.*` helpers; the `$case` JSON form belongs in composites and Creator Hub MCP calls (see Creator Hub editor integration).
+
 ```typescript
 shape: ParticleSystem.Shape.Point()
 shape: ParticleSystem.Shape.Sphere({ radius: 1 }) // random points inside; default radius=1
@@ -162,7 +164,7 @@ spriteSheet: { tilesX: 4, tilesY: 3, framesPerSecond: 12 }   // 12 frames
 ## Gotchas
 
 - **Transparent surfaces can cover particles.** Particles sort as one object against other transparent surfaces: a large alpha-blended plane (water) whose centre is nearer the camera than the emitter can draw over all of them. Under particles, make the surface `MTM_OPAQUE` [UNVERIFIED in-world].
-- **On desktop, `additionalForce` follows `simulationSpace`**: with `PSS_LOCAL` it is in the emitter's local axes and turns with the entity, with `PSS_WORLD` it is in world axes. The mobile client treats it as a world-space vector [UNVERIFIED how that behaves on a rotated `PSS_LOCAL` emitter]. For a drift that must point the same world direction on a rotated emitter, use `PSS_WORLD`, or rotate the vector into the emitter's frame, and check both clients.
+- **On desktop, `additionalForce` follows `simulationSpace`**: with `PSS_LOCAL` it is in the emitter's local axes and turns with the entity, with `PSS_WORLD` it is in world axes. The mobile client treats it as a world-space vector [UNVERIFIED how that behaves on a rotated `PSS_LOCAL` emitter]. For a drift that must point the same world direction on a rotated emitter, use `PSS_WORLD`, or rotate the vector into the emitter's frame, and check both clients. To test it, put a `PSS_LOCAL` emitter under a parent rotated 90° about Y with `additionalForce: Vector3.create(0, 0, 1)`, capture the drift, then repeat with `PSS_WORLD`.
 - **An emitter does not follow motion inside a GLB clip.** An `Animator` clip moves the model's internal nodes, not the entity's `Transform`. Move the emitter with its own `Tween` matching the clip, or move the whole entity instead of animating inside the clip.
 - **Remove an emitter rig with `engine.removeEntityWithChildren`**, and give its root a `Transform` (an `AvatarAttach`-only root makes that call a no-op: **optimize-scene** → *Remove Unused Entities*).
 
@@ -170,7 +172,7 @@ spriteSheet: { tilesX: 4, tilesY: 3, framesPerSecond: 12 }   // 12 frames
 
 - Stop systems that are out of view.
 - **Cap each per-player effect type.** Where every player can trigger an effect (a power-up aura, a celebration burst), keep a list of live instances per type with a cap (about 8). When it is full, stop the oldest instance that belongs to another player, never the local player's own: it is the feedback for their action. Expiry, manual stop and eviction all go through one stop function per instance.
-- **Create emitters once and leave them alone.** Each change is an update the renderer reapplies (**optimize-scene** → *Write Components Only When the Value Changes*), and constant re-firing through `playbackState` or per-frame field writes preceded repeated desktop client crashes in one scene [UNVERIFIED, root cause not established]. For a short burst that repeats every few seconds, use a fixed pool of billboarded planes with their material set once, changing only `Transform` and `VisibilityComponent`, and keep `ParticleSystem` for continuous effects.
+- **Create emitters once and leave them alone.** Each change is an update the renderer reapplies (**optimize-scene** → *Write Components Only When the Value Changes*), and constant re-firing through `playbackState` or per-frame field writes preceded repeated desktop client crashes (`EXC_BAD_ACCESS`) in one scene [UNVERIFIED, root cause not established]. For a short burst that repeats every few seconds, use a fixed pool of billboarded planes with their material set once, changing only `Transform` and `VisibilityComponent`, and keep `ParticleSystem` for continuous effects.
 
 ## Resources
 

@@ -75,7 +75,7 @@ LightSource.create(spotlight, {
 - To animate the direction, put a rotate `Tween` / `TweenSequence` on the light entity: the beam follows it.
 - `type` is a discriminated union, so narrow before changing spot params:
   `if (comp.type?.$case === 'spot') { comp.type.spot.innerAngle = 30 }`
-- **Flashlight / first-person lamp:** parent the spot to `engine.CameraEntity`, about 0.5 m along local +Z, with `shadow` off, around 100,000–150,000 cd and `innerAngle`/`outerAngle` near 28/48 [UNVERIFIED which of the offset and the shadow setting matters: they were changed together]. The default 16,000 cd is invisible on dark materials, and the beam reads only on surfaces with albedo above roughly 0.2.
+- **Flashlight / first-person lamp:** parent the spot to `engine.CameraEntity`, about 0.5 m along local +Z, with `shadow` off, around 100,000–150,000 cd and `innerAngle`/`outerAngle` near 28/48. A shadow-casting spot exactly at the camera origin reads as a dim pool [UNVERIFIED which of the offset and the shadow setting matters: they were changed together]. The default 16,000 cd is invisible on dark materials, and the beam reads only on surfaces with albedo above roughly 0.2.
 
 ## Shadows
 

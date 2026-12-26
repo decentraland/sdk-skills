@@ -74,6 +74,21 @@ A **separate**, flat set of limits applies on the mobile client: it does **not**
 
 When the scene spawns and removes instances dynamically, pool them instead of calling `engine.addEntity()` each time.
 
+```typescript
+const ActiveBullet = engine.defineComponent('ActiveBullet', {}) // on the entity while the bullet is in use
+const bulletPool: Entity[] = []
+
+function getBullet(): Entity {
+	let bullet = bulletPool.find((e) => !ActiveBullet.has(e))
+	if (bullet === undefined) {
+		bullet = engine.addEntity()
+		bulletPool.push(bullet)
+	}
+	ActiveBullet.create(bullet) // to release it: ActiveBullet.deleteFrom(bullet)
+	return bullet
+}
+```
+
 **Pools of items that show different models are keyed by model** (`Map<string, Entity[]>` by `src`). Each entity keeps its `GltfContainer` for life; hide it (`VisibilityComponent`) and reparent it on reuse.
 
 - Changing `src` on a pooled entity shows nothing until the new model loads: the hitch you pooled to avoid.
@@ -158,7 +173,7 @@ The other flags keep nodes, meshes and materials as they are: by default `optimi
 - The asset-bundle converter caps the longest side at **1024 for Windows and Mac and 512 for WebGL**, so anything larger only adds file size. Exception: a World sky image, up to 4096x2048 (**lighting-environment** → `references/sky-sun-fog.md` → *Skybox: sky texture*).
 - **The Creator Hub's import dialog resizes** only a model's PNG and JPEG textures. Resize yourself: files copied into `assets/` by hand or by an agent, WebP textures, and images imported on their own.
 - `.png` for transparency, `.jpg` for photos and opaque textures, WebP where possible. This cuts download and deploy size only: the desktop converter re-encodes every texture.
-- **Same texture URL = one texture in memory.** Point every material at one shared file instead of duplicating it.
+- **Same texture URL = one texture in memory.** Point every material at one shared file instead of duplicating it. It saves memory, not draw calls or the material count (*Repeated Models*).
 - Atlases, sizing by texel density and recompression: `{baseDir}/references/heavy-models-and-textures.md` → *Textures*.
 - **Minimize transparency**: it adds draw calls and sorting issues. Prefer alpha cutout to blend.
 
