@@ -112,7 +112,7 @@ MainCamera.getMutable(engine.CameraEntity).virtualCameraEntity = undefined
 
 `lookAtEntity: target` keeps the camera aimed at an entity, `engine.PlayerEntity` included. For a fixed direction, put `Quaternion.fromLookAt(cameraPosition, targetPosition)` in the camera's `Transform` instead.
 
-**The desktop client resolves `lookAtEntity` only when the camera is activated and when the field changes.** If the target is unknown to the renderer at that moment, has no `Transform`, or sits within 0.25 m of the camera, the camera shows its own `Transform` rotation, and a target that appears later is not picked up. So:
+**The desktop client resolves `lookAtEntity` only when the camera is activated and when the field changes.** If the target is unknown to the renderer at that moment, has no `Transform`, or sits within 0.25 m of the camera, the camera shows its own `Transform` rotation until `lookAtEntity` changes or the camera is activated again; a target that appears later is not picked up. So:
 
 - Create the target with its `Transform` at least a tick before activating the camera, and keep the camera more than 0.25 m from it.
 - Also aim the camera's own rotation at the target (`Quaternion.fromLookAt`), so the fallback frames the same shot.

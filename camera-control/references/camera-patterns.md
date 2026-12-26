@@ -135,7 +135,7 @@ function mouseLookSystem() {
 
 Toggles the player from avatar movement into a free-roaming or player-following camera. Copy [`src/spectate.ts`](https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/33,20-spectate-mode), a self-contained module, into the project and wire `toggleSpectate()` to any trigger (a clickable entity, a UI button, a key press).
 
-- **After copying, set `PIVOT` (the free-cam start: scene centre, high enough for an overview) and `BOUNDS_MIN` / `BOUNDS_MAX` to your actual parcels.** Forgetting this is the most common mistake: the module ships with one 16 × 16 m parcel, `Vector3.create(0, 0, 0)` to `Vector3.create(16, 20, 16)`. The desktop client clamps a VirtualCamera to the scene's X/Z edges (0.25 m of slack), so a camera driven past the edge slides along it. Speeds, pitch, zoom and smoothing are constants at the top of the file too.
+- **After copying, set `PIVOT` (the free-cam start: scene centre, high enough for an overview) and `BOUNDS_MIN` / `BOUNDS_MAX` to your actual parcels.** Forgetting this is the most common mistake: the module ships with one 16 × 16 m parcel, `Vector3.create(0, 0, 0)` to `Vector3.create(16, 20, 16)`; for a 4 × 4 parcel scene `BOUNDS_MAX` is typically `Vector3.create(64, 80, 64)`. The desktop client clamps a VirtualCamera to the scene's X/Z edges (0.25 m of slack), so a camera driven past the edge slides along it. Speeds, pitch, zoom and smoothing are constants at the top of the file too.
 - **Rig:** `rigRoot` carries the world position (lerped toward the pivot or the followed player) and the yaw; its child `rigCamera` carries the pitch, the orbit distance on local Z and the `VirtualCamera`. After the lerp, hard-clamp the distance to the bounds so a shrinking bound can't leave the camera outside for a few frames.
 - **Controls:** W/S pitch, A/D yaw, mouse look while the pointer is locked, E/F zoom (follow) or raise / lower (free), 1/2 next / previous player (from `onEnterScene` / `onLeaveScene`); cycling past the last player returns to free-cam. The scene shows them in a bottom HUD with the followed player's name (`getPlayer({ userId })?.name`).
 - **Start:** bind `MainCamera` to `rigCamera`, take the lock with `lockPlayer('spectate')` (**advanced-input** → *One owner for the player lock*), and add the input and rig systems.
@@ -167,7 +167,7 @@ export function showCamera(cam: Entity, cleanPitch: number, cleanYaw: number, dt
 ```
 
 - Shake rotation, a degree or two; position shake of more than a few centimetres reads as the world wobbling.
-- Under the player camera, put the blow somewhere the scene does own: offset a HUD panel for a few frames, flash the screen edge, or freeze the action for a hit-stop (**animations-tweens** → *Detecting Animation Completion*, hit-stop).
+- Under the player camera, put the blow somewhere the scene does own: offset a HUD panel for a few frames, flash the screen edge, or freeze the action for a hit-stop (**animations-tweens** → `references/animation-patterns.md` → *Clock for looping clips and hit-stop*).
 
 ## Follow camera that stops at walls
 

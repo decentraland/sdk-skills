@@ -250,6 +250,7 @@ Fields: `walkSpeed`, `jogSpeed` (the default movement speed), `runSpeed`, `jumpH
 - **`glidingFallingSpeed` caps descent only**, not upward motion. While gliding, continuous scene forces are 1.5× stronger and can lift the player: **player-physics** ("Forces while gliding").
 - **Scene beats smart wearable:** if both set a field, the scene's value wins. A parkour or racing scene can write the default values explicitly so a smart wearable can't give its owner an advantage.
 - **Local player, inside the scene's bounds only.** To change another avatar's locomotion, the code must run on *their* client.
+- **To restore the client's defaults**, call `AvatarLocomotionSettings.deleteFrom(engine.PlayerEntity)`.
 
 **Creator Hub:** the **Player** entity's **+** menu adds **Locomotion Settings** (empty fields keep the default) and **Input Modifier** (*Freeze the player* plus one checkbox per movement), written on `engine.PlayerEntity` with no script: the simplest choice for fixed values. Use the **"Locomotion Settings"** smart item (id `f0fdd9ac-5451-4d84-9964-ea437b11b211`; **creator-hub-mcp** `place_smart_item`) when other items must trigger a change at runtime: its actions are **Apply** and **Restore Defaults**. A **Locomotion Settings** or **Restrict Actions** smart item rewrites the component at scene start, so its values win over the panel's: keep one source per component.
 

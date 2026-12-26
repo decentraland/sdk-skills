@@ -119,8 +119,8 @@ frame or from automatic failure handling. A full plan completion also resets the
 primitive/prefix does not. Keep per-attempt counters, own lease churn and unrelated progress out of the
 semantic key. A whole-world revision is suitable only if unrelated writes cannot re-arm repeated failures.
 
-A repair with no observable key change needs an explicit event or scheduled wake. Record repeated failures for
-diagnosis instead of treating retries as progress.
+A repair with no observable key change needs an explicit event or scheduled wake. This policy cannot discover
+missing dependencies. Record repeated failures for diagnosis instead of treating retries as progress.
 
 Before using this policy, check initial empty/no-plan results plus ten unchanged idle updates, new work,
 resource/route unblocking, persistent action/deferred failure, a successful prefix before failure, an unrelated

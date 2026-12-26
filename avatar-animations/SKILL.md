@@ -159,7 +159,7 @@ World metres, Blender Z-up, measured on the reference objects in `Avatar_File.bl
 
 ## Upper-body (masked) animations
 
-A masked emote is the **same** `.glb`, played with `mask: AvatarMask.AM_UPPER_BODY` at trigger time (API, stacking and events: **player-avatar** → *Emote masks*). It layers only over locomotion: carrying, holding or cheering while the player walks, runs or idles.
+A masked emote is the **same** `.glb`, played with `mask: AvatarMask.AM_UPPER_BODY` at trigger time (API, stacking and events: **player-avatar** → `references/emotes.md` → *Emote masks*). It layers only over locomotion: carrying, holding or cheering while the player walks, runs or idles.
 
 - **Animated:** `Avatar_Spine`, `_Spine1`, `_Spine2`, both shoulders/arms/forearms/hands, **all 40 finger bones**, `Avatar_Neck`, `Avatar_Head`.
 - **Ignored:** `Avatar_Hips` and both legs (`UpLeg`/`Leg`/`Foot`/`ToeBase`), which keep the locomotion pose. **Hip/root motion in a masked clip has no effect**, so it cannot sit the avatar down.

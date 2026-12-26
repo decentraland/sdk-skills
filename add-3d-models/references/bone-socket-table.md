@@ -53,7 +53,7 @@ with open(bpy.path.abspath(OUT), 'w', newline='\n') as f:
 
 ## 2. Interpolate at the scene's clip clock
 
-The scene starts each clip (`Animator.playSingleAnimation`) and keeps its own clock for it (**animations-tweens** → *Detecting Animation Completion*, looping clips). Read the socket at that time and move it into the world with the model entity's transform:
+The scene starts each clip (`Animator.playSingleAnimation`) and keeps its own clock for it (**animations-tweens** → `references/animation-patterns.md` → *Clock for looping clips and hit-stop*). Read the socket at that time and move it into the world with the model entity's transform:
 
 ```typescript
 import { Entity, Transform } from '@dcl/sdk/ecs'
