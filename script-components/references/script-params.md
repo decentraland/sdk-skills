@@ -45,7 +45,7 @@ Put the tag in a `/** … */` comment directly before the param or object member
 | Tag | On | Effect |
 | --- | --- | --- |
 | `@components <name> …` | an `Entity` | The picker offers only entities carrying one of the named components (full ECS names, space- or comma-separated, e.g. `asset-packs::Actions`) |
-| `@actionsOf <siblingKey>` | a `string` member of an object | A dropdown of the actions on the entity held by the sibling field `<siblingKey>`; a stale value is flagged |
+| `@actionsOf <siblingKey>` | a `string` member of an object | A dropdown of the actions on the entity held by the sibling field `<siblingKey>`. Placeholders: *"Select an item first"* (no entity yet), *"Select an action"*, *"This item has no actions."*; a stale value shows `"<x>" is not one of this item's actions.` |
 | `@format wallet` | a `string` (or `string[]`) | An Ethereum address field |
 | `@format image` / `audio` / `video` / `model` | a `string` | A dropdown of the scene's files of that kind (`.png`/`.jpg`/`.jpeg`, `.mp3`/`.wav`/`.ogg`, `.mp4`, `.glb`/`.gltf`) with a **None** entry that stores `''`, a folder button to import one, and drag and drop from the file tree. A stored file missing from the scene, or of the wrong kind, shows a warning |
 | `@enabledIf <key>` / `@enabledIf !<key>` | any param | Greys out and locks the field unless the sibling param `<key>` is truthy (with `!`: while it is falsy), e.g. `@enabledIf !skyboxTexture` locks a field while a file is picked. A `<key>` with no matching sibling leaves the field enabled. **The script still receives the locked field's value.** On a list it locks the whole list. Put each checkbox before the fields it unlocks |

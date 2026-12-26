@@ -13,7 +13,7 @@ The component value is `{ value: [{ path: string, priority: number, layout?: str
 `type` is one of:
 
 - `string`, `number`, `boolean`, `slider` (+ `min`, `max`, `step`), `enum` (+ `options: string[]`), `entity` (+ optional `components: string[]`)
-- `action`: `value` is `{entity: Entity, action: string}` and becomes an `ActionCallback`
+- `action`: `value` is `{entity: Entity, action: string}` and becomes an `ActionCallback`; calling it emits that action on that entity with an empty payload
 - `object` (+ `fields`: one param per member), `array` (+ `item`: the element's param), `color`: shapes in [`script-params.md`](script-params.md) → *How these appear in `layout`*
 
 `optional` and `tooltip` (from `@param`) are optional on every param.

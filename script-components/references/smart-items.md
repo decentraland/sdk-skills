@@ -88,6 +88,7 @@ Placing one copies its folder to `assets/asset-packs/<item_slug>/`. Respawn Pad 
   - `textAnnouncementControl {isEnabled, playSoundOnEachAnnouncement, showAuthorOnEachAnnouncement}`
   - `videoControl {isEnabled, disableVideoPlayersSound, showAuthorOnVideoPlayers, linkAllVideoPlayers, videoPlayers: Array<{entity (@components asset-packs::VideoScreen), customName}>}`
   - `smartItemsControl {isEnabled, linkAllSmartItems, smartItems: Array<{entity (@components asset-packs::Actions), customName, defaultAction (@actionsOf entity)}>}`
+  - There is no rewards section.
 - **`AdminPanel.tsx` is the editable in-world panel** (plain `@dcl/react-ecs`): add links, tabs or branding there. Tab contents and the backend (moderation, video, smart items, announcements) still come from `@dcl/asset-packs/dist/admin-toolkit-ui/panel-api`.
 - The panel mounts on clients only (`isServer` guard), as an extra UI renderer at `zIndex` 1000 (**build-ui** → `references/ui-components.md` → Renderer zIndex). Removing the item unmounts the panel and clears its config.
 

@@ -126,7 +126,7 @@ Deployed content keeps each file's on-disk casing and treats names that differ o
 
 `.dclignore`, always at the **project root**, lists what is **NOT uploaded**. Everything else in the project folder uploads and counts against the per-parcel MB limits.
 
-- **Format:** one pattern per line, gitignore rules, **case-insensitive**. A pattern with no slash, or only a trailing one, matches at any depth: `wearables` and `wearables/` both also exclude `assets/Wearables/…`. Anchor a root-only folder with a leading slash (`/wearables`).
+- **Format:** one pattern per line, gitignore rules, **case-insensitive**. A pattern with no slash, or only a trailing one, matches at any depth: `wearables` and `wearables/` both also exclude `assets/Wearables/…`. Anchor a root-only folder with a leading slash (`/wearables`, or `/wearables/` to match folders only).
 - **Keep it up to date as the project grows**: add working files (Blender and other 3D sources, draft models, concept art, PSDs, spreadsheets, notes, reference photos) proactively, by extension or folder. A deploy that fails with "Scene is too large" is first a `.dclignore` check.
 - **An excluded file is missing from the preview too, with no 404 and no log line.** When an asset silently fails to load or play, check for a pattern that matches it before debugging anything else.
 - **Exclude by pattern; never whitelist** (`*` plus `!` re-includes): a whitelist drops each new asset until someone edits the list.

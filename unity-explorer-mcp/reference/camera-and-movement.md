@@ -2,7 +2,7 @@
 
 ## Aiming the camera
 
-- **`move_to` is a teleport**, with no locomotion or physics; what scenes notice, and when to `walk` instead: Movement in [`interaction.md`](interaction.md). Its `lookAt*` turns the avatar, then aims the camera exactly as `look_at` does.
+- **`move_to` is a teleport**: the avatar's transform is set directly, or lerped over `durationSec`, with no locomotion or physics; what scenes notice, and when to `walk` instead: Movement in [`interaction.md`](interaction.md). Its `lookAt*` turns the avatar, then aims the camera exactly as `look_at` does.
 - `walk` and `screenshot` follow the *camera*, so confirm `camera.rotationEuler.y` before a precise line or any leg near a parcel edge: a wrong facing can carry the player off the scene (`scene: null`, "no running current scene").
 - `look_at` lines the third-person camera up through the avatar, so the avatar occludes exactly the thing you framed. To photograph a subject, first `move_to` a spot offset sideways from the camera→subject line, then `look_at`.
 - `look_at` reports `aimErrorDegrees`, the angle still left after the camera settled. ~0 is a clean aim; a large value plus a warning means a rig limit or a scene-controlled camera stopped it. Feed real target coordinates: do not inflate `y` to compensate.

@@ -4,6 +4,24 @@
 
 ## Fields
 
+A minimal complete file (`worldConfiguration` only when the scene deploys to a World):
+
+```json
+{
+  "ecs7": true,
+  "runtimeVersion": "7",
+  "main": "bin/index.js",
+  "display": {
+    "title": "Example Scene",
+    "description": "A placeholder description",
+    "navmapThumbnail": "assets/Images/thumbnail.png"
+  },
+  "tags": ["art", "social"],
+  "scene": { "parcels": ["0,0", "0,1"], "base": "0,0" },
+  "worldConfiguration": { "name": "my-name.dcl.eth" }
+}
+```
+
 | Field | Required | Description |
 | --- | --- | --- |
 | `ecs7` | Conventional | `true` in SDK7 scenes. The build only validates `runtimeVersion`, but keep it for tooling compatibility |

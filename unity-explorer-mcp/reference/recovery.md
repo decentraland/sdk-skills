@@ -47,7 +47,7 @@ The client probably crashed or was closed (`Player.log` above says why) — rela
 
 ```bash
 pgrep -fl '[M]acOS/Explorer'; pgrep -fl '[d]cl_watchdog'                        # is either alive?
-pkill -f '[d]cl_watchdog'; pkill -f '[D]ecentraland.app/Contents/MacOS/Explorer'   # watchdog first
+pkill -f '[d]cl_watchdog'; pkill -f '[D]ecentraland.app/Contents/MacOS/Explorer'   # watchdog first: it reacts to a non-zero Explorer exit
 for i in $(seq 1 30); do pgrep -f '[M]acOS/Explorer' >/dev/null || break; sleep 1; done   # wait up to 30 s
 ```
 

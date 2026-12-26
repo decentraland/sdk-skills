@@ -24,7 +24,7 @@ A Places listing (likes, favorites, ranking, scene analytics, Multiplayer Server
 
 ## During the upload
 
-The Deploy step shows a progress bar and a **Cancel** button. A cancelled deploy is not an error and is left out of the deployment history. Cancel and batch progress need `@dcl/sdk` 7.31.0+; on an older SDK: *"Update the SDK of this scene to cancel deployments from here."*
+The Deploy step shows a progress bar (*"Preparing the upload..."*, *"Uploading {sent} of {total}"*, *"Batch {completed} of {total} uploaded"*, *"Publishing..."*) and a **Cancel** button (*"Cancelling..."*). A cancelled deploy is not an error and is left out of the deployment history. Cancel and batch progress need `@dcl/sdk` 7.31.0+; on an older SDK: *"Update the SDK of this scene to cancel deployments from here."*
 
 | Message | Meaning |
 | --- | --- |
