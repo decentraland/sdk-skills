@@ -69,8 +69,9 @@ experience and what could still ship if it fails.
 varies if an update is skipped; what persists across resets and how fast a new or returning player becomes meaningful
 again; one player behaviour that changes what gets built next. `N/A` is legal when nothing resets and there is no power
 gap. Fit support to the studio's chosen post-launch capacity, separately from build capacity; reusable systems or evergreen
-variation may need no scheduled release. Quantify hosting, moderation, fixes and content only when an estimate is wanted.
-If it exceeds capacity, simplify the promise with the owner; do not assign extra hours.
+variation may need no scheduled release. A weekly event, reset or staffing allowance is not a default. Quantify hosting,
+moderation, fixes and content only when an estimate is wanted. If it exceeds capacity, simplify the promise with the owner;
+do not assign extra hours.
 
 ## Success criteria are the programme's, not the owner's
 

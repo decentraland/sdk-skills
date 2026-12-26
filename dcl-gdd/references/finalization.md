@@ -19,8 +19,9 @@ existing test plan, keep proposal history, and do not solicit approval for each 
    for the final names/materials; a rename or content change reopens only the affected part. For round and project status use
    known history under [funding and scope](funding-and-scope.md#application-and-delivery); unknown history stays `TBD:`.
 2. **Edit the existing document;** do not regenerate it from the template. Build a missing summary from the recorded
-   sections. A missing link does not negate a reported build, and a change is described only for the state it affects. Cleanup
-   is not another design pass.
+   sections, separating existence, access and test results. A missing link does not negate a reported build, and a change is
+   described only for the state it affects: leave other state undecided rather than defaulting it to absent. Cleanup is not
+   another design pass.
 3. **Remove the status banner and the working markers** with the table below. **None is ever silently unbracketed.** `TBD:`
    may stay; the checklist counts it as a green flag.
 4. **Check hand-written passages** for leftover template material (the intro, italics, the Glossary, unused placeholders)
@@ -29,7 +30,7 @@ existing test plan, keep proposal history, and do not solicit approval for each 
 
 | Marker | Disposition |
 |---|---|
-| `[HYPOTHESIS]` | Rewrite the claim in **design-intent voice**: *"the Sunday reset is the intended return hook"*. That describes a chosen but untested idea: if the owner left the choice undecided, keep the `TBD:` and its test plan. A claimed measurement without evidence becomes `TBD:`; an actual sourced result keeps its conditions and limits. The falsifiable prediction stays in the Hypothesis Log. |
+| `[HYPOTHESIS]` | Rewrite the claim in **design-intent voice**: *"the Sunday reset is the intended return hook"*. That describes a chosen but untested idea: if the owner left the choice undecided, keep the `TBD:` and its test plan. A claimed measurement without evidence becomes `TBD:`; an actual sourced result keeps its conditions and limits. Do not turn a target into an observation or erase a real observation during cleanup. The falsifiable prediction stays in the Hypothesis Log. |
 | `[agent-decided]` | Needs an explicit owner yes: **grouped by section**, each shown in chat with the consequence it carries (not just a count or file link); one by one only for the ones that draw a hesitation. A plain "yes" to the visible group clears it; new additions are not covered. Unconfirmed: `TBD:` or the field goes. A blanket yes given ahead of the walk does not skip it: show the list first. |
 | `[OPEN]` | The owner chooses per item: answer, `TBD:`, or the field goes. A dependency tail becomes the `TBD:` plan; postponed becomes `TBD: not discussed yet`. Delegation never unbrackets: on a *"you decide"*, pick `TBD:` or the deletion — an answer you invent yourself lands as `[agent-decided]` and joins that walk, never bare in the document. |
 

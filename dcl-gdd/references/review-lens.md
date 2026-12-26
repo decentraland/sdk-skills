@@ -14,7 +14,8 @@ commercial plan is not a defect for an owner who has not chosen that goal.
 
 - **No totals, no thresholds, no predicted verdict.** Report what is weak and what would lift it.
 - **Review the supplied design, not a completed version you imagined.** Compare the premises of strengths and
-  weaknesses with the source, including known benefits and costs, and label your inferences where they appear.
+  weaknesses with the source, including known benefits and costs, and label your inferences where they appear:
+  a general disclaimer does not qualify later factual claims.
   - Distinguish a rule explicitly absent from one not specified, and preserve relative claims as relative. An
     empty later section does not erase an answer elsewhere.
   - Before asserting a defect, consider whether another outcome fits the same facts; if so, state the

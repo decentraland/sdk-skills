@@ -90,8 +90,8 @@ pointer capture, so plan recovery.
   candle-only visibility is not established. Point/spot `LightSource` components illuminate; a lamp inside a
   GLTF or an emissive surface does not. Detection is scene logic, separate from the light.
 - **Graphics profiles** can disable lights or shadows: give another readable cue, or record the
-  dependency. Author at most 8 lights, 2 of them shadow-casting
-  ([lighting evidence](sdk-scene-examples.md#lighting-evidence)).
+  dependency. An emissive cue can remain useful even when dynamic lighting is reduced. Author at most 8
+  lights, 2 of them shadow-casting ([lighting evidence](sdk-scene-examples.md#lighting-evidence)).
 - **Sky, sun and fog:** `Skybox`, `Sun` and `EnvironmentFog` (SDK 7.32.0+; desktop, and mobile app 1.16.5+)
   set sky colours or an image, sunlight and fog; the Creator Hub's **Skybox** smart item does it without
   code. A sky image shows fine horizon detail only in a World

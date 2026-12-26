@@ -31,8 +31,8 @@ proposals.
   audience or channel. Different people alone do not establish different play: do not split one unchanged game into
   friends, walk-ins and tournament versions.
 
-For an agreed **broad menu**, use this six-brief starting set. A requested three, six or three-plus-three, or an
-agreed distance, takes precedence:
+For an agreed **broad menu**, use this six-brief starting set: a way to generate contrast, not six required stages
+or six separate agents. A requested three, six or three-plus-three, or an agreed distance, takes precedence:
 
 | Direction | Leading focus | Find a whole game around |
 |---|---|---|
@@ -43,10 +43,11 @@ agreed distance, takes precedence:
 | One combination of breadth and depth | Experience + Systems | A new situation that lets mechanics develop greater depth; explain how the two support each other |
 | One bold reinterpretation | Experience | The desired experience through a more freely changed activity, loop or genre |
 
-Without a predecessor, explore these distances from the owner's seed; do not invent a source game. Compare actual
-episodes: different names or settings may hide the same game, while a distinction in sound, attention or feeling
-counts when it changes play. Avoid sending every genre towards the same co-op or hidden-information solution;
-preserve the owner's player mode and tone.
+Without a predecessor, explore these distances from the owner's seed; do not invent a source game. The owner's
+rejection of reinvention for one adaptation does not ban it after they change the goal. Compare actual episodes:
+different names or settings may hide the same game, while a distinction in sound, attention or feeling counts when
+it changes play. Avoid sending every genre towards the same co-op or hidden-information solution; preserve the
+owner's player mode and tone.
 
 ## Research at the chosen depth
 

@@ -57,11 +57,11 @@ not authorize converting their format.
    Preserve existing structure unless the owner asks to change it.
 4. **Save new owner content before the next question,** including partial ideas and corrections, in the
    affected GDD passages and the relevant [shared records](references/hypothesis-log/files.md); a log entry
-   alone does not update the design. Check that writes succeeded and name anything unsaved. Create no
-   empty scaffolds. On scope changes, correct or reopen dependent claims in design, experiments and
-   implementation notes, keeping history. On resume, read saved direction, current material and experiment
-   state; an old suggested next step is not an obligation. At a pause save focus, next step and whose
-   choice it is.
+   alone does not update the design. Check that writes succeeded and name anything unsaved. Use visible
+   edits with usable content, reuse unchanged content and create no empty scaffolds. On scope changes,
+   correct or reopen dependent claims in design, experiments and implementation notes, keeping history. On
+   resume, read saved direction, current material and experiment state; an old suggested next step is not
+   an obligation. At a pause save focus, next step and whose choice it is.
 5. **Facts are yours, decisions are theirs.** Distinguish intent, targets, owner reports and measured
    results, and trace claims to original material, not your earlier paraphrase. Consent approves a design,
    not its truth. Calculations establish only their quantity and assumptions; proxies do not prove

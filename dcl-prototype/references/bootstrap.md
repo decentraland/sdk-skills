@@ -42,7 +42,8 @@ packages or repeat the build just to resume.
 - No retry loop: state the unresolved dependency and offer the available way forward. Never bypass the SDK's protections
   against competing scene writes.
 
-A bootstrap record never replaces smoke after build changes, proves a game mechanic, or establishes behaviour in other clients.
+Update the note when something changes. A bootstrap record never replaces smoke after build changes, proves a game mechanic,
+or establishes behaviour in other clients.
 
 ## Setup references
 

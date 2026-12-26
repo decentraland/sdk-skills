@@ -13,7 +13,7 @@ was learned, including inconclusive results. Address **the design owner** in one
 - **Exploration:** a toy or a sound/movement/look trial. No metric, H-ID, verdict or index; it keeps a dated
   note under `design/`. Route: [exploratory try](references/experiment-brief.md#exploratory-try).
 - **Registered experiment:** a falsifiable claim with a criterion agreed before the build. Follows the
-  numbered phases and hard rules 2, 7 and 8.
+  numbered phases and every hard rule; rules 2, 7 and 8 apply only to it.
 
 Records live under `design/`, shared with `dcl-gdd`. A standalone prototype needs no GDD; continuing a
 `dcl-gdd` project preserves and updates its `design/gdd.md`. File conventions, statuses, ownership and verdict
@@ -56,7 +56,8 @@ format are fixed by the shared contract,
    [audience check](references/the-ladder.md#0--before-a-build-audience-check) can ask chosen people before any
    build, never as a gate.
 5. **Do not narrate the expected feel before a pass.** Say what to do, never what it should feel like — a
-   narrated feeling gets found.
+   narrated feeling gets found. The full no-hinting session discipline belongs to external testers, not to the
+   owner self-test.
 6. **Save meaningful evidence when it appears.** In a registered experiment: the Brief before building, smoke
    before the human pass, each pass with its conditions, amendments before the next pass, and the current state
    before any pause or stop. Keep debug chatter out. Rebuild the index at open, close or status change. New

@@ -97,8 +97,9 @@ interaction, a readable close-up or good control.
 - Tell the owner what works, what is uncertain and what changes in feel or effort. An owner's workaround is
   a candidate: record what it could preserve and the smallest check it needs. If a workaround changes the
   core sensation, offer the trade-off; do not quietly replace their idea.
-- An unresolved dependency stays `TBD:` with a focused check. Test the smallest risky interaction in the
-  intended client before calling its feel proven; documentation supports feasibility only.
+- An unresolved dependency stays `TBD:` with a focused check, not a promised feature or an ordinary
+  later-version cut. Test the smallest risky interaction in the intended client before calling its feel
+  proven; documentation supports feasibility only.
 
 Also ask whether the design fits how people enter, leave, observe and control play here. Creator Success
 needs interesting solo play that another player improves; in general design an intentionally group-only

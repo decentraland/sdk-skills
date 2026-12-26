@@ -54,7 +54,8 @@ situations. Keep the wider set of audience and design options beside the short r
   or shared culture, or leave it open.
 - **Keep the measured thing, people, period and format attached.** Counts of titles are not counts of played
   games, an old archive leaves current activity open, and a page summary is not an observed session.
-  Evidence about part of a group describes only that part.
+  Compare each candidate with the game using only that candidate's stated preferences: what fits, conflicts
+  or is unknown. Evidence about part of a group describes only that part.
 
 **Check the recommendation against its sources** before handing back a synthesis, including a worker's:
 
@@ -106,6 +107,7 @@ not have to invent a missing step. Unknown dates, URLs and untested access can s
   friends failing together promises company that an empty lobby cannot provide.
 - **Keep the baseline circle separate from external acquisition.** Friends, family and existing Decentraland
   communities, Discords, events and discovery channels can fill early sessions: record them separately.
+  Their availability and permission need checking, and their presence does not establish demand.
   They neither count as external candidates or requested-channel coverage nor replace finding new players.
   Classify by people reached: a DCL Discord or subreddit is internal. If the owner's explicit goal is
   existing DCL players, label it internal acquisition; otherwise the main recommendation stays external.

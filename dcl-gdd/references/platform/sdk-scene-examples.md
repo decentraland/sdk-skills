@@ -226,9 +226,10 @@ The sections below group the remaining scenes by a game's need.
   reconnect feedback and idempotent saves; a fresh heartbeat shows liveness, not availability.
 - **Voluntary playtest feedback:** plan with [player feedback](../player-feedback.md), build with
   **scene-feedback**. The module `0,-1-scene-feedback` (`README.md`) combines consent, question
-  groups, client outbox, server messages and CSV Storage. A saved acknowledgement confirms server
-  memory before a periodic flush, not durable storage; its score/title bonus is local. Response count
-  does not measure enjoyment, and the form need not gate the game.
+  groups, client outbox, server messages and CSV Storage, and needs the auth-server branch like the two
+  scenes above. A saved acknowledgement confirms server memory before a periodic flush, not durable
+  storage; its score/title bonus is local. Response count does not measure enjoyment, and the form need
+  not gate the game.
 
 ### Assets, startup and focused performance work
 

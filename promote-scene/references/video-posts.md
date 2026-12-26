@@ -53,7 +53,7 @@ The Remotion project in `{baseDir}/scripts/video/` is a smaller, data-driven ver
 ```bash
 cp -R {baseDir}/scripts/video promote/video
 cd promote/video && mkdir -p public && for d in images logo footage clips music fonts; do mkdir -p ../$d; ln -sfn ../../$d public/$d; done
-npm ci                 # ~40 s, ~340 MB in promote/video/node_modules, ~1.1 GB once the first render has downloaded the headless Chrome shell (git-ignored by the template)
+npm ci                 # pinned by the shipped package-lock.json; ~40 s, ~340 MB in promote/video/node_modules, ~1.1 GB once the first render has downloaded the headless Chrome shell (git-ignored by the template)
 ```
 
 Windows (cmd, no admin needed): `mklink /J public\images ..\images` for each of the six folders instead of `ln -sfn`.

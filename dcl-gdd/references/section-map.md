@@ -55,9 +55,9 @@ question, imagined episode or small experiment, and follow the owner's response.
 ask for a trade-off only when this game has a concrete conflict. A suggestion is not an owner decision and a
 word run is not a playtest.
 
-It is optional, also in doc-only, and declining delays nothing. Do not repeat the offer if an equivalent
-exploration already happened or `decisions.md` records an answer, and do not stack it with the HTML offer or
-pilot review.
+It is optional, also in doc-only, and declining delays nothing. Record the offer and answer briefly in
+`decisions.md`. Do not repeat the offer if an equivalent exploration already happened or `decisions.md`
+records an answer, and do not stack it with the HTML offer or pilot review.
 
 **The steps live one per file,** in the order below. Load a step's file the moment the step begins, never the
 whole set; steps out of the current stage's scope are not loaded at all.
