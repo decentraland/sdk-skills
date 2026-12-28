@@ -1,6 +1,6 @@
 ---
 name: player-avatar
-description: "The live player in a Decentraland scene: read position, profile and worn wearables (off-scene addresses too), dress or recolor the avatar, play emotes, seat the player, attach or hold items, nametag plates (AvatarNametag), hide avatars or passports in a zone, run speed and jump height, teleport, scene enter/leave events. NPCs → npcs; freezing movement → advanced-input; making a wearable GLB → wearables."
+description: "The live player in a Decentraland scene: read position, profile and worn wearables (off-scene addresses too), dress or recolor the avatar, play emotes, seat the player, attach or hold items, nametag plates (AvatarNametag), hide avatars or passports in a zone (AvatarModifierArea), run speed and jump height, teleport inside the scene (movePlayerTo), scene enter/leave events. NPCs → npcs; freezing movement → advanced-input; making a wearable GLB → wearables."
 ---
 
 # Player and Avatar System in Decentraland
