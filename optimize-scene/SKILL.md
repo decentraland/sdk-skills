@@ -165,7 +165,7 @@ Quick non-Blender pass: compress and strip a GLB, for every client. Draco stays 
 npx @gltf-transform/cli optimize input.glb output.glb --compress false --instance false --palette false --flatten false --join false --simplify false
 ```
 
-The other flags keep nodes, meshes and materials as they are: by default `optimize` also joins and simplifies them, which can break `GltfNodeModifiers` paths and merge `_collider` meshes.
+The other flags stop `optimize` from flattening, joining and simplifying the model, which can break `GltfNodeModifiers` paths and merge `_collider` meshes. It still merges duplicate meshes and materials, and removes empty leaf nodes and unused vertex attributes. Add `--prune false` for a model with empty socket nodes, or one whose texture or normal map is set from code (it needs its UVs and tangents).
 
 ## Texture Optimization
 
