@@ -377,7 +377,7 @@ export function KitProgressBar(props: { label?: string; percent?: number; fillPx
       >
         <Label
           value={`${props.label}`}
-          fontSize={14}
+          fontSize={16}
           textWrap="nowrap"
           textAlign="middle-left"
           color={{ r: 0.973, g: 0.976, b: 0.98, a: 0.9 }}
@@ -385,7 +385,7 @@ export function KitProgressBar(props: { label?: string; percent?: number; fillPx
         />
         <Label
           value={`${props.percent}%`}
-          fontSize={14}
+          fontSize={16}
           textAlign="middle-right"
           textWrap="nowrap"
           color={{ r: 0.973, g: 0.976, b: 0.98, a: 0.7 }}

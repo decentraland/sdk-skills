@@ -381,7 +381,7 @@ Set `overflow: 'scroll'` on a parent with fixed dimensions; content that exceeds
       uiTransform={{ width: '100%', height: 80 }}
       uiBackground={{ color: i % 2 === 0 ? Color4.create(0.2, 0.2, 0.2, 1) : Color4.create(0.25, 0.25, 0.25, 1) }}
     >
-      <Label value={item.name} fontSize={14} textWrap="nowrap" uiTransform={{ width: '100%', height: '100%' }} />
+      <Label value={item.name} fontSize={16} textWrap="nowrap" uiTransform={{ width: '100%', height: '100%' }} />
     </UiEntity>
   ))}
 </UiEntity>
@@ -399,7 +399,7 @@ Fixed header + scrollable body with `flexGrow: 1`:
   <UiEntity uiTransform={{ width: '100%', flexGrow: 1, overflow: 'scroll', flexDirection: 'column' }}>
     {items.map((item, i) => (
       <UiEntity key={i} uiTransform={{ width: '100%', height: 80 }}>
-        <Label value={item.name} fontSize={14} textWrap="nowrap" uiTransform={{ width: '100%', height: '100%' }} />
+        <Label value={item.name} fontSize={16} textWrap="nowrap" uiTransform={{ width: '100%', height: '100%' }} />
       </UiEntity>
     ))}
   </UiEntity>

@@ -205,7 +205,7 @@ Alternatively, a plain `UiEntity` with a `Label` child (or `uiText` in coded UI)
   options={['Option A', 'Option B', 'Option C']}
   selectedIndex={0}
   onChange={(index) => { console.log('Selected:', index) }}
-  fontSize={14}
+  fontSize={16}
   color={Color4.Black()}
   font="sans-serif"
   textAlign="middle-left"
