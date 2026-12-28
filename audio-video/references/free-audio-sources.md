@@ -25,12 +25,12 @@ Ordered by usefulness and safety for scene sound design.
 
 ## Freesound (with an API key)
 
-Huge, searchable, licence on every sound. Use the **CC0** filter first, **CC BY** (with credit) second. Never use **CC BY-NC** (`Attribution NonCommercial`) sounds. The site's own FAQ notes that some uploads cannot be used commercially and many need credit.
+Huge, searchable, licence on every sound. Use the **CC0** filter first, **CC BY** (with credit) second. Never use **CC BY-NC** (`Attribution NonCommercial`) sounds.
 
 **Key**
 
-1. Ask the user for their key; they create it. Never search the machine, the scene or the environment for one. They log in to freesound.org and apply at `https://freesound.org/apiv2/apply`; the key is the **"Client secret/Api key"** value. The key is the best route (full and current catalogue, 150-result pages, 2,000 requests/day); if the user prefers not to create one, fall back to **Openverse** (below), which searches an older copy of Freesound with no key.
-2. Keep it in an environment variable (`export FREESOUND_API_KEY=...` in their shell) or a local untracked file outside the scene. Keep it out of the scene repo, the scene code, `.mcp.json`, notes and any skill example; examples use the placeholder `FREESOUND_API_KEY=example123`. The API terms require keys to be kept secret and revoke shared ones. Put the `export` in the startup file of the shell your Bash tool runs: Claude Code on macOS can run `/bin/bash`, which never reads `~/.zshrc`, so a key exported only there is missing from the agent's shell (observed 2026-11-11). Check with `[ -n "$FREESOUND_API_KEY" ] && echo set`, never by printing the value.
+1. Ask the user for their key; they create it. Never search the machine, the scene or the environment for one. They log in to freesound.org and apply at `https://freesound.org/apiv2/apply`; the key is the **"Client secret/Api key"** value. If the user prefers not to create one, fall back to **Openverse** (below).
+2. Keep it in an environment variable (`export FREESOUND_API_KEY=...`) or a local untracked file outside the scene. Keep it out of the scene repo, the scene code, `.mcp.json`, notes and examples (placeholder: `FREESOUND_API_KEY=example123`). The API terms require keys to be kept secret and revoke shared ones. The `export` goes in the startup file of the shell your Bash tool runs: Claude Code on macOS can run `/bin/bash`, which never reads `~/.zshrc`. Check with `[ -n "$FREESOUND_API_KEY" ] && echo set`, never by printing the value.
 3. Send it as a header, `Authorization: Token $FREESOUND_API_KEY`, which keeps it out of URLs and logs. The docs also allow a `token=` query parameter.
 
 **What a plain token allows, and what needs OAuth2** (APIv2 docs):
@@ -40,7 +40,7 @@ Huge, searchable, licence on every sound. Use the **CC0** filter first, **CC BY*
 | search, sound metadata, similar sounds | `GET /apiv2/sounds/<id>/download/` (original file), pack download |
 | preview URLs (`previews` field). The files on `cdn.freesound.org` download with no auth at all | upload, describe, rate, comment, bookmark |
 
-HQ previews are MP3 ~128 kbps (`preview-hq-mp3`) and Ogg ~192 kbps (`preview-hq-ogg`). That is enough for most scene sounds, which end up as Ogg q4 anyway. For heavy processing (deep varispeed), ask the user to download the original WAV from the sound's page while logged in on the website (downloads there need an account).
+HQ previews are MP3 ~128 kbps (`preview-hq-mp3`) and Ogg ~192 kbps (`preview-hq-ogg`). That is enough for most scene sounds. For heavy processing (deep varispeed), ask the user to download the original WAV from the sound's page while logged in on the website (downloads there need an account).
 
 **Search, then download previews** (one request returns every field you need):
 
@@ -57,16 +57,16 @@ curl -sSL --fail -o sound-design/src/freesound/<id>.ogg "<previews.preview-hq-og
 ```
 
 - `filter` uses Solr syntax: `license:"Attribution"` for CC BY, ranges as `duration:[1 TO 30]`, words as `tag:wind`. `page_size` up to 150 (default 15).
-- The `filter` takes licence *names*: `"Creative Commons 0"`, `"Attribution"`, `"Attribution NonCommercial"`. Responses return the licence as a *URL* (e.g. `http://creativecommons.org/publicdomain/zero/1.0/`), which carries the version (3.0/4.0) a CC BY credit needs. Verified with a key, 2026-11-11.
+- The `filter` takes licence *names*: `"Creative Commons 0"`, `"Attribution"`, `"Attribution NonCommercial"`. Responses return the licence as a *URL* (e.g. `http://creativecommons.org/publicdomain/zero/1.0/`), which carries the version (3.0/4.0) a CC BY credit needs.
 - **Rate limits**: 60 requests/min and 2,000/day; original downloads (and uploads, rating, commenting) 30/min and 500/day. Over the limit: HTTP 429 with a `detail` naming the limit.
-- **API terms**: retrieve only what you use; no full copies of the database, no scraping. The terms say commercial use *of the API* is negotiated case by case with UPF (Freesound's operator). Each sound's own licence governs its use in the scene. [UNVERIFIED: whether a commercial studio searching the API to build a scene counts as commercial API use; ask Freesound if that matters to the user.]
+- **API terms**: retrieve only what you use; no full copies of the database, no scraping. Commercial use *of the API* is negotiated case by case with UPF (Freesound's operator). Each sound's own licence governs its use in the scene. [UNVERIFIED: whether a commercial studio searching the API to build a scene counts as commercial API use; ask Freesound if that matters to the user.]
 
 ## NPS: Yellowstone sound library and Sound Gallery
 
-Public domain. Yellowstone page: "recorded in the park and are in the public domain. They may be downloaded and used without limitation; however, please credit the 'National Park Service' where appropriate." Sound Gallery (`https://www.nps.gov/subjects/sound/gallery.htm`): "in the public domain and may be downloaded … please give the appropriate credit."
+Public domain, usable without limitation; both ask for a "National Park Service" credit where appropriate.
 
 - **Yellowstone** (`https://www.nps.gov/yell/learn/photosmultimedia/soundlibrary.htm`): birds (raven, sandhill crane, common loon, Canada goose, …), other animals (red fox, elk, coyotes, wolves, grizzly bear, bison, mountain lion, frogs and toads), geothermal (fumaroles, Black Growler steam vent, geysers, mud pots), natural phenomena (thunder, wildfire, singing lake), soundscapes (night lake, dawn chorus, wind in trees).
-- **Sound Gallery**: amphibians, birds, insects, mammals, reptiles, geological, hydrological, meteorological, machines, cultural-historical, from many parks.
+- **Sound Gallery** (`https://www.nps.gov/subjects/sound/gallery.htm`): amphibians, birds, insects, mammals, reptiles, geological, hydrological, meteorological, machines, cultural-historical, from many parks.
 - Both libraries link per-sound pages, not files. Get the MP3 from the page:
   `curl -sL -A "<tool-name>/1.0" <page-url> | grep -oE 'https://www\.nps\.gov/nps-audiovideo/[^"'"'"']*\.mp3' | sort -u`
   Yellowstone files follow `https://www.nps.gov/nps-audiovideo/legacy/mp3/imr/avElement/yell-<Name>.mp3`; Sound Gallery files use other folders (e.g. `…/legacy/mp3/nri/avElement/nri-OspreyGRTE.mp3`).
@@ -77,13 +77,13 @@ Public domain. Yellowstone page: "recorded in the park and are in the public dom
 - Search: `https://commons.wikimedia.org/w/api.php?action=query&list=search&srnamespace=6&srsearch=<terms>+filetype:audio&format=json`, then `action=query&prop=imageinfo&iiprop=url|extmetadata&titles=File:<name>` to read `LicenseShortName`, `Artist` and the file `url`. Keep public domain and CC0; CC BY / BY-SA only with credit (→ *Attribution*).
 - Commons hosts copies of the NPS Yellowstone recordings (`Yellowstone sound library - <animal> - 001.mp3`), sometimes ones the NPS page lacks.
 - Files named `LL-Q…` are Lingua Libre word pronunciations, not sound effects; skip them.
-- Rate limits: the API returned HTTP 429 after ~8 rapid requests; the file server (`upload.wikimedia.org`) returned 429 after ~20 quick downloads and locked out for ~15 minutes. Pace downloads **10 s or more apart**.
+- Pace downloads **10 s or more apart**: the API returns HTTP 429 after ~8 rapid requests, and the file server (`upload.wikimedia.org`) after ~20 quick downloads, with a ~15 minute lockout.
 
 ## Openverse: Freesound without a key
 
-`https://openverse.org` (WordPress Foundation) is the engine that used to live at `search.creativecommons.org`; that address is now only a portal of links to other search sites. Openverse indexes three audio providers, Freesound, Jamendo (music tracks, often NC) and Wikimedia Commons (mostly word pronunciations), so for scene sound it is **a keyless way to search Freesound's CC0 and CC BY sounds**. Use it when the user prefers not to create a Freesound key; otherwise the Freesound API above is better: Openverse's Freesound copy is stale (the newest Freesound IDs seen in sample searches were about 628k against about 880k on Freesound in 2026-11, so roughly the last three to four years of uploads are missing), and its anonymous limits are lower.
+`https://openverse.org` is **a keyless way to search Freesound's CC0 and CC BY sounds** (it also indexes Jamendo, music tracks that are often NC, and Wikimedia Commons, mostly word pronunciations). Use it when the user prefers not to create a Freesound key; otherwise the Freesound API above is better: Openverse's copy misses roughly the last three to four years of uploads, and its anonymous limits are lower.
 
-**Search** (no key; verified 2026-11-16):
+**Search** (no key):
 
 ```bash
 curl -sS -A "scene-audio-research/1.0" -G https://api.openverse.org/v1/audio/ \
@@ -97,27 +97,28 @@ curl -sS -A "scene-audio-research/1.0" -G https://api.openverse.org/v1/audio/ \
 curl -sSL --fail -A "scene-audio-research/1.0" -o sound-design/src/freesound/<freesound-id>.mp3 "<url of that result>"
 ```
 
-- Each result carries `license` (`cc0`, `pdm`, `by`, `by-sa`, `by-nc`, `by-nc-nd`, `sampling+`, …), `license_version`, `license_url`, `creator`, `foreign_landing_url` (the Freesound sound page, whose last path segment is the Freesound ID), `url` (the file) and a ready-made `attribution` sentence. `license=cc0,pdm` matches the skill's default (public domain or CC0); add `by` (`license=cc0,pdm,by`) only when the user accepts CC BY with a credit. Unfiltered searches mix in CC BY-NC, BY-NC-ND and the retired Sampling+ licence, so always pass the explicit `license=` list. `license_type=commercial` still let `sampling+` through (2026-11-16); don't rely on it.
+- Each result carries `license` (`cc0`, `pdm`, `by`, `by-sa`, `by-nc`, `by-nc-nd`, `sampling+`, …), `license_version`, `license_url`, `creator`, `foreign_landing_url` (the Freesound sound page, whose last path segment is the Freesound ID), `url` (the file) and a ready-made `attribution` sentence.
+- **Always pass the explicit `license=` list**: unfiltered searches mix in CC BY-NC, BY-NC-ND and the retired Sampling+ licence, and `license_type=commercial` still lets `sampling+` through. `license=cc0,pdm` is the default (public domain or CC0); add `by` (`license=cc0,pdm,by`) only when the user accepts CC BY with a credit.
 - `category=sound_effect` returns nothing for Freesound items (their category is empty); search by words and `source=freesound` instead. `length=short|medium|long` and `extension=` work.
 - `alt_files` lists the original WAV at `freesound.org/apiv2/sounds/<id>/download/`, which needs Freesound OAuth2 (see above). Without a key, use the MP3 preview (128 kbps, about 44–48 kHz) or ask the user to download the WAV from the sound page while logged in.
-- **Rate limits** (response headers): anonymous 20 requests/min and 200/day, `page_size` at most 20; over the limit HTTP 429. A registered key raises the limits "slightly" and allows larger pages: the **user** registers (`POST /v1/auth_tokens/register/` with an app name, description and their email, then verifies by email), since the agent never sends the user's personal details; they keep the returned `client_secret` as they would the Freesound key (environment variable, out of the scene and the repo), and requests then use `Authorization: Bearer <token>` from the `token` endpoint. The Terms of Service forbid scraping and bulk copies.
-- **Openverse does not verify licences**: its Terms say it only aggregates metadata and the user must confirm the right at the source. Open the `foreign_landing_url` to confirm the licence on Freesound before shipping, and record the credit from it (→ *Attribution*); CC BY results need a TASL line like any other Freesound "Attribution" sound.
-- Credit the sound to its Freesound author and page, not to Openverse.
+- **Rate limits**: anonymous 20 requests/min and 200/day, `page_size` at most 20; over the limit HTTP 429. The Terms of Service forbid scraping and bulk copies.
+- **A registered key** raises the limits "slightly" and allows larger pages. The **user** registers (`POST /v1/auth_tokens/register/` with an app name, description and their email, then verifies by email): the agent never sends the user's personal details. They keep the returned `client_secret` as they would the Freesound key; requests then use `Authorization: Bearer <token>` from the `token` endpoint.
+- **Openverse does not verify licences.** Open the `foreign_landing_url` to confirm the licence on Freesound before shipping, and record the credit from it (→ *Attribution*): the Freesound author and page, not Openverse.
 
 ## Sonniss GDC Game Audio Bundles
 
-`https://sonniss.com/gameaudiogdc`. Professional sound libraries released yearly (2015–2024; no 2025 bundle). Site: "All of the sounds are royalty free and commercially usable. No attribution is required." Licence (`/gdc-bundle-license/`): use on unlimited projects for life; finished projects "may be shared, published and sold in the normal way"; the files may not be supplied "as sound effects" (in a library, sample pack, asset pack or project template); AI/ML training is prohibited.
+`https://sonniss.com/gameaudiogdc`. Professional sound libraries released yearly (2015–2024; no 2025 bundle). Licence (`/gdc-bundle-license/`): royalty free, no attribution, unlimited projects for life, finished projects may be published and sold; the files may not be supplied "as sound effects" (in a library, sample pack, asset pack or project template); AI/ML training is prohibited.
 
 - Downloads are multi-GB archives via the site's links, official torrents or mirrors; the site refused plain `curl`. The user downloads; you search the extracted folders by filename.
 - Ship processed sounds, never the raw library files. Keep the extracted library outside the scene folder (or in a `.dclignore`d path) and out of public repos. [UNVERIFIED: whether lightly edited single files in a deployed scene, which anyone can download, count as supplying them "as sound effects"; ask Sonniss before relying on near-raw files.]
 
 ## Kenney audio packs
 
-`https://kenney.nl/assets/category:Audio`: packs such as `impact-sounds`, `interface-sounds`, `ui-audio`, `rpg-audio`, `sci-fi-sounds`, `casino-audio`, `digital-audio`, `music-jingles`, `voiceover-pack`. Kenney: "all game assets on the asset pages are public domain licensed (CC0)… free to use them, even in commercial projects. Attribution is not required" (credit "Kenney" welcome; don't use the Kenney logo). Downloads go through a donate-or-continue dialog to a zip, so the user downloads in a browser. Strong for UI and game feedback rather than field recordings.
+`https://kenney.nl/assets/category:Audio`: packs such as `impact-sounds`, `interface-sounds`, `ui-audio`, `rpg-audio`, `sci-fi-sounds`, `casino-audio`, `digital-audio`, `music-jingles`, `voiceover-pack`. CC0, commercial use included; a "Kenney" credit is welcome, but don't use the Kenney logo. Downloads go through a donate-or-continue dialog to a zip, so the user downloads in a browser. Strong for UI and game feedback rather than field recordings.
 
 ## NASA
 
-`https://images-api.nasa.gov/search?q=<terms>&media_type=audio` (no key) returns items; each item's `href` lists its files (`…~orig.wav`, `…~128k.mp3`) on `images-assets.nasa.gov`, downloadable with `curl`. Media guidelines: NASA material is "generally … not subject to copyright in the United States"; "NASA should be acknowledged as the source"; commercial use must not imply NASA endorsement; the NASA insignia and logotype are not public domain; identifiable people need their permission, and current NASA employees and astronauts cannot appear in commercial products. So use the machines (launches, engine tests), not the voices. Items credited to third parties are not NASA's to give.
+`https://images-api.nasa.gov/search?q=<terms>&media_type=audio` (no key) returns items; each item's `href` lists its files (`…~orig.wav`, `…~128k.mp3`) on `images-assets.nasa.gov`, downloadable with `curl`. Media guidelines: NASA material is generally not under copyright in the United States; acknowledge NASA as the source; commercial use must not imply NASA endorsement; the NASA insignia and logotype are not public domain; identifiable people need their permission, and current NASA employees and astronauts cannot appear in commercial products. So use the machines (launches, engine tests), not the voices. Items credited to third parties are not NASA's to give.
 
 ## Internet Archive
 
@@ -145,11 +146,11 @@ Pixabay Content License: use free, commercial or not, without attribution, and m
 
 ## ElevenLabs sound-effects library (last resort)
 
-`https://elevenlabs.io/sound-effects` links about 350 category pages (`/sound-effects/<slug>`, e.g. `owl`, `wolf`, `monster-growl`, `horror-ambience`, `thunderclap`, `game-ui`), each with about 11 clips. Take slugs from that index page; guessed ones failed (`door-creak` returned 404, `thunder` a page with no clips; 2026-11-12).
+`https://elevenlabs.io/sound-effects` links about 350 category pages (`/sound-effects/<slug>`, e.g. `owl`, `wolf`, `monster-growl`, `horror-ambience`, `thunderclap`, `game-ui`), each with about 11 clips. Take slugs from that index page; guessed ones fail.
 
-**Why last:** the clips are AI-generated, not recordings, and nobody curates them. Quality varies from clip to clip and some sound synthetic, which is the problem real recordings solve. Use it when the sources above have nothing for a sound, mostly stylised ones (cartoon, sci-fi, UI). Check every clip's spectrogram and have the user listen before it goes into the kit.
+**Why last:** the clips are AI-generated, not recordings, and nobody curates them. Quality varies and some sound synthetic. Use it when the sources above have nothing for a sound, mostly stylised ones (cartoon, sci-fi, UI). Check every clip's spectrogram and have the user listen before it goes into the kit.
 
-**Download** (verified 2026-11-12: no account, no key, plain `curl`). The category page's HTML holds each clip's CDN URL:
+**Download** (no account, no key, plain `curl`). The category page's HTML holds each clip's CDN URL:
 
 ```bash
 curl -sSL -A "scene-audio-research/1.0" https://elevenlabs.io/sound-effects/owl \
@@ -157,7 +158,7 @@ curl -sSL -A "scene-audio-research/1.0" https://elevenlabs.io/sound-effects/owl 
 curl -sSL --fail -o sound-design/src/elevenlabs/owl-8.mp3 "<one of those URLs>"
 ```
 
-Files are MP3 at 128 kbps, 44.1 kHz stereo, with no metadata. The test cowbell clip started with about 0.35 s of silence: trim it.
+Files are MP3 at 128 kbps, 44.1 kHz stereo, with no metadata. Clips can start with silence (about 0.35 s in one test): trim it.
 
 **Licence: unclear, so always credit.**
 
@@ -168,31 +169,31 @@ Files are MP3 at 128 kbps, 44.1 kHz stereo, with no metadata. The test cowbell c
 
 ## Not suitable for a published scene
 
-- **BBC Sound Effects archive** (`sound-effects.bbcrewind.co.uk`): free only for "personal/educational projects"; other use must be licensed. Secondary sources name it the RemArc licence (personal, educational, research). Use it only if the user buys a licence.
+- **BBC Sound Effects archive** (`sound-effects.bbcrewind.co.uk`): free only for "personal/educational projects"; other use must be licensed. Use it only if the user buys a licence.
 - **xeno-canto** (bird and animal calls): each recording is under BY-NC-ND, BY-NC-SA or BY-SA (terms page). The two NC licences exclude commercial use, and ND forbids editing; BY-SA recordings are usable but make the edited sound BY-SA (→ *Attribution*). [UNVERIFIED: share of NC recordings; filter per recording.]
 - **Freesound CC BY-NC**, OpenGameArt **GPL**, and anything with no stated licence.
 - **CC BY-NC-ND** anywhere (no commercial use, no editing) and the retired **Sampling+** licences that Openverse still returns (`sampling+` forbids advertising use and its terms are no longer maintained; `nc-sampling+` is non-commercial).
 
 ## Download hygiene
 
-- Use `curl` (`-sSL --fail`). On macOS the system Python's `urllib` failed SSL certificate verification against NPS and Commons; `curl` worked.
+- Use `curl` (`-sSL --fail`). On macOS the system Python's `urllib` fails SSL certificate verification against NPS and Commons.
 - Send an honest, descriptive `User-Agent` naming a generic tool (`-A "scene-audio-research/1.0"`). Never send a browser string or the user's personal details. When a site refuses plain `curl`, hand the download to the user.
 - Keep raw downloads in a source folder outside the deploy (e.g. `sound-design/src/`, in `.dclignore`), not in `assets/`.
 
 ## Attribution
 
-**Rule:** every file whose licence or terms ask for credit gets one: CC BY, CC BY-SA, OGA-BY, Freesound "Attribution", NASA ("should be acknowledged"), NOAA, ElevenLabs ("elevenlabs.io"). Add it when the file enters the kit, not at release.
+**Rule:** every file whose licence or terms ask for credit gets one: CC BY, CC BY-SA, OGA-BY, Freesound "Attribution", NASA, NOAA, ElevenLabs ("elevenlabs.io"). Add it when the file enters the kit, not at release.
 
 **Where**
 
 1. **The scene's record**, `design/audio-sources.md`: one TASL line per source file, plus which game sounds use it and how it was processed. This is the source of truth for every visible credit.
-2. **A credit players can see.** `scene.json` has no credits field: `display` holds only `title`, `description` (shown on the navmap and Places card), `navmapThumbnail` and the deprecated `favicon` (`@dcl/schemas` `platform/scene`). Options, best first:
+2. **A credit players can see.** `scene.json` has no credits field: `display` holds only `title`, `description` (shown on the navmap and Places card), `navmapThumbnail` and the deprecated `favicon`. Options, best first:
    - an in-scene **credits sign or Credits UI panel** listing the TASL lines (players see it where they hear the sounds);
    - a short line at the end of `display.description` after the pitch, e.g. *Sounds: NPS, Wikimedia Commons and Freesound contributors (CC0 / CC BY); full credits on the sign at spawn.* (the pitch comes first; **deploy-scene** → description);
    - the README, when the scene's repo is public.
-   CC BY 4.0 allows any reasonable manner for the medium, including "a URI or hyperlink to a resource that includes the required information" (§3(a)(2)), so a description line pointing at the in-scene credits or a public page with the full list works.
+   CC BY 4.0 allows any reasonable manner for the medium, including a link to the required information (§3(a)(2)), so a description line pointing at the in-scene credits or a public page with the full list works.
 
-**Format: TASL** (Creative Commons' recommended practice): **T**itle, **A**uthor, **S**ource (link), **L**icence (name + link), plus **modified** when you processed it. CC BY 4.0 requires indicating modifications (§3(a)(1)(B)).
+**Format: TASL**: **T**itle, **A**uthor, **S**ource (link), **L**icence (name + link), plus **modified** when you processed it. CC BY 4.0 requires indicating modifications (§3(a)(1)(B)).
 
 > "Owl hoot at dusk" by example_user (https://freesound.org/s/000000/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), modified: slowed, filtered, layered.
 

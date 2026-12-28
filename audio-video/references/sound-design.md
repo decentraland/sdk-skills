@@ -1,27 +1,23 @@
 # Sound design from real recordings
 
-Build every scene sound the catalog does not cover from **real field recordings**: public-domain or CC0, trimmed, layered, re-pitched and filtered. Creators hear a tone generator or noise-shaped synthesis at once and reject it: an ambience made with `ffmpeg`/python (2026-10) and a whole horror kit called "lacking realism, too synthetic" (2026-11). The redo of that kit from field recordings in REAPER was approved. A real recording trimmed with `ffmpeg` alone already beats a synthesized one, so this route works without any audio editor.
+Build every scene sound the catalog does not cover from **real field recordings**: public-domain or CC0, trimmed, layered, re-pitched and filtered. Creators hear tone-generator or noise-shaped synthesis at once and reject it. A real recording trimmed with `ffmpeg` alone already beats a synthesized one, so this route works without any audio editor.
 
 ## Steps
 
 1. **Catalog first** for generic UI, music and game cues (`audio-catalog.md`). For anything specific (a creature, a place, a machine, an animal, weather), build it from recordings (steps 2–6) even when a catalog clip is close.
-2. **Suggest REAPER to the user**, every time you make or rework sounds: what it gives them, how to get it and the MCP (→ *REAPER*). Carry on with whichever path they have: REAPER (MCP or headless) or plain `ffmpeg`.
-3. **Source** recordings (`free-audio-sources.md`). Confirm downloads with the user first (**sdk-scenes** → *Agent Behavioral Guidelines* → *Fetching assets from external sources*). Record each credit as you download (`free-audio-sources.md` → *Attribution*).
+2. **Suggest REAPER to the user**: what it gives them, how to get it and the MCP (→ *REAPER*). Carry on with whichever path they have: REAPER (MCP or headless) or plain `ffmpeg`.
+3. **Source** recordings (`free-audio-sources.md`: sources ranked by usefulness and safety, with download recipes). Confirm downloads with the user first (**sdk-scenes** → *Agent Behavioral Guidelines* → *Fetching assets from external sources*). Default licence filter: **public domain or CC0**; CC BY works with a credit, so offer the user the choice. Record each credit as you download (`free-audio-sources.md` → *Attribution*).
 4. **Shape** each sound from layers (→ *Processing*; recipes in `sound-recipes.md`).
 5. **Verify by measurement** (→ *Verifying without ears*). Tell the user plainly the renders were checked by measurement, not by listening.
 6. **Deliver**: level-match, crossfade loops, encode, keep the kit out of the deploy (→ *Delivery*). Wiring the sounds into the scene: `ambience-design.md`.
 
 Done when every new file in the scene's audio folder has a credit line, a measured level, and its source chain recorded in the scene's notes.
 
-## Sources
-
-Free real recordings, ordered by usefulness and safety (Freesound with an API key, NPS, Wikimedia Commons, Openverse as the keyless Freesound fallback, Sonniss, Kenney, NASA, Internet Archive, …), with licences, search and `curl` download recipes and the sources to avoid: `free-audio-sources.md`. Default licence filter: **public domain or CC0**. CC BY works with a credit; offer the user the choice (one owner chose PD/CC0 only). Every file that needs a credit gets one: `free-audio-sources.md` → *Attribution*.
-
 ## Processing
 
 ### Without a DAW: ffmpeg
 
-One command trims, filters, varispeeds, fades and encodes (verified, ffmpeg 6.1):
+One command trims, filters, varispeeds, fades and encodes:
 
 ```bash
 ffmpeg -ss 0.66 -t 0.64 -i fox.mp3 -af "aresample=48000,\
@@ -39,13 +35,9 @@ asetrate=48000*0.8,aresample=48000" -ac 1 -c:a libvorbis -q:a 4 scream.ogg
 
 Layers on tracks, filters per layer, shared reverb buses, varispeed per item, and the user can open the project to listen and tweak.
 
-**Get it** (reaper.fm, checked 2026-11-11): download from `https://www.reaper.fm/download.php` (Windows, macOS, Linux; v7.85 at the time). "Free, fully functional 60-day evaluation", no registration. Licences (`https://www.reaper.fm/purchase.php`): **$60 discounted** for an individual's personal use, an individual or business with yearly gross revenue up to USD 20,000, or an educational/non-profit organization; **$225 commercial** otherwise. The site does not state what happens after the 60 days.
+**Get it:** `https://www.reaper.fm/download.php` (Windows, macOS, Linux). "Free, fully functional 60-day evaluation", no registration. Licences (`https://www.reaper.fm/purchase.php`): **$60 discounted** for an individual's personal use, an individual or business with yearly gross revenue up to USD 20,000, or an educational/non-profit organization; **$225 commercial** otherwise.
 
-**After the evaluation.** If the user has had REAPER for more than 60 days, mention that the evaluation may have expired and that a licence is available. Don't push the purchase, and don't block them from working around the reminder dialogs. Reports differ on what happens after day 60:
-- Second-hand sources (the REAPER accessibility wiki, forum posts) describe a reminder at launch with a few-second countdown, dismissed with **Still evaluating**.
-- A user remembered a blocking reminder every 30 minutes, cleared by closing and reopening REAPER.
-
-Neither was checked on a current build.
+**After the evaluation.** If the user has had REAPER for more than 60 days, mention that the evaluation may have expired and that a licence is available. Don't push the purchase, and don't block them from working around the reminder dialogs. The site does not state what happens after day 60. Reports differ, and neither was checked on a current build: a reminder at launch with a few-second countdown, dismissed with **Still evaluating**; or a blocking reminder every 30 minutes, cleared by closing and reopening REAPER.
 
 **When REAPER stops responding** (MCP calls time out, or a headless render hangs with no output), warn the user. You cannot see or click REAPER dialogs, so ask them to look at REAPER and do what it needs: wait out a dialog's countdown and dismiss it, or close and reopen REAPER. Then continue.
 
@@ -53,7 +45,7 @@ Neither was checked on a current build.
 - *Headless path:* nothing lives in REAPER. Each render is a fresh process, and the recipe script and `.rpp` on disk hold the state, so a restart loses nothing. [UNVERIFIED: whether a reminder dialog blocks `-renderproject` after day 60.]
 - *MCP path:* unsaved edits live only in the open project. Call `save_project` after each batch of edits. After a restart, the bridge must run again (`--autostart` does this), and the user reopens the project (→ `open_project` rule below).
 
-**REAPER MCP** ([TwelveTake-Studios/reaper-mcp](https://github.com/TwelveTake-Studios/reaper-mcp), MIT, PyPI `twelvetake-reaper-mcp`; README checked 2026-11-11). Needs Python 3.10+ and [`uv`](https://docs.astral.sh/uv/).
+**REAPER MCP** ([TwelveTake-Studios/reaper-mcp](https://github.com/TwelveTake-Studios/reaper-mcp), MIT, PyPI `twelvetake-reaper-mcp`). Needs Python 3.10+ and [`uv`](https://docs.astral.sh/uv/).
 
 1. Install the bridge: `uvx twelvetake-reaper-mcp --install-bridge` copies `reaper_mcp_bridge.lua` into REAPER's `Scripts` folder and the analyzer JSFX the measurement tools use into `Effects/TwelveTake` (ReaPack or a manual copy also work; see its README).
 2. Start the bridge **inside REAPER** (the user does this): **Actions → Show action list → New action → Load ReaScript**, pick `reaper_mcp_bridge.lua`, **Run**. It runs in the background until REAPER closes; next time type `mcp bridge` in the action list filter. To start it with REAPER every time: `uvx twelvetake-reaper-mcp --install-bridge --autostart`.
@@ -69,18 +61,14 @@ Neither was checked on a current build.
 | No MCP, REAPER installed | Headless batch path; mention the MCP and its setup in the report. |
 | No REAPER | `ffmpeg` path; suggest REAPER (60-day evaluation) in the report. |
 
-- **Never call `open_project` while the open project has unsaved changes.** REAPER raises its modal "save changes?" dialog, the bridge hangs for good (it stayed dead after the dialog was dismissed) and the user must restart the bridge script. Ask the user to save or open the file themselves. You cannot see or click REAPER dialogs.
-- The MCP worked for tracks, FX, params and MIDI. FX params go through it normalized (0–1); to set JSFX filters in natural units (Hz, dB), write them into a generated `.rpp`.
+- **Never call `open_project` while the open project has unsaved changes.** REAPER raises its modal "save changes?" dialog, the bridge hangs for good (even after the dialog is dismissed) and the user must restart the bridge script. Ask the user to save or open the file themselves.
+- FX params go through the MCP normalized (0–1); to set JSFX filters in natural units (Hz, dB), write them into a generated `.rpp`.
 
 **Headless batch path** (robust for a whole kit; needs no bridge):
 
 1. A recipe script writes the `.rpp` as plain text: one region per game sound, one track per layer with its filters, reverb buses fed by sends, items with source offset, varispeed and fades. Format, FX state and a skeleton: `reaper-rpp.md`.
 2. Render every region to its own file: `/Applications/REAPER.app/Contents/MacOS/REAPER -newinst -nosplash -renderproject kit.rpp` (macOS path; flags from `REAPER -h`). A kit of 30+ regions renders in seconds.
 3. The user can open the same `.rpp` in REAPER to listen and tweak. Hand edits are lost when the script regenerates it: carry them back into the recipe, or render from REAPER.
-
-## Recipes
-
-Layer recipes a creator approved (slowed fox, raven, crane, grizzly and elk for creature voices; steam vents for drones; real wind for wingbeats; far one-shots with distance baked in), plus the high-pass, reverb-bus and "hear it, don't narrate it" notes: `sound-recipes.md`.
 
 ## Verifying without ears
 
@@ -98,4 +86,4 @@ You cannot listen. Measure instead:
 - **Loops**: equal-power crossfade the tail into the head (render the loop with a few seconds of tail; `head = x[:X]·sin(t) + x[L:L+X]·cos(t)`, t from 0 to π/2, keep `x[:L]`).
 - **Encode** Ogg Vorbis, `-c:a libvorbis -q:a 4` (mono) to `5` (stereo). Mono for spatial sources; stereo only for `global: true` beds.
 - **Keep the kit out of the deploy**: add its folder (`sound-design/`, sources, project, renders) to `.dclignore` (**deploy-scene** → `.dclignore`). Keep large WAV caches and renders out of git (`.gitignore`); commit the recipe scripts, the `.rpp` and the credits.
-- **Credits**: every file that needs one has a TASL line in the scene's record and a credit players can see (`free-audio-sources.md` → *Attribution*).
+- **Credits** are in the scene's record and visible to players (`free-audio-sources.md` → *Attribution*).

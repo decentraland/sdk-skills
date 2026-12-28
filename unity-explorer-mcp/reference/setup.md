@@ -1,6 +1,6 @@
 # Setup branches
 
-The paths a minority of sessions take, reached from Setup steps 1 and 2.
+Reached from Setup steps 1 and 2: launch flags and errors, a second stack, a specific build, the Unity Editor, registering in other clients, and rebinding the tools.
 
 ## Launch flags and errors
 
@@ -9,8 +9,11 @@ The paths a minority of sessions take, reached from Setup steps 1 and 2.
 - `--mcp-port <port>` — MCP server port (implies `--mcp`); adjust the 8123 URLs in Setup steps 1 and 2 to match.
 - `--port <port>` — dev-server port; the launched client follows it automatically.
 - `--position x,y` — spawn parcel. Defaults to `scene.base` from `scene.json`; leave it out unless you need another parcel of the scene. A position outside `scene.parcels` can leave the Explorer looping on the loading screen.
-- `--multi-instance` — allow concurrent Explorer instances; this is what gives you a second process. `-n` is not a substitute: it adds `open-deeplink-in-new-instance` to the deep link, which is not on the Explorer's deep-link allowlist (so it raises an unsafe-parameters dialog), and the single-instance lock checks only `multi-instance`.
-- **Windows appends `/` to the last deep-link value**, and the Explorer strips it only from `realm` (`ApplicationParametersParser`). `mcp-port=8124/` fails integer parsing and silently falls back to 8123. Put another parameter last (e.g. `-- --hub true`) so it absorbs the suffix, then probe the port you asked for before assuming it applied. A forwarded parameter is skipped silently when the command already sets it (sdk-commands `start/explorer-alpha.ts`), so `-- --hub true` does nothing on a command that also passes `--hub`; and it is not neutral, since it turns the Explorer's hub mode on. The Creator Hub's `launch_preview` hits the same defect (**creator-hub-mcp** → `reference/preview.md`). Graphics and window flags forwarded through the deep link did not apply on this path in a 2026-10 Windows session; when they matter, launch `Decentraland.exe` directly with them (below). Verify the effective MCP port, scene readiness, cached identity and quality preset as **separate** checks — they fail independently.
+- `--multi-instance` — allow concurrent Explorer instances. `-n` is not a substitute: it raises an unsafe-parameters dialog and does not lift the single-instance lock.
+- **Windows appends `/` to the last deep-link value**, and the Explorer strips it only from `realm`. `mcp-port=8124/` fails integer parsing and silently falls back to 8123.
+  - Put another parameter last (e.g. `-- --hub true`) so it absorbs the suffix, then probe the port you asked for. `--hub true` is not neutral (it turns the Explorer's hub mode on), and a forwarded parameter is skipped silently when the command already sets it.
+  - The Creator Hub's `launch_preview` hits the same defect (**creator-hub-mcp** → `reference/preview.md`).
+  - Graphics and window flags may not apply through the deep link: launch `Decentraland.exe` directly with them (below). Verify the MCP port, scene readiness, cached identity and quality preset as **separate** checks: they fail independently.
 - Anything after a second standalone `--` is forwarded verbatim into the Explorer launch as extra parameters, e.g. `npm run start -- --mcp --skip-auth-screen true -- --landscape-terrain-enabled false` (npm consumes the first `--`). The Explorer drops any deep-link key that is not on its allowlist, `windowed-mode` and `resolution` included: for those, launch the client directly (below).
 
 Two launch errors:
@@ -22,7 +25,7 @@ The Creator Hub's **Enable MCP Server** checkbox (**Play Options** — the dropd
 
 ## Running a second stack alongside an existing one
 
-When the user wants to keep the already-running scene server and its Explorer untouched, start a second stack on its own ports — a different dev-server port, a different MCP port, and `--multi-instance` so a second Explorer instance can run concurrently:
+To leave the running scene server and its Explorer untouched, start a second stack on its own ports:
 
 ```bash
 npm install && npm run start -- --port 8666 --multi-instance --mcp-port 8124 --skip-auth-screen true
@@ -67,14 +70,10 @@ Claude Code registers with the command in SKILL.md Setup step 2. Every other cli
 url = "http://127.0.0.1:8123/unity-explorer-mcp"
 ```
 
-**Cursor**, in `.cursor/mcp.json` at the scene root (project) or `~/.cursor/mcp.json` (global):
+**Cursor**, in `.cursor/mcp.json` at the scene root (project) or `~/.cursor/mcp.json` (global). Most other clients (Cline, Windsurf, a custom SDK harness) take this shape too, sometimes with `"type": "http"`:
 
 ```json
-{
-  "mcpServers": {
-    "explorer": { "url": "http://127.0.0.1:8123/unity-explorer-mcp" }
-  }
-}
+{ "mcpServers": { "explorer": { "url": "http://127.0.0.1:8123/unity-explorer-mcp" } } }
 ```
 
 **Gemini CLI**, in `.gemini/settings.json` at the scene root or `~/.gemini/settings.json`. The key is `httpUrl`, not `url`:
@@ -86,13 +85,16 @@ url = "http://127.0.0.1:8123/unity-explorer-mcp"
 **VS Code with GitHub Copilot**, in `.vscode/mcp.json`. The top-level key is `servers`, not `mcpServers`:
 
 ```json
-{
-  "servers": {
-    "explorer": { "type": "http", "url": "http://127.0.0.1:8123/unity-explorer-mcp" }
-  }
-}
+{ "servers": { "explorer": { "type": "http", "url": "http://127.0.0.1:8123/unity-explorer-mcp" } } }
 ```
 
-**Any other client** (Cline, Windsurf, a custom SDK harness): most take the common `mcpServers` shape above, sometimes with `"type": "http"` or a client-specific transport name. Check the client's docs for the exact keys.
+If the client cannot do Streamable HTTP at all, skip registration. The only path left is the curl fallback: tell the user its costs and get their yes at the bind gate (`SKILL.md` Setup step 2) before opening [`curl-fallback.md`](curl-fallback.md).
 
-If the client cannot do Streamable HTTP at all, skip registration and drive the endpoint over HTTP instead — see [`curl-fallback.md`](curl-fallback.md).
+## Rebinding the tools
+
+For the bind gate (SKILL.md Setup step 2): how the user reconnects the `explorer` server in each client. The Explorer must be running.
+
+- **Claude Code terminal CLI**: `/mcp` opens an interactive server menu with a reconnect entry to pick.
+- **Claude Code VS Code extension** (and any embedded chat panel, e.g. the Creator Hub's): a bare `/mcp` only prints a status line, so the command is `/mcp reconnect explorer` (or `/mcp reconnect all`), typed into the chat. If it answers *"MCP controls aren't available right now — the terminal is still starting up or is showing another view."*, there is no in-chat fix: recommend a new conversation tab.
+- **Claude desktop app**: a bare `/mcp` opens a menu with a **Reconnect** entry. `/mcp reconnect explorer` is refused ("Reconnect, enable, and disable aren't available in this session", or `"" isn't a recognized /mcp action`), yet with the server registered before the session the tools have been bound by the user's next message (why is unverified). So on that message search your deferred tools for `mcp__explorer__get_scene_state` (ToolSearch) and call it before asking again.
+- **Other clients**: toggle the `explorer` server off and on, or use the refresh or restart control, in the client's MCP settings or server list (Cursor's MCP settings; **MCP: List Servers** in VS Code). A client with no such control (Codex CLI) only binds on a new session.

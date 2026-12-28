@@ -1,6 +1,6 @@
 # Ambience and cue design at runtime
 
-How to wire beds, stingers and creature cues so a scene sounds alive without fatiguing the player. Builds on SKILL.md: distance gating for room-local beds (*AudioSource* → **Spatial falloff is very wide**), when `playSound` restarts a clip, pitch variation, one clip per `AudioSource`, and volume easing in place of a fade API. From a horror scene whose creator approved the result (2026-11); the numbers are that scene's tuning, a starting point for yours.
+How to wire beds, stingers and creature cues so a scene sounds alive without fatiguing the player. Builds on SKILL.md: distance gating for room-local beds (*AudioSource* → **Spatial falloff is very wide**), when `playSound` restarts a clip, pitch variation, one clip per `AudioSource`, and volume easing in place of a fade API. The numbers are one horror scene's approved tuning, a starting point for yours.
 
 ## Structure
 
@@ -10,7 +10,7 @@ How to wire beds, stingers and creature cues so a scene sounds alive without fat
 
 ## Sparse opening
 
-Start with one or two layers and bring the rest in over the first minute. All layers at once at spawn read as "too much at once" (owner note). One timeline that worked: wind at ~half level and one distant cue for the first 25 s; the night/insect bed fades in from 25 s to 60 s; no stingers before ~110 s, no lulls before ~120 s. Restart the timeline on death or reset.
+Start with one or two layers and bring the rest in over the first minute. All layers at once at spawn read as "too much at once". One timeline that worked: wind at ~half level and one distant cue for the first 25 s; the night/insect bed fades in from 25 s to 60 s; no stingers before ~110 s, no lulls before ~120 s. Restart the timeline on death or reset.
 
 ## Silence as a tool
 
@@ -33,9 +33,9 @@ const bedVolume = BED * opening * (1 - hush)
 
 ## Emitters: where a sound lives
 
-- **A loop parented to the camera or player is heard everywhere, at constant level.** Glass ticks inside a moth-flutter loop on the flashlight read as "a drip heard everywhere". Keep camera-attached loops free of place-specific elements; put drips, room tone and machinery on fixed emitters with distance gating (SKILL.md → *AudioSource* → **Spatial falloff is very wide**).
+- **A loop parented to the camera or player is heard everywhere, at constant level.** Keep camera-attached loops free of place-specific elements; put drips, room tone and machinery on fixed emitters with distance gating.
 - **Biome zones** (frogs at a pond, a stream, a generator yard): a group of fixed emitters gated by distance from the zone centre (e.g. full within 12 m, silent by 45 m), and the global living bed ducked while inside (−60 % at the pond). Start emitters that share a clip at different `currentTime` offsets so they never line up.
-- **Continuous tonal loops at the listener's head fatigue.** A high-pitched electrical whine loop on the camera, and an electrical sound on every light flicker, were both rejected. Keep tonal loops on fixed emitters in their place, at low level, and keep repeated one-shots sparse.
+- **Continuous tonal loops at the listener's head fatigue.** Creators rejected a high-pitched electrical whine loop on the camera and an electrical sound on every light flicker. Keep tonal loops on fixed emitters in their place, at low level, and keep repeated one-shots sparse.
 
 ## One-shots synced to animation
 
