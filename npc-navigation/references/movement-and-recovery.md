@@ -120,7 +120,7 @@ One synced component per bot, written only by the server:
   teleports the bot (round start, respawn, lineup).
 - The server re-plans about every 0.5 s and walks the same route at `speed` itself, so it
   always knows where the bot is (its positions also feed hit checks:
-  **authoritative-server** → `references/server-patterns.md` → *Lag rewind for moving targets*).
+  **authoritative-server** → `references/runs-and-hit-claims.md` → *Lag rewind for moving targets*).
 
 Each client, on a new `pathId`:
 

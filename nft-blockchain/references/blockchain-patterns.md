@@ -19,83 +19,13 @@ NftShape.create(nftFrame, {
 })
 ```
 
-Frame styles (`style`):
+`NftFrameType` styles, all prefixed `NFT_`:
 
-```typescript
-NftFrameType.NFT_CLASSIC            // Simple classic frame
-NftFrameType.NFT_BAROQUE_ORNAMENT   // Ornate baroque
-NftFrameType.NFT_DIAMOND_ORNAMENT   // Diamond pattern
-NftFrameType.NFT_MINIMAL_WIDE       // Minimal wide border
-NftFrameType.NFT_MINIMAL_GREY       // Minimal grey border
-NftFrameType.NFT_BLOCKY             // Pixelated/blocky
-NftFrameType.NFT_GOLD_EDGES         // Gold edge trim
-NftFrameType.NFT_GOLD_CARVED        // Carved gold
-NftFrameType.NFT_GOLD_WIDE          // Wide gold border
-NftFrameType.NFT_GOLD_ROUNDED       // Rounded gold
-NftFrameType.NFT_METAL_MEDIUM       // Medium metal
-NftFrameType.NFT_METAL_WIDE         // Wide metal
-NftFrameType.NFT_METAL_SLIM         // Slim metal
-NftFrameType.NFT_METAL_ROUNDED      // Rounded metal
-NftFrameType.NFT_PINS               // Pinned to wall
-NftFrameType.NFT_MINIMAL_BLACK      // Minimal black
-NftFrameType.NFT_MINIMAL_WHITE      // Minimal white
-NftFrameType.NFT_TAPE               // Taped to wall
-NftFrameType.NFT_WOOD_SLIM          // Slim wood
-NftFrameType.NFT_WOOD_WIDE          // Wide wood
-NftFrameType.NFT_WOOD_TWIGS         // Twig/branch wood
-NftFrameType.NFT_CANVAS             // Canvas style
-NftFrameType.NFT_NONE               // No frame
-```
-
-## Check Player Wallet
-
-```typescript
-import { getPlayer } from '@dcl/sdk/src/players'
-
-function checkWallet() {
-	const player = getPlayer()
-	if (player && !player.isGuest) {
-		console.log('Player wallet address:', player.userId)
-		// userId is the Ethereum wallet address
-	} else {
-		console.log('Player is guest (no wallet)')
-	}
-}
-```
-
-## Signed Requests
-
-```typescript
-import { signedFetch } from '~system/SignedFetch'
-
-executeTask(async () => {
-	try {
-		const response = await signedFetch({
-			url: 'https://example.com/api/action',
-			init: {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({
-					action: 'claimReward',
-					amount: 100,
-				}),
-			},
-		})
-
-		if (!response.ok) {
-			console.error('HTTP error:', response.status)
-			return
-		}
-		const result = JSON.parse(response.body)
-		console.log('Result:', result)
-	} catch (error) {
-		console.log('Request failed:', error)
-	}
-})
-```
-
-> `response.body` is a **string** — parse it with `JSON.parse(response.body)` (there is no `.json()`). Check `response.ok` / `response.status` before parsing.
-> Example scene: https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/66,6-signed-fetch — `signedFetch` GET to httpbin.org on click, then logs the returned request headers to confirm the signed identity headers were attached.
+- Plain: `NFT_CLASSIC`, `NFT_MINIMAL_WIDE`, `NFT_MINIMAL_GREY`, `NFT_MINIMAL_BLACK`, `NFT_MINIMAL_WHITE`, `NFT_CANVAS`, `NFT_NONE` (no frame)
+- Ornate: `NFT_BAROQUE_ORNAMENT`, `NFT_DIAMOND_ORNAMENT`, `NFT_GOLD_EDGES`, `NFT_GOLD_CARVED`, `NFT_GOLD_WIDE`, `NFT_GOLD_ROUNDED`
+- Metal: `NFT_METAL_MEDIUM`, `NFT_METAL_WIDE`, `NFT_METAL_SLIM`, `NFT_METAL_ROUNDED`
+- Wood: `NFT_WOOD_SLIM`, `NFT_WOOD_WIDE`, `NFT_WOOD_TWIGS`
+- Other: `NFT_PINS` (pinned to the wall), `NFT_TAPE` (taped), `NFT_BLOCKY` (pixelated)
 
 ## Smart Contracts
 
@@ -168,18 +98,7 @@ executeTask(async () => {
 })
 ```
 
-### Read Operations
-
-Read operations (view/pure functions) use the same contract instance but don't require gas:
-
-```typescript
-const balance = await contract.balanceOf('0x123...abc')
-const name = await contract.name()
-```
-
 ### Custom RPC Calls
-
-Use `sendAsync` for low-level Ethereum RPC calls not covered by eth-connect helpers:
 
 ```typescript
 import { sendAsync } from '~system/EthereumController'
@@ -206,20 +125,9 @@ executeTask(async () => {
 })
 ```
 
-## Opening External URLs / NFT Dialogs
-
-```typescript
-import { openExternalUrl, openNftDialog } from '~system/RestrictedActions'
-
-openExternalUrl({ url: 'https://opensea.io/collection/...' })
-openNftDialog({
-	urn: 'urn:decentraland:ethereum:erc721:0x06012c8cf97BEaD5deAe237070F9587f8E7A266d:558536',
-})
-```
-
 ## dcl-crypto-toolkit Examples
 
-Import: `import * as crypto from 'dcl-crypto-toolkit'`. Modules: `ethereum`, `mana`, `currency`, `nft`, `marketplace`, `services`, `wearable`, `contract`. All calls are async; wrap in `executeTask`.
+All calls are async; wrap in `executeTask`.
 
 ### MANA Operations
 
@@ -305,7 +213,7 @@ executeTask(async () => {
 
 ### Estate Fingerprint Verification
 
-When building marketplace integrations that list or verify Estate NFTs, use `getFingerprintV2(uint256 estateId)` on the Estate smart contract to obtain the fingerprint at listing time, and `verifyFingerprint(uint256 estateId, bytes fingerprint)` at execution time. The older `getFingerprint` method is deprecated: starting **26 November 2026**, `verifyFingerprint` stops accepting values produced by it. New integrations must use `getFingerprintV2`.
+When building marketplace integrations that list or verify Estate NFTs, use `getFingerprintV2(uint256 estateId)` on the Estate smart contract to obtain the fingerprint at listing time, and `verifyFingerprint(uint256 estateId, bytes fingerprint)` at execution time. `verifyFingerprint` no longer accepts values from the deprecated `getFingerprint`.
 
 ### Sign Message
 
@@ -344,35 +252,6 @@ executeTask(async () => {
     collectionIds: ['urn:decentraland:ethereum:collections-v1:mf_sammichgamer'],
     textSearch: 'sammich',
   })
-})
-```
-
-## Token Gating Patterns
-
-### Gate by NFT Ownership
-
-```typescript
-executeTask(async () => {
-  const player = getPlayer()
-  if (!player || player.isGuest) return
-
-  // checkTokens returns whether the player holds a token of the contract
-  if (await crypto.nft.checkTokens('0xYourNFTContract')) {
-    openGatedArea()
-  } else {
-    showAccessDenied()
-  }
-})
-```
-
-### Gate by MANA Balance
-
-```typescript
-executeTask(async () => {
-  const manaBalance = await crypto.mana.myBalance()
-  if (manaBalance >= 100) {
-    grantVIPAccess()
-  }
 })
 ```
 

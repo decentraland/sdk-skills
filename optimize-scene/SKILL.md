@@ -479,4 +479,4 @@ Engine-team stress-test scenes (treat as ground truth for API shape):
 - **deploy-scene** — post-publish asset bundle conversion timing, troubleshooting, `/detectabs` command
 - **add-3d-models** — model loading, colliders, file organization, and driving Blender to fix or author models (`references/blender-authoring.md`)
 - **advanced-rendering** — texture modes, material reuse and `VisibilityComponent`
-- **scene-runtime** — `EngineInfo.sceneHidden` to pause expensive systems while the loading screen covers the scene
+- **scene-runtime** — `EngineInfo.sceneHidden` to time the intro to the moment the loading screen fades out

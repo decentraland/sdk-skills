@@ -48,7 +48,7 @@ async function joinRoom() {
 
 - Keep the token's lifetime to seconds and accept it once.
 - `signedFetch` sends the body string as given. The desktop client's plain `fetch` accepts only JSON text as a body (**scene-runtime** → *HTTP*), so send anything else through `signedFetch`.
-- **The room server validates everything itself.** The authoritative-server rules do not reach a third-party server automatically: bind the seat to the wallet taken from the signed headers, never to an address in the message; decide outcomes on the server from intents; and check every message with `Number.isFinite` on numbers, per-wallet cooldowns and caps (**authoritative-server** → *Messages*).
+- **The room server validates everything itself.** The authoritative-server rules do not reach a third-party server automatically: bind the seat to the wallet taken from the signed headers, never to an address in the message; decide outcomes on the server from intents; and check every message with `Number.isFinite` on numbers, per-wallet cooldowns and caps (**authoritative-server** → *Never trust the client*).
 - The server URL ships in the scene's public bundle, so anyone can call it directly: a hidden address protects nothing.
 
 ## 3. Remote players' visuals from state changes
