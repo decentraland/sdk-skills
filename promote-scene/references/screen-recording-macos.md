@@ -1,6 +1,6 @@
 # Smooth screen recording on macOS (`capture_play.py take … --screen`)
 
-Read before the first `--screen` take. Frame bursts, stills, Windows and Linux do not need it. The takes themselves, hiding the UI and the avatar check are in `{baseDir}/references/video-capture.md`; Retina scaling, raw files and game audio are in the header of `capture_play.py`.
+Read before the first `--screen` take. Frame bursts need only step 3, from **Server** to **Launch**; stills do not need this file. On Windows or Linux the launch flags are the same, with that system's Decentraland executable; the rest is macOS only. The takes themselves, hiding the UI and the avatar check are in `{baseDir}/references/video-capture.md`; Retina scaling, raw files and game audio are in the header of `capture_play.py`.
 
 ## 1. Check the Screen & System Audio Recording permission before mentioning it
 
