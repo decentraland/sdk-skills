@@ -1,4 +1,6 @@
-# 3D Model Patterns & Code Examples
+# Scripts and code for scene models
+
+Measuring and inspecting GLBs, downloading asset-pack items, and waiting for models to load. The rules these serve are in the parent SKILL.md.
 
 ## Bounding Box Calculation Script
 
@@ -38,15 +40,7 @@ console.log('World min:', lo.map(v => v.toFixed(2)), 'max:', hi.map(v => v.toFix
 
 It applies every parent's transform and skips `_collider` meshes. A rotated node's box can come out slightly larger than the mesh, never smaller. A skinned mesh is measured in its bind pose.
 
-**The `World min`/`max` this prints are glTF axes, not DCL axes.** Decentraland mirrors the glTF X axis (verified in both renderers — see [`blender-authoring.md`](blender-authoring.md)), so convert before comparing against scene bounds: `dclMinX = -gltfMaxX`, `dclMaxX = -gltfMinX`; Y and Z carry over unchanged. This matters for every model that isn't symmetric in X: its extents land on the opposite side of the origin from where the glTF numbers put them. Baked-placement models get it worst, since the whole mesh can land outside the scene (axis section in [`blender-authoring.md`](blender-authoring.md)).
-
-Safe placement zone calculation, in DCL axes:
-```
-safeMinX = -dclMinX + edgeMargin (>=1 m)      # dclMinX = -gltfMaxX
-safeMaxX = sceneMaxX - dclMaxX - edgeMargin   # dclMaxX = -gltfMinX
-safeMinZ = -minZ + edgeMargin (>=1 m)         # Z as printed
-safeMaxZ = sceneMaxZ - maxZ - edgeMargin
-```
+**The `World min`/`max` are glTF axes, not DCL axes.** Decentraland mirrors the glTF X axis, so convert before comparing against scene bounds: `dclMinX = -gltfMaxX`, `dclMaxX = -gltfMinX`; Y and Z carry over. Without it, any model that isn't symmetric in X lands on the wrong side of its origin. Safe placement zone formula: parent SKILL.md → *RULE: Check bounding boxes before placing models*. Meshes with baked-in placement: [`blender-authoring.md`](blender-authoring.md) → *Blender ↔ Decentraland axes*.
 
 ## Collider Detection Script
 
@@ -62,109 +56,7 @@ console.log(hasCollider ? 'HAS _collider meshes' : 'NO _collider meshes');
 "
 ```
 
-## Loading a 3D Model in TypeScript
-
-```typescript
-import { engine, Transform, GltfContainer } from '@dcl/sdk/ecs'
-import { Vector3, Quaternion } from '@dcl/sdk/math'
-
-const model = engine.addEntity()
-Transform.create(model, {
-  position: Vector3.create(8, 0, 8),
-  rotation: Quaternion.fromEulerDegrees(0, 0, 0),
-  scale: Vector3.create(1, 1, 1),
-})
-GltfContainer.create(model, {
-  src: 'assets/Models/myModel.glb',
-})
-```
-
-## Animator (for models with animations)
-
-### TypeScript
-```typescript
-import { Animator } from '@dcl/sdk/ecs'
-
-Animator.create(model, {
-  states: [
-    { clip: 'idle', playing: true, loop: true },
-    { clip: 'walk', playing: false, loop: true },
-  ],
-})
-```
-
-### Composite (core::Animator)
-```json
-{
-  "name": "core::Animator",
-  "data": {
-    "512": {
-      "json": { "states": [{ "clip": "idle", "playing": true, "loop": true }] }
-    }
-  }
-}
-```
-
-## Collider Patterns
-
-### Model HAS `_collider` meshes
-```typescript
-GltfContainer.create(model, {
-  src: 'assets/Models/building.glb',
-  visibleMeshesCollisionMask: 0,
-  invisibleMeshesCollisionMask: 3,
-})
-```
-
-### Model has NO `_collider` meshes
-```typescript
-GltfContainer.create(model, {
-  src: 'assets/Models/building.glb',
-  visibleMeshesCollisionMask: 3,
-  invisibleMeshesCollisionMask: 0,
-})
-```
-
-## Common Operations
-
-### Scaling
-```typescript
-Transform.create(model, {
-  position: Vector3.create(8, 0, 8),
-  scale: Vector3.create(2, 2, 2),
-})
-```
-
-### Rotation
-```typescript
-Transform.create(model, {
-  position: Vector3.create(8, 0, 8),
-  rotation: Quaternion.fromEulerDegrees(0, 90, 0),
-})
-```
-
-### Parenting
-```typescript
-const parent = engine.addEntity()
-Transform.create(parent, { position: Vector3.create(8, 0, 8) })
-
-const child = engine.addEntity()
-Transform.create(child, {
-  position: Vector3.create(0, 2, 0),
-  parent: parent,
-})
-GltfContainer.create(child, { src: 'assets/Models/hat.glb' })
-```
-
-### Get Global (World-Space) Position and Rotation
-```typescript
-import { getWorldPosition, getWorldRotation } from '@dcl/sdk/ecs'
-
-const worldPos = getWorldPosition(engine, childEntity)
-const worldRot = getWorldRotation(engine, childEntity)
-```
-
-## Composite GltfContainer Example
+## Composite Example (GltfContainer and Animator)
 
 ```json
 {
@@ -181,47 +73,43 @@ const worldRot = getWorldRotation(engine, childEntity)
 }
 ```
 
-## OpenDCL Catalog Workflow
-
-### Search
-```bash
-grep -i "zombie" {baseDir}/references/model-catalog.md
+```json
+{
+  "name": "core::Animator",
+  "data": {
+    "512": {
+      "json": { "states": [{ "clip": "idle", "playing": true, "loop": true }] }
+    }
+  }
+}
 ```
 
-### Browse categories
-```bash
-grep "^##" {baseDir}/references/model-catalog.md
-```
-
-### Download and use
-```bash
-curl -o assets/Models/zombie-purple.glb "https://models.dclregenesislabs.xyz/blobs/bafybeiffc..."
-```
+In code, for a runtime spawn (a model without `_collider` meshes):
 
 ```typescript
+import { engine, Transform, GltfContainer, Animator } from '@dcl/sdk/ecs'
+import { Vector3 } from '@dcl/sdk/math'
+
 const zombie = engine.addEntity()
 Transform.create(zombie, { position: Vector3.create(8, 0, 8) })
-GltfContainer.create(zombie, { src: 'assets/Models/zombie-purple.glb' })
+GltfContainer.create(zombie, {
+  src: 'assets/Models/zombie-purple.glb',
+  visibleMeshesCollisionMask: 3,
+  invisibleMeshesCollisionMask: 0,
+})
 Animator.create(zombie, {
   states: [
     { clip: 'ZombieWalk', playing: true, loop: true },
-    { clip: 'ZombieAttack', playing: false, loop: false }
-  ]
+    { clip: 'ZombieAttack', playing: false, loop: false },
+  ],
 })
 ```
 
-## Creator Hub Asset-Pack Catalog Workflow
+For a parented entity's world-space position and rotation, use `getWorldPosition(engine, entity)` and `getWorldRotation(engine, entity)` from `@dcl/sdk/ecs`.
 
-The latest Creator Hub asset-pack additions (413 models + 7 Smart Items from the Genesis Plaza and template-scene imports) are listed in `{baseDir}/references/asset-pack-catalog.md`, same row style as the OpenDCL catalog. Older pack items are not catalogued offline — search them live with `search_catalog` when the Creator Hub MCP is available.
+## Download an asset-pack item (GLB + external textures)
 
-### Search both catalogs at once
-```bash
-grep -i "lamp post" {baseDir}/references/asset-pack-catalog.md {baseDir}/references/model-catalog.md
-grep "^##" {baseDir}/references/asset-pack-catalog.md   # packs / categories
-```
-
-### Download an item (several files: GLB + external textures)
-Asset-pack GLBs reference their textures as separate files, so a single `curl` of the GLB gives an untextured model. Save this helper in the scene root (or your scratch dir) and run it from the scene root with the `id:` from the catalog row — it fetches the live catalog (`https://builder-items.decentraland.org/asset-packs/latest/catalog.json`), then every file of the item into `assets/asset-packs/<folder>/…`, the same folder the Creator Hub uses, so the scene looks identical whichever path imported it. Works for any asset id in the packs, not only the catalogued ones. Node 18+ (bundled with every SDK7 project).
+Asset-pack GLBs reference their textures as separate files, so a `curl` of the GLB alone gives an untextured model. Save this helper in the scene root (or your scratch dir) and run it from the scene root with the `id:` from the row in `{baseDir}/references/asset-pack-catalog.md`. It fetches the live catalog, then every file of the item into `assets/asset-packs/<folder>/…`, the same folder the Creator Hub uses. It works for any asset id in the packs, not only the catalogued ones. Node 18+.
 
 ```javascript
 // dl-asset.mjs — download Creator Hub asset-pack items by id. Run from the scene root:
@@ -251,15 +139,20 @@ for (const id of process.argv.slice(2)) {
 node dl-asset.mjs 35cbea0a-1b00-5c58-899d-34299b8da185   # Photo Building → assets/asset-packs/photo_building/photo_building/photo_building.glb
 ```
 
-Then reference the `glb:` path from the catalog row, with the collider mask the row's `col:` field dictates (`col:yes` → `visibleMeshesCollisionMask: 0, invisibleMeshesCollisionMask: 3`; `col:no` → `3 / 0`), and an `Animator` when the row lists `[anim: …]`. Origins sit at the centre of the footprint at ground level unless the row carries a `bbox:` field. Delete `dl-asset.mjs` before deploying, or keep it out of the scene folder.
+Then, from the catalog row:
+
+- `glb:` is the `src`; `col:yes` → `visibleMeshesCollisionMask: 0, invisibleMeshesCollisionMask: 3`, `col:no` → `3 / 0`; `[anim: …]` → add an `Animator`.
+- The origin sits at the centre of the footprint at ground level unless the row carries a `bbox:` field.
+- Delete `dl-asset.mjs` before deploying, or keep it out of the scene folder.
 
 **Smart Items** from this catalog (`SMART ITEM` rows) are scripted (`asset-packs::Script`): with the Creator Hub MCP, `place_smart_item` the id — it downloads the files and wires the Script/Config components. Without it, the helper fetches the files (including `composite.json` and the `.ts` script) and you copy the item's `composite` from the live catalog JSON into `main.composite` as described in **composites** → "Editing an existing composite". The two water items have no real model: their GLB is an editor-only placeholder and `Water.ts` builds the surface at runtime.
 
 ## Checking Model Load State
 
 ```typescript
-import { GltfContainer, GltfContainerLoadingState, LoadingState } from '@dcl/sdk/ecs'
+import { engine, GltfContainerLoadingState, LoadingState } from '@dcl/sdk/ecs'
 
+// modelEntity: the entity that carries the GltfContainer
 engine.addSystem(() => {
   const state = GltfContainerLoadingState.getOrNull(modelEntity)
   if (state && state.currentState === LoadingState.FINISHED) {
@@ -270,31 +163,18 @@ engine.addSystem(() => {
 })
 ```
 
-`LoadingState` values: `UNKNOWN`, `LOADING`, `FINISHED`, `FINISHED_WITH_ERROR`, `NOT_FOUND` (missing file — distinct from `FINISHED_WITH_ERROR`, which is a corrupt/failed asset).
+`LoadingState` values: `UNKNOWN`, `LOADING`, `FINISHED`, `FINISHED_WITH_ERROR`, `NOT_FOUND` (missing file; `FINISHED_WITH_ERROR` is a corrupt or failed asset).
 
-**A gate on this state needs a timeout.** When something waits for it (a loading screen, a delayed start), treat `FINISHED`, `FINISHED_WITH_ERROR` and `NOT_FOUND` as terminal and also proceed after a fixed time. The mobile app has an open report of the state never reaching `FINISHED` although the model renders (godot-explorer issue 3123, app 1.15.1, open as of 2026-12-03); a gate without a timeout then never opens.
+**A gate on this state needs a timeout.** When something waits for it (a loading screen, a delayed start), treat `FINISHED`, `FINISHED_WITH_ERROR` and `NOT_FOUND` as terminal and also proceed after a fixed time. On the mobile app the state can stay short of `FINISHED` although the model renders (an open report), and a gate without a timeout then never opens.
 
-**Waiting for every model** (an intro that starts once the world is in, a start gate): each tick, count the entities with `GltfContainer` and how many have a terminal state. Treat the scene as loaded only after every one has been terminal for about 1 s with no new model created meanwhile, so models the code adds a little later are waited for too. Keep any cover up for a minimum time (about 1.5 s) so it does not flash, let other subsystems hold the gate by name (`hold('playerData')` / `release('playerData')`) for waits that are not models, and give up after a hard cap (about 30 s), logging the paths and holds still pending. Remove the system once the gate opens.
+**Waiting for every model** (an intro that starts once the world is in, a start gate):
 
-## Preloading Assets (AssetLoad)
+- Each tick, count the entities with `GltfContainer` and how many have a terminal state. Treat the scene as loaded only after every one has been terminal for about 1 s with no new model created meanwhile, so models the code adds a little later are waited for too.
+- Keep any cover up for a minimum time (about 1.5 s) so it does not flash.
+- Let other subsystems hold the gate by name (`hold('playerData')` / `release('playerData')`) for waits that are not models.
+- Give up after a hard cap (about 30 s), logging the paths and holds still pending.
+- Remove the system once the gate opens.
 
-`AssetLoad` starts loading a list of assets (GLB, audio, video) before they are used. It does not load them faster, it loads them earlier: an asset whose preload has finished by the time it is first referenced appears immediately, so start the preload a few seconds or more before the asset is needed. A preloaded `.png`/`.jpg` does not help `Material`, `ParticleSystem` or UI (`uiBackground`) textures, which are cached under a different key (**optimize-scene** → `references/asset-preloading.md`). `assetLoadLoadingStateSystem` reports per-asset load state via a callback.
+## Preloading
 
-```typescript
-import { AssetLoad, LoadingState, assetLoadLoadingStateSystem } from '@dcl/sdk/ecs'
-
-const loader = engine.addEntity()
-AssetLoad.getOrCreateMutable(loader, {
-  assets: ['assets/Models/chicken.glb', 'assets/Sounds/cluck.mp3'],
-})
-
-// Optional: react to each asset's state change
-assetLoadLoadingStateSystem.registerAssetLoadLoadingStateEntity(loader, (state) => {
-  // state.asset is the path; state.currentState is a LoadingState
-  if (state.currentState === LoadingState.FINISHED) console.log('loaded', state.asset)
-})
-```
-
-- `assets` is a `string[]` of asset paths. Keep **≤40 paths per `AssetLoad` entity** and add another entity for more: past about 50 assets on one entity the state callback silently stops firing (**optimize-scene** → `references/asset-preloading.md` → *40 paths per entity*).
-- The callback fires once per asset per state transition; `state.asset` matches the path string exactly (useful for mapping back to an entity).
-- Preloading does not place anything in the world — you still create the `GltfContainer` / `AudioSource` / `VideoPlayer` etc. when you actually want the asset shown.
+To start loading a GLB, audio or video file before it is used, use `AssetLoad` (**optimize-scene** → `references/asset-preloading.md`): keep **≤40 paths per `AssetLoad` entity**, or the state callback silently stops firing.
