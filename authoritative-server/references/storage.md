@@ -38,8 +38,17 @@ Ceilings: **512 KB per value**, **10 MB per World**, shared by every scene in it
 Hold working state in memory and flush it on game over, player leaves, round end, or a periodic debounced save. A `Storage.set` per score change, event or tick fills the 5 request slots shared with `fetch`.
 
 ```typescript
-const scores: Record<string, number> = {} // filled from Storage.player.get on join, 0 for a new player: see Load-or-create below
+const scores: Record<string, number> = {} // no entry until loadScore succeeds
 const dirty = new Set<string>()
+
+// Call on join with the lower-cased address. A failed read throws, so the player stays unloaded.
+async function loadScore(address: string) {
+  if (scores[address] !== undefined) return
+  const stored = await Storage.player.get<unknown>(address, 'score')
+  const score = stored === null ? 0 : Number(stored) // get never converts: an older build may have saved '5'
+  if (!Number.isFinite(score)) throw new Error(`invalid saved score for ${address}`)
+  scores[address] ??= score
+}
 
 room.onMessage('claimPoint', (data, context) => {
   if (!context) return
@@ -58,7 +67,7 @@ room.onMessage('claimPoint', (data, context) => {
 async function flush() {
   for (const address of [...dirty]) {
     dirty.delete(address)
-    const ok = await Storage.player.set(address, 'score', String(scores[address]))
+    const ok = await Storage.player.set(address, 'score', scores[address])
     if (!ok) dirty.add(address)
   }
 }
