@@ -1,12 +1,8 @@
 # The driver pattern
 
-The editor parses **only** `.tsx` files directly under `src/ui/`. A component's `export const state` is a plain module object, so ordinary scene code can import it and mutate it every frame. That split is the whole technique:
+**The editor owns structure, style, and every bound value's rest state. The driver owns the clock, the easing math, and every derived value** (`SKILL.md` → **The driver pattern**).
 
-> **The editor owns structure, style, and every bound value's rest state. The driver owns the clock, the easing math, and every derived value.**
-
-Everything that used to be impossible in an editable UI — timers, tweens, auto-hide, live progress, UV-rotation spinners, slide-in transitions, one-shot click animations — works through this, at zero editability cost. What the editor has no representation for is the motion itself: it sees a bound key and its rest value; the curve, duration and target live in driver code it never reads.
-
-Put the driver in `src/ui-behaviors.ts` (or any `.ts` file **outside** `src/ui/`) and register it from `main()`.
+The editor parses only `.tsx` files directly under `src/ui/`, so put the driver in `src/ui-behaviors.ts` (or any `.ts` file **outside** `src/ui/`) and register it from `main()`. The editor shows a bound key and its rest value; the motion itself has no representation there.
 
 ## What must move into the driver
 
@@ -48,9 +44,7 @@ export function registerUiBehaviors() {
 }
 ```
 
-Colours are replaced, not mutated: an in-place `banner.textColor.a = t` is invisible to react-ecs's prop diff (`SKILL.md` → **The driver pattern**).
-
-The component binds `width: state.panelWidth` and `color={state.textColor}` and contains no math.
+Colours are replaced, not mutated: an in-place `banner.textColor.a = t` is never seen. The component binds `width: state.panelWidth` and `color={state.textColor}` and contains no math.
 
 ## 2. Formatted text into a string variable
 
@@ -123,14 +117,14 @@ The same shape covers one-shot animations: the action sets `state.pulsePlay = tr
 
 ## 5. Derived values need their own variable
 
-There is no way to express "45% of this track" in an editable style value. Give every derived value its own state variable and keep the relationship in the driver.
+Give every derived value its own state variable and keep the relationship in the driver.
 
 ```ts
 // downloadPercent is the meaningful value; downloadPx560 is what the 560px bar binds
 ui.downloadPx560 = Math.round((ui.downloadPercent / 100) * 560)
 ```
 
-Name the variable after the track it feeds so the pairing is visible to whoever reads the file next. The editor cannot see the relationship — it only sees two independent variables.
+Name the variable after the track it feeds: the editor only sees two independent variables.
 
 ## 6. Naming-convention drivers (optional, for larger UIs)
 
@@ -140,7 +134,7 @@ Once a scene has many animated variables, a suffix convention keeps the driver g
 export function registerUiBehaviors(state: Record<string, unknown>) { /* scan keys once, tick them */ }
 ```
 
-Conventions that have been built and verified in a real scene:
+Conventions verified in a real scene:
 
 | Suffix | Type | Behavior |
 |---|---|---|
@@ -157,7 +151,7 @@ Conventions that have been built and verified in a real scene:
 | `*Slide` | number | replays an eased 40-px approach whenever its trigger variable changes |
 | `<name>Play` | boolean | gates any of the above into a one-shot; the driver clears it |
 
-Two caveats found in practice: all instances of a convention share one phase (module state), so two toasts cannot slide independently — a real app wants per-instance variables; and a `number[]` variable binds correctly but the panel mislabels it as a string list.
+All instances of a convention share one phase (module state), so two toasts cannot slide independently: use per-instance variables where that matters.
 
 ## Registration
 
@@ -172,4 +166,4 @@ export function main() {
 }
 ```
 
-Capture each bound variable's initial value at registration time and animate around it — that keeps the value in `state` meaningful as the **designable rest state**, so a designer can restyle from the editor panel without touching driver code.
+Capture each bound variable's initial value at registration time and animate around it, so `state` keeps the designable rest state.
