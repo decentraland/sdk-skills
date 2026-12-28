@@ -12,7 +12,7 @@ triggerEmote({ predefinedEmote: 'wave' })               // one-shot
 triggerEmote({ predefinedEmote: 'sittingChair1' })      // loops: holds the pose until stopEmote({}) or the player moves
 ```
 
-- **Use the casing listed.** Note `Victory`, `Waving` (capitals), `handsintheair` (lowercase, no separators) and `fistpump_short` (not `fistpump`).
+- **Use the casing listed.** Note `Victory`, `Waving` (capitals) and `handsintheair` (lowercase, no separators). Two pairs are different emotes: `fistpump_short` (embedded) and `fistpump` (social); `handsintheair` (embedded) and `handsair` (social).
 - **Loop** = holds the pose indefinitely with no re-trigger; the others play once and return to idle.
 - **Kind:** *embedded* ids ship inside the Explorer, so they need no fetch; *social* ids resolve as emote URNs and need the content server, like any wearable emote.
 - **In the Creator Hub** 32 of these carry a **Built-in** badge in the Avatar Animations pack and in the *Play Default Emote* action; the rows marked "not listed" still play by name. A badged item is a thumbnail and a preview only (`builtInEmote: "<id>"` in its `data.json`): **there is no file to look for**. It cannot be dragged into the scene and offers **Copy name**; Local Assets shows it in a read-only **Built-in animations** folder.

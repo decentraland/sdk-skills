@@ -106,6 +106,7 @@ AvatarShape.create(npc, {
     'urn:decentraland:off-chain:base-avatars:classic_shoes',
     'urn:decentraland:off-chain:base-avatars:short_hair',
   ],
+  emotes: [],                // required by the type
   hairColor: { r: 0.92, g: 0.76, b: 0.62 }, // RGB 0–1
   skinColor: { r: 0.94, g: 0.85, b: 0.6 },
 })
@@ -177,6 +178,7 @@ AvatarShape.create(mannequin, {
   id: 'mannequin-0001',
   name: 'Display',
   wearables: ['urn:decentraland:matic:collections-v2:0x...:0'],
+  emotes: [],
   showOnlyWearables: true,
 })
 ```
