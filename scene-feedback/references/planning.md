@@ -21,9 +21,8 @@ For an unsure creator, deliver one compact starter proposal:
 
 - A brief purpose grounded in the scene.
 - A short list of adapted questions, each with a plain answer format and moment to show it.
-- A closing invitation offering the three paths below. Explain the interview's benefit:
-  deciding what is useful to investigate, such as where players get lost, why they stop,
-  or what would encourage returning.
+- A closing invitation offering the three paths below, saying what the interview is for:
+  deciding what is useful to investigate.
 
 Match questions to actual exposure at a safe pause; failed or abandoned attempts can
 qualify. For uncertain exposure, use an observable event or answerable wording. Keep
@@ -43,8 +42,7 @@ Proactively offer one fitting optional choice briefly for creator review.
   choices and follow [Integration](integration.md), reusing approvals already supplied.
 - **Adapt it to creator priorities:** ask a few relevant clarifications and revise affected
   parts using [Adapt a starter](planning-details.md#adapt-a-starter).
-- **Determine the focus together:** use the [focus interview](planning-details.md#determine-the-focus)
-  to identify what would be useful to learn before proposing questions and moments.
+- **Determine the focus together:** use the [focus interview](planning-details.md#determine-the-focus).
 
 For other requested refinement or unresolved implementation detail, read [Planning details](planning-details.md).
 When planning runtime, device, or Storage checks, read [Verification](verification.md).

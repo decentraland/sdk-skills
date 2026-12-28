@@ -1,8 +1,7 @@
 # Level design — make space useful to play
 
-Read when the current question depends on layout, movement, camera, navigation or spatial feel.
-Pick a relevant move below; do not turn the page into an interview or require a whole level review.
-Reuse the owner's intent. A door adjustment can stay a door adjustment.
+Pick the move below that fits the current question; do not require a whole level review. A door adjustment
+can stay a door adjustment.
 
 These are our practical questions and trials, informed by selected sections of
 [The Level Design Book](https://book.leveldesignbook.com/), not a summary of the book.
@@ -93,14 +92,10 @@ level-design report. [Playtesting](https://book.leveldesignbook.com/process/bloc
 
 ## Apply in Decentraland
 
-Use the installed SDK skills for camera behaviour, collision, lighting and scene limits. Fit
-the first playable route inside the actual scene boundary, including approaches and return paths;
-check the current [scene limits](https://docs.decentraland.org/creator/scenes-sdk7/optimizing/scene-limitations)
-before multiplying scenery. Implement
-through the public SDK, not an underlying engine's editor or rendering features. Examples from
-Unity, Godot or another engine supply design ideas, not a creator toolchain. Record the client used;
-one client's result does not establish behaviour across clients. Verify
-what matters in Explorer; an export, render or successful build is not a movement or visibility
-pass. Do not infer working darkness, occlusion or multiplayer behaviour from another engine's
-example. If a connection is unavailable, state what remains unobserved and use the existing safe
-preview workflow. This playbook adds design options, not SDK permissions or a new approval gate.
+- Use the installed SDK skills for camera behaviour, collision, lighting and scene limits, through the public SDK. Examples
+  from Unity, Godot or another engine supply design ideas, not a creator toolchain: do not infer working darkness, occlusion
+  or multiplayer behaviour from them.
+- Fit the first playable route inside the actual scene boundary, including approaches and return paths, and check the current
+  [scene limits](https://docs.decentraland.org/creator/scenes-sdk7/optimizing/scene-limitations) before multiplying scenery.
+- Verify what matters in Explorer and record the client used; one client does not establish the others, and an export, render
+  or successful build is not a movement or visibility pass. If a connection is unavailable, state what remains unobserved.

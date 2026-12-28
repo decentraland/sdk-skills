@@ -1,17 +1,15 @@
 # Creator Success proposal route
 
-Read this file only for the chosen Creator Success direction, after the shared
+Read only for the chosen Creator Success direction, after the shared
 [working direction](hypothesis-log/files.md#working-direction) and [hard rules](../SKILL.md#hard-rules).
-The phases, stages, progress bar and template below belong to that proposal route.
-They do not govern general design work. A requested working draft may remain incomplete;
-audit findings advise the owner and never become invented eligibility requirements.
+Audit findings advise the owner and never become invented eligibility requirements; a requested working
+draft may remain incomplete. Numbered phases and Step A–K are local to this workflow; hard-rule numbers
+refer to SKILL.md.
 
-Load [preflight](preflight.md) and [progress-line](progress-line.md) on entry here.
-The [GDD template](../assets/gdd-template.md) supplies the proposal format; read its
-[section files](../assets/gdd-template/) as needed, not the whole template on every turn.
-The [filled example](../assets/gdd-example.md) is an example, not the owner's design.
-Common conversation moves and records still follow SKILL.md. Here, numbered phases and
-Step A–K references are local to the proposal workflow; hard-rule numbers refer to SKILL.md.
+Load [preflight](preflight.md) and [progress-line](progress-line.md) on entry. The
+[GDD template](../assets/gdd-template.md) supplies the format: read its
+[section files](../assets/gdd-template/) as needed, not the whole template every turn. The
+[filled example](../assets/gdd-example.md) is not the owner's design.
 
 ## The growing document
 
@@ -26,14 +24,11 @@ widening the cap. Use the common authorship rules for any proposed cuts.
 - Add a section with its first answer and a field with its content or marker. Template-defined rows
   appear whole at their first answered cell, other cells empty; game-defined rows (§3 loop steps,
   §6 touch mappings) grow one at a time. Missing rows hide holes.
-- On a scope change, correction or permitted deletion, trace affected claims across the GDD,
-  hypothesis files and implementation notes, not just the summary. Correct or reopen dependent
-  claims; preserve history rather than treating your earlier record as evidence.
-  Check whether the reduced content still supports promised session length, repeat play and
-  return visits; changing a number does not preserve those conclusions automatically.
-  In the same write, update the dependent claims to the agreed decision or mark unresolved ones
-  `TBD:` with the consequence. Keep later possibilities distinct from current commitments;
-  preserve the decision history. Batch HTML updates under its render rules.
+- On a scope change, correction or permitted deletion, trace affected claims across the GDD, hypothesis
+  files and implementation notes, not just the summary, and in the same write update them to the agreed
+  decision or mark them `TBD:` with the consequence, keeping decision history. Check whether the reduced
+  content still supports promised session length, repeat play and return visits. Keep later possibilities
+  distinct from current commitments. Batch HTML updates under its render rules.
 - Open with two italic lines: *Work in progress · grown from `gdd-template.md`*, then the progress
   line. Refresh at section writes; submission cleanup removes both, including on manual submission.
 - When adapting or editing a part-filled template, remove only verbatim template filler and preserve
@@ -42,24 +37,20 @@ widening the cap. Use the common authorship rules for any proposed cuts.
 
 ## The progress line
 
-Load [progress-line.md](progress-line.md) before the first showing: it defines the format,
-showing moments and two marks. Reaching the **submission bar** requires offering *go full / finalize
-now*; the **full document** remains the far end. Hard rule 4 governs state updates.
+[progress-line.md](progress-line.md) defines the format, showing moments and two marks. Reaching the
+**submission bar** requires offering *go full / finalize now*; the **full document** remains the far end.
 
-Before a substantial break or after a major concept/scope rewrite, apply
+Before a substantial break or after a major concept/scope rewrite, apply the
 [focused pilot review](stages-and-gates.md#focused-pilot-review) to the changed portion.
-Stage gates and submission use the same review; merge coinciding checks, never repeat unchanged material.
 
 ## The controls card
 
 When first opening an interview, briefly introduce your role and the road ahead: hear their idea, explore
-it together, then shape it into a document; they can change direction or stop with a partial draft.
-Explain that this orientation is only for the first visit. Show the full card **once per document**,
-then follow their requested work; invite a seed in Step A only for a new idea. Later entries
-skip the introduction and card and get one reminder:
-*"Say 'help' for the controls — skip, jump, park ideas, go wide, 'you decide', leave whenever you
-like."* Show the full card again on "help". Adapt this wording to the owner's language;
-preserve their creative control and the difference between drafting and delegating decisions:
+it together, then shape it into a document; they can change direction or stop with a partial draft. Show
+the full card **once per document**, and again on "help"; invite a seed in Step A only for a new idea.
+Later entries get one reminder: *"Say 'help' for the controls — skip, jump, park ideas, go wide, 'you
+decide', leave whenever you like."* Adapt the card to the owner's language, preserving their creative
+control and the difference between drafting and delegating decisions:
 
 > **Your game, your direction.** I help you explore and put it into words. You can disagree,
 > change course or brainstorm freely; your instincts outrank my process. These are examples,
@@ -93,44 +84,34 @@ an overrulable bookmark, not a demerit; cleared or converted before a reviewer s
 
 ### 0 — Orient and classify
 
-Read available artifacts before asking: repo, GDD or pitch, notes, prototype and the state in
-`design/` (hard rule 4). When resuming design exploration, skim `ideas.md`; offer graduation of
-matured ideas and re-sort anything parked by `dcl-prototype` under the
-[file contract](hypothesis-log/files.md). Verify the invocation hint against the
-artifacts: lore supplies setting, not unstated mechanics. Preserve it when adapting; mechanics
-can remain open.
+Read available artifacts before asking: repo, GDD or pitch, notes, prototype and the state in `design/`
+(hard rule 4). Never assume a repo or build exists. Verify the invocation hint against the artifacts: lore
+supplies setting, not unstated mechanics. When resuming, skim `ideas.md`; offer graduation of matured ideas
+and re-sort anything parked by `dcl-prototype` under the [file contract](hypothesis-log/files.md).
 
-Use `design/gdd.md` in the session folder. Create `design/` when writing needs it. Ask about
-the path only if ambiguous, recommending this game's repo when one exists. Never assume a repo or
-build exists. Convert template copies under **The growing document** only when adapting or editing.
-An analysis-only request leaves the supplied files unchanged and needs no document housekeeping.
+- **Path:** `design/gdd.md` in the session folder. Create `design/` when writing needs it; ask only if
+  ambiguous, recommending this game's repo when one exists. Convert template copies under **The growing
+  document** only when adapting or editing.
+- **Analysis-only requests** leave the supplied files unchanged and need no housekeeping.
+- **Funding:** the requested round belongs at Step K. Use [funding and scope](funding-and-scope.md) when the
+  owner raises funding, affordability or an effort estimate; do not initiate a budget interview or require a
+  financial fit check. For a live game, clarify live versus next version only if it changes which material
+  to preserve.
+- **Preflight:** run [P1–P9](preflight.md) over the input; each hit prompts a move, not rejection. For
+  several games, decompose, pick one with the owner and park the rest before interviewing.
+- **No artifacts and they came to build:** offer `dcl-prototype` with the handoff guidance before the first
+  interview question; in doc-only, open the interview instead.
 
-Use any supplied delivery frame; settle the requested round at Step K, not as a second
-opening questionnaire. Use this route only for the saved Creator Success direction. For a live
-game, clarify live versus next version only if it changes which material to preserve.
-Use [funding and scope](funding-and-scope.md) when the owner raises funding or
-affordability, or asks for an effort estimate. Do not initiate a budget interview or require a
-financial fit check for submission. The requested funding round belongs at Step K.
+The current request chooses the work before phase 1's table: a requested review uses
+[review-lens.md](review-lens.md); adapt or revise only when requested. For an unspecified continuation use
+the table. **Full** means every field answered, `TBD:` or deliberately deleted, with no `[OPEN]` or
+`[agent-decided]` left: full → Verify, otherwise Resume; reviewer feedback → Revise.
 
-Run [P1–P9 preflight](preflight.md) over the input; each hit prompts a move, not rejection.
-For several games, decompose, pick one with the owner and park the rest before interviewing.
-If they arrived to build with no artifacts, offer `dcl-prototype` using the handoff guidance
-before the first interview question; in doc-only, open the interview instead.
-
-The current request chooses the work before phase 1's table: use [review-lens.md](review-lens.md)
-for a requested review; adapt or revise only when requested. For an unspecified continuation,
-use the table. **Full** means every field answered, `TBD:` or deliberately deleted, with
-no `[OPEN]` or `[agent-decided]` left: full → Verify, otherwise Resume; reviewer feedback → Revise.
-
-Confirm the frame, path or document-only/build preference only when unclear and consequential.
-Reuse clear choices. Step A starts a new seed, not every visit. Include the progress line when
-due; findings and conversion notices are notes, not extra questions or a prerequisite interview.
-Match the report to the requested depth and relevant material; a substantial document can still
-need only a targeted review. Full submission preparation uses phase 3.
+Confirm the frame, path or build preference only when unclear and consequential. Step A starts a new seed,
+not every visit. Include the progress line when due; findings and conversion notices are notes, not extra
+questions. Match the report to the requested depth; full submission preparation uses phase 3.
 
 ### 1 — Route
-
-The table is the whole route text — nothing further to load:
 
 | Route | Evidence on arrival | Action |
 |---|---|---|
@@ -148,70 +129,51 @@ The table is the whole route text — nothing further to load:
   now have answers;
 - or **name any section**.
 
-List the unfinished items so the owner need not remember them. Never infer their intent from map
-order or re-ask answered questions. Add the controls reminder and one hypothesis-status line,
-not a menu: *"8 parked, riskiest: the Sunday reset hook (H1-03)"*. Hard rule 6 still applies.
+List the unfinished items. Never infer intent from map order or re-ask answered questions. Add the controls
+reminder and one hypothesis-status line: *"8 parked, riskiest: the Sunday reset hook (H1-03)"*.
 
 ### 2 — Interview
 
-Follow [section-map.md](section-map.md)'s dependency order. Load its preamble once,
-then only the current step and its knowledge reference. Announce out-of-stage steps without asking
-them; honour owner-directed jumps under hard rule 8. Load [interview-moves.md](interview-moves.md)
-for questions, stuck answers and failure modes.
+Follow [section-map.md](section-map.md)'s dependency order: its preamble once, then only the current step and
+its knowledge reference. Announce out-of-stage steps without asking them; honour owner-directed jumps under
+hard rule 8. Load [interview-moves.md](interview-moves.md) for questions, stuck answers, breaks and failure
+modes.
 
-Save decisions immediately; report resolved sections with the progress line. Park hypotheses as
-they appear. Record taste decisions in the section and a dated `decisions.md` line: `owner call`
-for an answered recommendation or their choice, `agent call` for an `[agent-decided]` choice.
-Standing non-goals also live there. Follow the
-[file contracts](hypothesis-log/files.md).
+Save decisions immediately; report resolved sections with the progress line. Record taste decisions in the
+section and in `decisions.md` ([homes](hypothesis-log/parking.md)). Posture, calibrated for hobbyist owners:
 
-Posture, calibrated for hobbyist owners:
-
-- Offer **Breaks at the summits** per [interview-moves.md](interview-moves.md).
 - Quote the [stage's question budget](progress-line.md), never a global counter.
-- **Collect before judging.** At stage 1, park falsifiable player claims as hypotheses; save other
-  ideas as dated, attributed, unjudged lines in `ideas.md`. Critique belongs to audits, pressure
-  tests and later stages.
-- **Brainstorming is design happening.** Save every line with its section where obvious; resume
-  the question with the parked list only when the owner is done. "Let's go wide" is optional:
-  spontaneous brainstorming gets the same treatment.
-- **Keep technical material out of the GDD.** Answer engineering questions when asked, then save
-  them in `implementation-notes.md` under the contract, including its unsettled-claim fork. Write outside
-  `design/` only on explicit owner request: announce the path first and log it in `decisions.md`.
+- **Collect before judging.** At stage 1, park falsifiable player claims as hypotheses and save other ideas,
+  unjudged, in `ideas.md`. Critique belongs to audits, pressure tests and later stages.
+- **Brainstorming is design happening,** whether or not they said "let's go wide". Save every line with its
+  section where obvious; resume the question with the parked list only when the owner is done.
+- **Keep technical material out of the GDD.** Answer engineering questions when asked, then save them in
+  `implementation-notes.md`. Write outside `design/` only on explicit owner request: announce the path first
+  and log it in `decisions.md`.
+- A request to finish writing or stop answering takes the
+  [delegation path](interview-moves.md#delegation-without-a-completion-treadmill).
 
-A request to finish writing or stop answering takes the [delegation path](interview-moves.md#delegation-without-a-completion-treadmill):
-draft honestly and stop, rather than continuing the interview or opening a sign-off queue.
-
-Follow the concept-first route and early HTML offer in the section map; a showable concept
-does not require a passed experiment. At stage boundaries run phase 4. At the submission bar offer *go full / finalize now*
-([references/progress-line.md](progress-line.md)); either fork runs phase 3.
+A showable concept gets the early HTML offer without waiting for a passed experiment. At stage boundaries run
+phase 4. At the submission bar offer *go full / finalize now*; either fork runs phase 3.
 
 ### 3 — Audit
 
-Run this for explicit submission preparation or a requested full review. A request to finish a
-working draft or stop the interview uses the delegation path, not this full audit: save the known
-material, briefly name important gaps and stop. An incomplete submission still gets the checks
-below; findings advise the owner and do not require resolving every gap.
+Run for explicit submission preparation (on *finalize now*, or when *go full* completes) or a requested full
+review, not for finishing a working draft. Findings advise the owner and do not require resolving every gap.
 
-Fill TL;DR (§0) last. Load [review-lens.md](review-lens.md) and run all five checks over
-the whole draft: on *finalize now*, or when *go full* completes. All five are internal coverage,
-not five reports to recite. Give one short recap of saved changes and material open questions,
-including the return section when relevant; merge repeated findings. Expand only on request:
+Fill TL;DR (§0) last. Load [review-lens.md](review-lens.md) and run its **five audit checks** over the whole
+draft: submit self-check, pressure tests plus cross-lens audit, P1–P9 preflight, conformance count, review
+areas (**no total and no predicted verdict**). They are internal coverage, not five reports: give one short
+recap of saved changes and material open questions, including the return section when relevant. Expand only
+on request.
 
-1. The template's own **submit self-check**, read as the acceptance lens.
-2. The **pressure tests** plus the **cross-lens audit** — design theory over the whole draft.
-3. [P1–P9 preflight](preflight.md) again, now over the draft.
-4. The **conformance count** — mechanical, straight against the template (hard rule 3 on overflow).
-5. An honest read of the **review areas** — one status each, **no total and no predicted verdict**.
-
-At submission, load [finalization.md](finalization.md): every working marker gets a
-disposition. On an already finalized document, use its closing move.
+At submission, load [finalization.md](finalization.md): every working marker gets a disposition. On an
+already finalized document, use its closing move.
 
 ### 4 — Gate
 
-Run **What happens at a gate** in [stages-and-gates.md](stages-and-gates.md).
-Stage closure is a judgment, not a counter. Render on the early offer and meaningful updates in stages-and-gates, including cleanup;
-batch index rebuilds per the [contract](hypothesis-log/index.md), never per park.
+Run **What happens at a gate** in [stages-and-gates.md](stages-and-gates.md). Stage closure is a judgment, not
+a counter.
 
 ### 5 — Hand off
 

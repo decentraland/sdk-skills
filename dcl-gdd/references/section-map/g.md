@@ -42,5 +42,5 @@ A step of [../section-map.md](../section-map.md) — its preamble applies here.
 - **Loop back:** if Step F picked a crew or team hook, this section has to make it real — and if this
   section produced a strong social obligation, go back and check it is claimed in 4.3.
 
-- **Before moving on:** apply the [HTML update rules](../stages-and-gates.md#the-html-render)
-  at this section close, including in doc-only. An existing core page is not a reason to skip it.
+- **Before moving on:** apply the [HTML update rules](../stages-and-gates.md#the-html-render), including in
+  doc-only or when a core page exists.

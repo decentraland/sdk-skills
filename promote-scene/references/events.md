@@ -26,7 +26,7 @@ Setting `event` is the "creator mentioned events" case: set `"event_banners": tr
 
 ## The listing
 
-`build_kit.py` writes an **Event listing** block into `copy.md`: name, when, where, the description, the banner files. The creator submits it on the Events page (https://decentraland.org/events/); this skill does not. What the Foundation's FAQ says (docs `player/faqs/posting-events.md`, read 2026-11-27): anyone can list an event in Genesis City or a World, LAND ownership is not required; the Foundation reviews it, usually within a few hours; a listing with an empty field may not be published; details can be edited after publishing. The form's exact fields are not recorded here: the creator reads the form, and anything it asks that the kit lacks goes in the report.
+`build_kit.py` writes an **Event listing** block into `copy.md`: name, when, where, the description, the banner files. The creator submits it on the Events page (https://decentraland.org/events/); this skill does not. What the Foundation's FAQ says: anyone can list an event in Genesis City or a World, LAND ownership is not required; the Foundation reviews it, usually within a few hours; a listing with an empty field may not be published; details can be edited after publishing. The form's exact fields are not recorded here: the creator reads the form, and anything it asks that the kit lacks goes in the report.
 
 ## The four posts (`kind: "event"`, one per `phase`)
 

@@ -29,8 +29,6 @@ asset hunting into a prerequisite for trying the mechanic.
 
 ## Further browsing
 
-[The Level Design Book — Assets & Resources](https://book.leveldesignbook.com/appendix/resources)
-informed the initial shortlist and offers more catalogs; the additional audio and KayKit links
-come from their providers. Its engine-specific packages and
-skyboxes are not promises of DCL support. Links checked 2026-10-06; recheck the selected item
-when using it. No asset files are bundled here.
+[The Level Design Book — Assets & Resources](https://book.leveldesignbook.com/appendix/resources) offers more
+catalogs. Its engine-specific packages and skyboxes are not promises of DCL support. Recheck the selected item
+when using it.

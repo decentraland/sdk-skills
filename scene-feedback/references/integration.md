@@ -34,7 +34,7 @@ Preserve creator-owned questions and existing event wiring unless the task chang
 ## Apply the requested scope
 
 - **New or incomplete installation:** follow the relevant parts of [Install][install]. Copy
-  only missing module/assets and apply needed setup changes; keep demo game code out.
+  only what is missing.
 - **Questions, scales, or Intro only:** follow the matching [Configure][configure] or
   [answer-format section][formats]. Apply only the requested configuration change.
 - **Participation or event wiring:** read the matching [API sections][api] and

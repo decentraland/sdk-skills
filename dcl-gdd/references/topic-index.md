@@ -1,8 +1,7 @@
 # Find the relevant design reference
 
-**Load for the current question, even outside the section route.** Before giving specialist advice,
-read the matching reference below unless already loaded; take only the relevant block. Do not
-read the whole library, turn it into an agenda, or wait for a later stage to use it.
+Before giving specialist advice, read the matching reference unless already loaded, and take only the relevant
+block. This is not an agenda, and no question has to wait for a later stage.
 
 | Current question | Reference |
 |---|---|
@@ -18,32 +17,18 @@ read the whole library, turn it into an agenda, or wait for a later stage to use
 | Finding and comparing candidate communities, for a game or before one | [audience-discovery](audience-discovery.md) |
 | Earning from the game — the Creator Fund, Creator Success funding, affordability, effort estimates | [funding-and-scope](funding-and-scope.md) |
 
-Before writing or revising an IP status, load the [IP self-check](scope-and-evidence.md#ip-and-content-declaration--now-a-header-self-check), even for a header-only edit.
+Program-specific sections, quotas and benchmarks in references apply only on the chosen proposal route. Before
+writing or revising an IP status, even in a header, load the
+[IP self-check](scope-and-evidence.md#ip-and-content-declaration--now-a-header-self-check).
 
-Read only the blocks needed for the current question. Your successful write is current state;
-re-read when another actor may have changed it or a claim needs checking. Program-specific
-sections in references apply only on the chosen proposal route; their quotas and benchmarks
-are not universal requirements for game design.
+| Also | Reference |
+|---|---|
+| Explaining the intended experience, action, feedback and first encounter | [player-promise](player-promise.md) · [core-loop-and-ftue](core-loop-and-ftue.md) |
+| Return visits, company or touch, when they matter to the owner's goal | [retention](retention.md) · [social-design](social-design.md) · [mobile-first](mobile-first.md) |
+| What the platform can do: needs, implementation candidates, services | [platform capability map](platform/dcl-capability-links.md), under [platform-fit](platform-fit.md) |
+| Alternative explanations and small experiments | [design-lenses](design-lenses.md) |
+| Standing rules, voice, provenance of a number before quoting it | [playbook](playbook.md); retention figures: [benchmarks](retention.md#benchmarks) |
+| Experiments, `ideas.md`, `decisions.md`, `implementation-notes.md`, verdicts | [hypothesis-log](hypothesis-log.md) |
+| The optional proposal workflow | [creator-success](creator-success.md) |
 
-- [references/hypothesis-log.md](hypothesis-log.md) — the Log's contract: what it is and
-  who owns which fact, one file per operation in [references/hypothesis-log/](hypothesis-log/)
-  — parking (with `ideas.md`, `implementation-notes.md`, `decisions.md`), files and IDs, index
-  rebuild, the handoff vehicle, verdicts.
-- [player-promise](player-promise.md) · [core-loop-and-ftue](core-loop-and-ftue.md)
-  — explaining the intended experience, action, feedback and first encounter.
-- [retention](retention.md) · [social-design](social-design.md) ·
-  [mobile-first](mobile-first.md) — when return visits, company or touch matter to
-  the owner's goal. A single-visit experience or intentional group-only game can be the goal.
-- [creator-success.md](creator-success.md) — the complete optional proposal workflow,
-  including its template, section map, progress, stage gates and submission references.
-- [references/design-lenses.md](design-lenses.md) — questions, alternative explanations and small
-  experiments; agent-side guidance that never adds a field.
-- [references/playbook.md](playbook.md) — standing rules, platform fit, success
-  criteria, voice. The **provenance of any number** is checked before quoting
-  a benchmark at an owner — the retention canon is `retention.md#benchmarks`.
-- [platform capability map](platform/dcl-capability-links.md) — game needs,
-  implementation candidates and platform services in the maintained reference bundle,
-  with scoped evidence and primary sources. Reuse applicable findings; investigate remaining gaps
-  through platform-fit rather than treating every dated entry as expired.
-
-The last two are internal: creators never see them.
+Lenses, playbook and platform map are internal: creators never see them.

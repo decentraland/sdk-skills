@@ -31,9 +31,8 @@ changed. An untested chosen hook can remain a hypothesis without another menu of
 
 ## Benchmarks
 
-**The single canon for retention numbers in this skill** (traced 2026-08-28). Read this block before
-quoting or comparing a retention figure anywhere; review-lens Calibration and scope-and-evidence
-carry pointers here, nothing more.
+**The single canon for retention numbers in this skill**. Read this block before
+quoting or comparing a retention figure anywhere.
 These are dated programme benchmarks and comparison context, not general game-design targets.
 Use them only for the proposal or a relevant comparison requested by the owner; verify current
 programme terms before presenting them as current requirements.

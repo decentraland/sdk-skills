@@ -6,9 +6,8 @@ initiative only** (hard rule 8). Save and reuse the preference through
 
 Continue writing or brainstorming without initiating a build, a mobile pass or a pause waiting
 for playable evidence. Imagined episodes and open arithmetic remain available; distinguish them
-from observations. Save testable claims using the usual records. The owner can still ask to build:
-honour that request and record whether it is a one-off or a standing change, clarifying only if
-needed for the next action. Otherwise retain the document-only preference on return.
+from observations. Save testable claims using the usual records. If the owner asks to build, honour it and record whether it is a
+one-off or a standing change; otherwise keep the preference on return.
 
 For general design, finish the requested work with honest open questions and its saved next step.
 A presentation is optional, on request. A document's completeness does not trigger a prototype

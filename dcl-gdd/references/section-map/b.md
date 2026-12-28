@@ -18,8 +18,7 @@ Keep supplied durations as targets or attributed measurements; if unknown, leave
 They need not wait for proof of fun, and need not be chosen now. Two guards: a beat you
 inferred rather than heard is `[agent-decided]` or an open question, never an unmarked row; and
 **leaving this step takes a read-back** — the whole loop in one message and their yes.
-This checks the assembled loop, not permission to save its already accepted parts; follow the
-section-map write-before-next-question sequence from the first answer. The first
+This checks the assembled loop; its accepted parts are saved from the first answer. The first
 time the owner calls the loop fun, offer a word run ([interview-moves.md](../interview-moves.md))
 before the section closes.
 
@@ -61,6 +60,5 @@ not a demand for next-day retention systems or ten authored pieces of content.
 - **Park:** repetition-10 appeal remains untested intent unless supported by evidence. Create a
   hypothesis file only when [parking requirements](../hypothesis-log/parking.md) are met; otherwise
   keep the intent and open test in the section. Do not interrupt to earn a card.
-- **The evidence rule applies** ([scope-and-evidence.md](../scope-and-evidence.md)): a past self-test is a
-  limited reported observation, not proof of the current build; park the remaining uncertainty
-  and offer the relevant test.
+- A past self-test is a limited reported observation, not proof of the current build
+  ([scope-and-evidence.md](../scope-and-evidence.md)).

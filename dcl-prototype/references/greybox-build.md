@@ -26,19 +26,16 @@ For a mood, light or sound question, choose a relevant [atmosphere trial](atmosp
 
 ## Preview lifecycle
 
-Reuse the open Explorer for the current scene. Ordinary edits should hot-reload while preview
-is running; check the updated scene there instead of launching again after each build.
-Hot reload can occasionally fail or leave stale behaviour. If an update visibly fails to apply
-or the preview glitches, a close/reopen is reasonable; don't restart routinely or treat that
-symptom alone as a scene-code failure.
-
-Before launching, check preview status and whether Explorer is already running. A missing MCP
-connection does not mean the app is closed. Normal testing uses one Explorer instance.
-If a restart is needed, close the existing test instance, confirm it exited, then launch once.
-Coordinate before interrupting the owner's active playtest. Multiple clients need an explicitly
-arranged multiplayer setup; don't attempt a second normal launch as a connection retry.
-If recovery still fails, report the observed app/connection state and use manual testing where
-possible, rather than repeating launches. A successful build is not a visual check.
+- **One Explorer instance.** Reuse the open one for the current scene; ordinary edits hot-reload while preview is running, so
+  check the updated scene there instead of launching after each build.
+- **Before launching,** check preview status and whether Explorer is already running. A missing MCP connection does not mean
+  the app is closed.
+- **Restart only when an update visibly fails to apply or the preview glitches;** that symptom alone is not a scene-code
+  failure. Close the existing test instance, confirm it exited, then launch once. Coordinate before interrupting the owner's
+  active playtest.
+- **Multiple clients** need an explicitly arranged multiplayer setup, never a second normal launch as a connection retry.
+- **If recovery still fails,** report the observed app/connection state and use manual testing where possible. A successful
+  build is not a visual check.
 
 ## Instrumentation, cheapest first
 
@@ -58,25 +55,20 @@ what this pass tests; a future external criterion may remain unmeasured in an ow
 
 **Never write SDK7 API from memory.** Two sources, in this order:
 
-- **`sdk-skills`** — the official skill set, `npx skills add decentraland/sdk-skills --all`. If it
-  is missing, ask the owner before installing it, and at which scope (project or `-g` user level).
-  The component reference lives there, and parts of the API are newer than any model's training data.
-- **[`sdk7-test-scenes`](https://github.com/decentraland/sdk7-test-scenes)** — the greybox mechanics
-  catalog. Small single-mechanic scenes named by parcel coordinate: trigger areas,
-  tweens and moving platforms, proximity interactions, pointer-event feedback, modifier areas, input
-  modifiers, move-player-to, particles, UI, avatar emotes, an authoritative-server leaderboard. **Grep
-  the folder before writing a mechanic from scratch** — an experiment that starts from a working
-  reference scene starts a day earlier.
+- **`sdk-skills`** — the official skill set, `npx skills add decentraland/sdk-skills --all`. If it is missing, ask the owner
+  before installing it, and at which scope (project or `-g` user level). Parts of the API are newer than any model's training
+  data.
+- **[`sdk7-test-scenes`](https://github.com/decentraland/sdk7-test-scenes)** — small single-mechanic scenes named by parcel
+  coordinate: trigger areas, tweens and moving platforms, proximity interactions, pointer-event feedback, modifier areas,
+  input modifiers, move-player-to, particles, UI, avatar emotes, an authoritative-server leaderboard. **Grep the folder before
+  writing a mechanic from scratch.**
 
-**Neither source available, and installing declined or failed?** Say so to the owner — then work from the
-official SDK7 docs, indexed in
-[dcl-capability-links.md](../../dcl-gdd/references/platform/dcl-capability-links.md),
-and mark every mechanic written that way as built from the docs, no verified reference behind it.
-The fallback replaces the source, never the rule — writing from memory stays off the table.
+**Neither available, and installing declined or failed?** Say so to the owner, work from the official SDK7 docs indexed in
+[dcl-capability-links.md](../../dcl-gdd/references/platform/dcl-capability-links.md), and mark every mechanic written that way
+as built from the docs, no verified reference behind it.
 
-[`sdk7-goerli-plaza`](https://github.com/decentraland/sdk7-goerli-plaza) is the quality bar *above*
-greybox. It is the right reference when the prototype graduates toward a slice, and the wrong one for
-an experiment — reaching for it in phase 2 is how a two-day test becomes a two-week build.
+[`sdk7-goerli-plaza`](https://github.com/decentraland/sdk7-goerli-plaza) is the quality bar *above* greybox: right when the
+prototype graduates toward a slice, wrong for an experiment.
 
 Background, when the owner is new to the SDK:
 [SDK 101](https://docs.decentraland.org/creator/scenes-sdk7/getting-started/sdk-101) ·
@@ -101,13 +93,10 @@ part of the verb, not decoration.
 
 ## Keep the build focused
 
-For a registered experiment, build to the brief. If its scope needs to change, record why and
-resolve the brief before continuing; do not silently change what the test can establish.
-
-For exploration, follow owner-led revisions and keep the current question small enough to try.
-Replacing a primitive, tuning light or expanding a route can serve that question. Unrequested
-systems that do not help the current observation are drift; an authorised change is not drift
-merely because it was absent from the first note. Use the [exploratory route](experiment-brief.md#exploratory-try).
+For a registered experiment, build to the brief; if its scope needs to change, record why and resolve the brief before
+continuing. For exploration, follow owner-led revisions and keep the current question small enough to try. Unrequested systems
+that do not help the current observation are drift; a requested change is not
+([exploratory route](experiment-brief.md#exploratory-try)).
 
 ## The scene is evidence
 
