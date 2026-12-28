@@ -1,6 +1,6 @@
 # Fetching Avatar Profiles from the Catalyst
 
-For users **not currently in the scene**, `getPlayer(userId)` returns `null`. To dress an `AvatarShape` for an arbitrary wallet address (parcel owner, NFT holder, leaderboard entry, off-scene claimant, etc.), fetch the profile from the catalyst's `/lambdas/profile/` endpoint.
+For users **not currently in the scene** `getPlayer` returns `null`. To dress an `AvatarShape` for an arbitrary wallet address (parcel owner, NFT holder, leaderboard entry), fetch the profile. For the local player or anyone in the scene use `getPlayer()` / `getPlayer({ userId })`, which is synchronous and includes `wearables` and `emotes`.
 
 ## Endpoint
 
@@ -8,20 +8,19 @@ For users **not currently in the scene**, `getPlayer(userId)` returns `null`. To
 GET https://peer.decentraland.org/lambdas/profile/<wallet-address>
 ```
 
-- `peer.decentraland.org` is the canonical catalyst. Use it regardless of which realm or world the scene is deployed to.
-- **Do NOT read `realmInfo.baseUrl`** for this — Worlds servers do not expose `/lambdas`.
-- Address is case-insensitive; lower-case is conventional.
+- Use `peer.decentraland.org` whichever realm or world the scene runs in. **Do NOT read `realmInfo.baseUrl`**: Worlds servers do not expose `/lambdas`.
+- The address is case-insensitive.
 
-## Response shape (verified live)
+## Response shape
 
 ```json
 {
   "timestamp": 1776880856372,
   "avatars": [
     {
-      "name": "NicoE",
-      "userId": "0xe2b6...",
-      "ethAddress": "0xe2b6...",
+      "name": "JaneDoe",
+      "userId": "0x123...",
+      "ethAddress": "0x123...",
       "hasConnectedWeb3": true,
       "hasClaimedName": true,
       "avatar": {
@@ -38,9 +37,9 @@ GET https://peer.decentraland.org/lambdas/profile/<wallet-address>
 }
 ```
 
-- The wearable list lives at `json.avatars[0].avatar.wearables` — **NOT** `json[0].metadata.avatars[0].avatar.wearables` (that older shape appears in some docs and is wrong for this endpoint).
-- Colors come as `{ r, g, b, a }` floats in `[0,1]`.
-- For **unknown / never-seen addresses** the response is `{ "avatars": [], "timestamp": 0 }` — code MUST handle the empty array.
+- The path is `json.avatars[0].avatar.wearables`, **not** `json[0].metadata.avatars[0].avatar.wearables` (another endpoint's shape, shown on some docs pages).
+- An **unknown address** returns `{ "avatars": [], "timestamp": 0 }`: handle the empty array.
+- **Colors** are floats in `[0,1]`. `AvatarShape.skinColor` / `hairColor` / `eyeColor` take a raw `Color3`, not the catalyst's `{ color: ... }` wrapper (TS2322).
 
 ## Helper: `fetchAvatarFromCatalyst`
 
@@ -90,79 +89,30 @@ function parseColor(input: any): Color3 | undefined {
 }
 ```
 
-## Color shape gotcha — `Color3`, NOT `{ color: Color3 }`
-
-The catalyst returns `eyes/hair/skin` as `{ color: { r, g, b, a } }`. The SDK's `AvatarShape` expects the **raw `Color3`** for `skinColor` / `hairColor` / `eyeColor` — do not re-wrap in `{ color: ... }`. Wrapping produces a TS2322 error.
-
-```typescript
-// CORRECT
-AvatarShape.create(entity, {
-  id: address,
-  skinColor: appearance.skinColor, // Color3
-  hairColor: appearance.hairColor,
-  eyeColor:  appearance.eyeColor
-})
-
-// WRONG — TS2322
-AvatarShape.create(entity, {
-  id: address,
-  skinColor: { color: appearance.skinColor }
-})
-```
-
-## Full usage example
-
-Spawn an entity for an off-scene user, fetch the profile, dress the `AvatarShape`. For the **local** player, prefer `getPlayer()` — it already exposes `wearables` and `emotes` synchronously.
+## Usage
 
 ```typescript
 import { engine, Transform, AvatarShape } from '@dcl/sdk/ecs'
 import { Vector3 } from '@dcl/sdk/math'
-import { getPlayer } from '@dcl/sdk/players'
 import { fetchAvatarFromCatalyst } from './profile'
 
 async function spawnRemoteAvatar(address: string, displayName: string) {
-  const local = getPlayer()
-  const isLocal =
-    !!local && local.userId.toLowerCase() === address.toLowerCase()
-
-  // Local player → use getPlayer (already loaded). Otherwise → catalyst.
-  const appearance = isLocal ? null : await fetchAvatarFromCatalyst(address)
+  const appearance = await fetchAvatarFromCatalyst(address)
 
   const entity = engine.addEntity()
-  Transform.create(entity, {
-    position: Vector3.create(8, 0, 8),
-    scale: Vector3.create(7, 7, 7) // giant "RESERVED BY" avatar
-  })
-
+  Transform.create(entity, { position: Vector3.create(8, 0, 8) })
   AvatarShape.create(entity, {
-    id: address,
+    id: address, // an identifier only: it does NOT fetch the look
     name: displayName,
     bodyShape: appearance?.bodyShape,
-    wearables: isLocal ? local!.wearables ?? [] : appearance?.wearables ?? [],
-    emotes:    isLocal ? local!.emotes    ?? [] : [],
+    wearables: appearance?.wearables ?? [],
+    emotes: [],
     skinColor: appearance?.skinColor,
     hairColor: appearance?.hairColor,
-    eyeColor:  appearance?.eyeColor
+    eyeColor: appearance?.eyeColor
   })
-
   return entity
 }
 ```
 
-If `fetchAvatarFromCatalyst` returns `null`, the `AvatarShape` falls back to its built-in defaults (an undressed base avatar) — handle this case if it matters visually.
-
-## When to use which API
-
-| Target user | API | Notes |
-|---|---|---|
-| Local player | `getPlayer()` from `@dcl/sdk/players` | Sync, already loaded, includes `wearables` and `emotes`. |
-| Any other player **currently in the scene** | `getPlayer(userId)` from `@dcl/sdk/players` | Returns `null` if they leave. |
-| Any address NOT in the scene (parcel owner, NFT holder, historical claimant, leaderboard) | `fetchAvatarFromCatalyst(address)` | Async HTTP. Use for off-scene users only. |
-
-`AvatarShape.create({ id: address })` with **only** an `id` does NOT auto-fetch wearables — the avatar will render as an undressed base body. The `id` is just the avatar's identifier inside the scene; appearance fields (`wearables`, `bodyShape`, colors) must be supplied explicitly.
-
-## Sources
-
-- Endpoint and response shape verified live against `https://peer.decentraland.org/lambdas/profile/<address>` on 2026-04-29.
-- Color3 (not `{ color: Color3 }`) for `AvatarShape.skinColor` / `hairColor` / `eyeColor` confirmed against the SDK type-checker — see `references/avatar-apis.md` in this skill for the full `AvatarShape` schema.
-- Reference docs: https://docs.decentraland.org/creator/scenes-sdk7/interactivity/user-data#data-from-any-player (note: the snippet on that page shows `json[0].metadata.avatars[0].avatar.wearables`, which is the format from a **different** endpoint and does NOT match the live `/lambdas/profile/<address>` response).
+If the fetch returns `null`, or only an `id` is set, the `AvatarShape` renders as an undressed base avatar: handle this case if it matters visually. If the address may be the local player's, compare it with `getPlayer()?.userId` in lower case and use `getPlayer()`'s `wearables` and `emotes` instead of fetching.

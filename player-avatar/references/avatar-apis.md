@@ -32,9 +32,7 @@ AvatarShape.create(entity, {
 })
 ```
 
-`expressionTriggerId` on an AvatarShape plays either a built-in emote (`'robot'`) or a custom scene emote by `.glb` path (same `_emote.glb` files as `triggerSceneEmote`). Confirmed in test scenes 4,21 and 4,22.
-
-The path is relative to the **project root, exactly as the file sits on disk** — `'assets/animations/sit_emote.glb'`, not `'animations/sit_emote.glb'`. A wrong path is ignored silently (no log, no error). Test scene 4,22 uses `'animations/Snowball_Throw_emote.glb'` only because that folder is at its project root. See **npcs** → "Playing expressions on an AvatarShape NPC".
+`expressionTriggerId` on an AvatarShape plays either a built-in emote (`'robot'`) or a custom scene emote by `.glb` path (same `_emote.glb` files as `triggerSceneEmote`). The path is relative to the **project root, exactly as the file sits on disk** (`'assets/animations/sit_emote.glb'`); a wrong path is ignored silently. See **npcs** → "Playing expressions on an AvatarShape NPC".
 
 ### Body Shape URNs
 
@@ -82,64 +80,18 @@ AvatarShape.create(entity, {
 
 ## All Anchor Points
 
-```typescript
-import { AvatarAnchorPointType } from '@dcl/sdk/ecs'
+`AvatarAnchorPointType` from `@dcl/sdk/ecs`:
 
-AvatarAnchorPointType.AAPT_NAME_TAG // Above the head
-AvatarAnchorPointType.AAPT_RIGHT_HAND // Right hand
-AvatarAnchorPointType.AAPT_LEFT_HAND // Left hand
-AvatarAnchorPointType.AAPT_POSITION // [DEPRECATED] root position with an arbitrary offset; parent to engine.PlayerEntity (body-fixed) or engine.CameraEntity (aim) instead
-AvatarAnchorPointType.AAPT_HEAD
-AvatarAnchorPointType.AAPT_NECK
-AvatarAnchorPointType.AAPT_SPINE
-AvatarAnchorPointType.AAPT_SPINE1
-AvatarAnchorPointType.AAPT_SPINE2
-AvatarAnchorPointType.AAPT_HIP
-AvatarAnchorPointType.AAPT_LEFT_SHOULDER
-AvatarAnchorPointType.AAPT_LEFT_ARM
-AvatarAnchorPointType.AAPT_LEFT_FOREARM
-AvatarAnchorPointType.AAPT_LEFT_HAND_INDEX
-AvatarAnchorPointType.AAPT_RIGHT_SHOULDER
-AvatarAnchorPointType.AAPT_RIGHT_ARM
-AvatarAnchorPointType.AAPT_RIGHT_FOREARM
-AvatarAnchorPointType.AAPT_RIGHT_HAND_INDEX
-AvatarAnchorPointType.AAPT_LEFT_UP_LEG
-AvatarAnchorPointType.AAPT_LEFT_LEG
-AvatarAnchorPointType.AAPT_LEFT_FOOT
-AvatarAnchorPointType.AAPT_LEFT_TOE_BASE
-AvatarAnchorPointType.AAPT_RIGHT_UP_LEG
-AvatarAnchorPointType.AAPT_RIGHT_LEG
-AvatarAnchorPointType.AAPT_RIGHT_FOOT
-AvatarAnchorPointType.AAPT_RIGHT_TOE_BASE
-```
+- Head and torso: `AAPT_NAME_TAG` (above the head), `AAPT_HEAD`, `AAPT_NECK`, `AAPT_SPINE`, `AAPT_SPINE1`, `AAPT_SPINE2`, `AAPT_HIP`
+- Left arm: `AAPT_LEFT_SHOULDER`, `AAPT_LEFT_ARM`, `AAPT_LEFT_FOREARM`, `AAPT_LEFT_HAND`, `AAPT_LEFT_HAND_INDEX`
+- Right arm: `AAPT_RIGHT_SHOULDER`, `AAPT_RIGHT_ARM`, `AAPT_RIGHT_FOREARM`, `AAPT_RIGHT_HAND`, `AAPT_RIGHT_HAND_INDEX`
+- Left leg: `AAPT_LEFT_UP_LEG`, `AAPT_LEFT_LEG`, `AAPT_LEFT_FOOT`, `AAPT_LEFT_TOE_BASE`
+- Right leg: `AAPT_RIGHT_UP_LEG`, `AAPT_RIGHT_LEG`, `AAPT_RIGHT_FOOT`, `AAPT_RIGHT_TOE_BASE`
+- `AAPT_POSITION` [DEPRECATED]: root position with an arbitrary offset; parent to `engine.PlayerEntity` (body-fixed) or `engine.CameraEntity` (aim) instead
 
 ## Built-in Emote Names
 
-For `triggerEmote({ predefinedEmote: '...' })` and for `AvatarShape.expressionTriggerId` (NPCs and copies of the player — see **npcs**). Animated previews of all 32 names, and 45 downloadable `_emote.glb` clips beyond them: `{baseDir}/../avatar-animations/references/animation-catalog.md`.
-
-### Embedded emotes — shipped inside the Explorer
-
-The Explorer ships 21 embedded emotes (sitting, interactions and more; the sitting ones loop). The full list — exact ids and loop flags — lives in one place: **`{baseDir}/../avatar-animations/references/embedded-emotes.md`**. Check it before authoring a custom emote for a pose.
-
-**Social** — not in the embedded asset; resolved as emote urns like any other:
-- `wave` — wave hello
-- `fistpump` — fist pump
-- `robot` — robot dance
-- `raiseHand` — raise hand
-- `clap` — clap hands
-- `money` — money gesture
-- `kiss` — blow a kiss
-- `tik` — tik dance
-- `hammer` — hammer dance
-- `tektonik` — tektonik dance
-- `dontsee` — cover eyes
-- `handsair` — hands in the air
-- `shrug` — shrug shoulders
-- `disco` — disco dance
-- `dab` — dab
-- `headexplode` — head explode
-- `dance` — dance
-- `cry` — cry
+For `triggerEmote({ predefinedEmote })` and `AvatarShape.expressionTriggerId`: ids, loop flags and previews are in `{baseDir}/../avatar-animations/references/animation-catalog.md`.
 
 ## Player Event Callbacks
 
@@ -148,13 +100,8 @@ The Explorer ships 21 embedded emotes (sitting, interactions and more; the sitti
 ```typescript
 import { onEnterScene, onLeaveScene } from '@dcl/sdk/src/players'
 
-onEnterScene((player) => {
-	console.log('Player entered:', player.userId)
-})
-
-onLeaveScene((userId) => {
-	console.log('Player left:', userId)
-})
+onEnterScene((player) => console.log('Player entered:', player.userId))
+onLeaveScene((userId) => console.log('Player left:', userId))
 ```
 
 - **Local player: tracked by position** (SDK 7.34.0+). Each tick the helper tests `Transform.get(engine.PlayerEntity)` against the parcels in `scene.json` (read once through `getSceneInformation().metadataJson`): `onEnterScene` fires each time the player steps onto those parcels, `onLeaveScene` each time they step off, so both fire repeatedly in one session. Nothing fires for the local player until the parcels are read; if the metadata has no parcels or gives no answer within 10 s (logs `[players] getSceneInformation did not answer…`), the helper falls back to the component path below.
@@ -166,20 +113,7 @@ onLeaveScene((userId) => {
 ### Avatar Change Listeners
 
 ```typescript
-import {
-	AvatarEmoteCommand,
-	AvatarBase,
-	AvatarEquippedData,
-	EmoteState,
-} from '@dcl/sdk/ecs'
-
-// Written by the Explorer on every player entity (local and remote); read-only for the scene.
-// Each entry carries state ES_STARTED / ES_FINISHED / ES_INTERRUPTED.
-// `state` is optional in the protocol; absent means STARTED — always apply the ?? default.
-// See SKILL.md "Detecting when an emote finishes".
-AvatarEmoteCommand.onChange(engine.PlayerEntity, (cmd) => {
-	if (cmd) console.log('Emote:', cmd.emoteUrn, 'state:', cmd.state ?? EmoteState.ES_STARTED)
-})
+import { engine, AvatarBase, AvatarEquippedData } from '@dcl/sdk/ecs'
 
 // Appearance changed
 AvatarBase.onChange(engine.PlayerEntity, (base) => {
@@ -191,6 +125,8 @@ AvatarEquippedData.onChange(engine.PlayerEntity, (equipped) => {
 	if (equipped) console.log('Wearables:', equipped.wearableUrns)
 })
 ```
+
+Pass a remote player's entity to watch someone else. Emote playback: `emotes.md` → *Detecting when an emote finishes*.
 
 ## Voice activity — `AvatarBase.talking`
 
@@ -214,12 +150,12 @@ for (const [player] of engine.getEntitiesWith(AvatarBase)) {
 }
 ```
 
-- **`onProfileChanged` does not fire for it.** The SDK compares the `AvatarBase` value with `talking` masked out, so a change to `talking` alone is not a profile change. Watch `AvatarBase` directly (`onChange`, or the per-frame scan above) for voice activity.
-- **Not the same as `AvatarShape.talking`**, which is a scene-to-engine flag that draws the green voice bars on a scene-spawned NPC avatar (see **npcs**). `AvatarBase.talking` reports a real player's microphone; `AvatarShape.talking` fakes the indicator on a puppet. They never interact.
+- **`onProfileChanged` does not fire for it.** The SDK compares the `AvatarBase` value with `talking` masked out; watch `AvatarBase` directly (`onChange`, or the per-frame scan above) for voice activity.
+- **Not the same as `AvatarShape.talking`**, which is a scene-to-engine flag that draws the green voice bars on a scene-spawned NPC avatar (**npcs**).
 
 ### Marking a talking player above their head
 
-Two gotchas make the obvious approach fail, both from the `4,26-avatarbase-talking` QA scene:
+Two gotchas make the obvious approach fail (example: `4,26-avatarbase-talking`):
 
 - **Parenting to a remote player's entity does not work.** The engine writes that entity's `Transform` for the scene to *read*; a child of it falls back to the scene root and sits at the origin. Attach by address instead:
 
@@ -232,10 +168,6 @@ Two gotchas make the obvious approach fail, both from the `4,26-avatarbase-talki
   ```
 
 - **Player entity ids are reused.** When a player leaves and another joins, the same entity can come back with a different address. Re-check `PlayerIdentityData.address` each frame and rebuild the marker when it no longer matches the one the marker was built for.
-
-## AvatarModifierType
-
-All values, combinations and the sizing rule: `modifier-areas.md`.
 
 ## AvatarLocomotionSettings
 
@@ -254,16 +186,4 @@ AvatarLocomotionSettings.createOrReplace(engine.PlayerEntity, {
 })
 ```
 
-All fields are `float`; each is optional (omit to keep the client default). Default values (verified against unity-explorer `origin/main` `Explorer/Assets/DCL/Character/CharacterMotion/Settings/CharacterControllerSettings.asset`):
-
-| Field                 | Default | Source field in .asset |
-| --------------------- | ------- | ---------------------- |
-| `walkSpeed`           | `1.5`   | `WalkSpeed`            |
-| `jogSpeed`            | `8`     | `JogSpeed`             |
-| `runSpeed`            | `10`    | `RunSpeed`             |
-| `jumpHeight`          | `1`     | `JogJumpHeight`        |
-| `runJumpHeight`       | `1.5`   | `RunJumpHeight`        |
-| `doubleJumpHeight`    | `2`     | `AirJumpHeight`        |
-| `glidingSpeed`        | `6`     | `GlideSpeed`           |
-| `glidingFallingSpeed` | `1`     | `GlideMaxGravity`      |
-| `hardLandingCooldown` | `0.75`  | `LongFallStunTime`     |
+All fields are `float`; each is optional (omit to keep the client default).

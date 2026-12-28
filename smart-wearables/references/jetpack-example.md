@@ -1,6 +1,6 @@
 # Worked example: jetpack smart wearable
 
-An `upper_body` suit with a twin-rocket pack. Hold **F** to fly; fuel drains while thrusting and the thrusters lock when it runs dry until it refills to 25%. Built, packed (~1.4 MB uncompressed) and uploaded to the Builder.
+An `upper_body` suit with a twin-rocket pack. Hold **F** to fly; fuel drains while thrusting and the thrusters lock when it runs dry until it refills to 25%. About 1.4 MB uncompressed.
 
 ```
 wearable.json                         # upper_body, BaseMale + BaseFemale representations
@@ -110,7 +110,6 @@ export function setupJetpack() {
 
 ## Design notes
 
-- **Emote pose:** arms out and slightly back, fists closed, a slight **forward** lean. An arched-back "superhero" pose read as falling backwards and the owner rejected it. Small rumble keys (every 5 frames) sell the thrust. Masked, so the legs keep the jump/fall animation.
-- **Emitters:** nozzle positions measured on the wearable build and passed to the emote build as JSON, then carried through `Avatar_Spine2` per frame (**avatar-animations** → `references/emote-props.md`). The pack's front face sits at y = 0.129 m on both builds (3.8–3.9 mm clear of either suit), so the male build's nozzle JSON is valid for the female one too.
-- **Fists:** fingers curl on local **Z**, not X (**avatar-animations** → "Elbows and knees hinge on local X — fingers curl on local Z"). The first build curled on X and the fingers folded sideways.
-- **Tell the user** that host scenes can disable the wearable (`featureToggles.portableExperiences`), and that only the wearer hears the thrust.
+- **Emote pose:** arms out and slightly back, fists closed, a slight **forward** lean (an arched back reads as falling backwards). Small rumble keys (every 5 frames) sell the thrust. Masked, so the legs keep the jump/fall animation.
+- **Emitters:** measure the nozzle positions on the wearable build, pass them to the emote build as JSON, then carry them through `Avatar_Spine2` per frame (**avatar-animations** → `references/emote-props.md`). The pack's front face sits at y = 0.129 m on both builds (3.8–3.9 mm clear of either suit), so one nozzle JSON fits both bodies.
+- **Fists:** fingers curl on local **Z**, not X (**avatar-animations** → "Elbows and knees hinge on local X — fingers curl on local Z").

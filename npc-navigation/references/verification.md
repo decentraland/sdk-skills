@@ -65,22 +65,23 @@ For bursts and crowds preserve p95 and worst spikes alongside completion, cleara
    [isolated live probe](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/performance.md#live-detour-probe)
    for repeated client query batches. Run a separate follower check for motion and support.
 
-Keep the evidence scoped. In the lab's Node server replay, the movement watchdog alone took
-about **0.04 ms p95 per simulated tick** for 1,000 moving NPCs. Sixteen simultaneous grid
-repairs took about **76 ms p95** as one batch, or **11 ms p95** peak dispatch through the
-shared queue with eight ticks until the final result. Those are fixture measurements with
-different timing scopes; include sweep, search, replication and the actual crowd workload
-when budgeting a game's server. [Measurements and reproduction](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/authoritative-navigation.md#watchdog-checks-and-simultaneous-repairs)
+Lab fixture figures (Node server replay, p95), to scale a budget from, not to quote for a game: the
+movement watchdog alone took about **0.04 ms per simulated tick** for 1,000 moving NPCs. Sixteen
+simultaneous grid repairs took about **76 ms** as one batch, or **11 ms** peak dispatch through the
+shared queue with eight ticks until the final result. Add sweep, search, replication and the actual
+crowd workload when budgeting a server.
+[Measurements and reproduction](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/authoritative-navigation.md#watchdog-checks-and-simultaneous-repairs)
 
-Label Node, reference/replay, live SDK7 and end-to-end multiplayer evidence. Replaying a
-path recorded from a native engine can show fixture behavior in Explorer without running
-that engine there. For shipped runtime support, initialize the bundled
-backend and get a route in the packaged or deployed target. Unity Desktop, Bevy Desktop and
-Bevy Web are separate checks. For a hosted realm, record the client, realm, parcel and
-active scene entity or content digest to confirm which deploy actually ran. Record any
-cases a backend cannot represent. For example, a
-valid polygon-ref-zero case is inapplicable to Detour because zero is its invalid sentinel;
-use the backend-specific invalid-reference control.
+Label Node, reference/replay, live SDK7 and end-to-end multiplayer evidence separately:
+
+- Replaying a path recorded from a native engine in Explorer does not run that engine there.
+- For shipped runtime support, initialize the bundled backend and get a route in the packaged or
+  deployed target. Unity Desktop, Bevy Desktop and Bevy Web are separate checks.
+- For a hosted realm, record the client, realm, parcel and active scene entity or content digest to
+  confirm which deploy actually ran.
+- Record cases a backend cannot represent. A valid polygon-ref-zero case is inapplicable to Detour,
+  where zero is the invalid sentinel; use the backend-specific invalid-reference control.
+
 [Choose live evidence](https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/95,-11-ground-navigation/docs/lab.md#choose-live-evidence)
 
 Run the standalone Lab catalogue with its bundled Moving AI inputs and patched factory.

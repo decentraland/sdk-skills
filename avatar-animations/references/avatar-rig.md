@@ -1,6 +1,6 @@
 # Decentraland avatar rig cheat-sheet (Rig 1.0)
 
-Everything below was measured directly in `Avatar_File.blend` with Blender 5.1 (headless probe, 2026-09-25) unless marked otherwise. Docs: [rig features](https://docs.decentraland.org/creator/wearables-and-emotes/emotes/rig-features/), [avatar rig](https://docs.decentraland.org/creator/wearables-and-emotes/emotes/avatar-rig/).
+Everything below was measured in `Avatar_File.blend` with Blender 5.1 unless marked otherwise. Docs: [rig features](https://docs.decentraland.org/creator/wearables-and-emotes/emotes/rig-features/), [avatar rig](https://docs.decentraland.org/creator/wearables-and-emotes/emotes/avatar-rig/).
 
 ## Getting the rig
 
@@ -27,7 +27,7 @@ Never author an emote on a rig you built yourself — the deform bone names and 
 
 `Animation_Area_Reference`, `Root_Animation_Area`, `Ground_Reference`, `Knee`, `Armature_Prop`, the `ShapeA_*` / `ShapeB_*` base meshes and masks (8 each), and ~24 `WGT_*` control-widget meshes.
 
-Measured extents (world metres): `Animation_Area_Reference` is a **4 × 4 × 4 m box** (X, Y ∈ [−2, 2], Z ∈ [0, 4]) that every body part and prop must stay inside for the whole clip; `Root_Animation_Area` is a **2 m diameter** cylinder on the origin (3 m tall in the file; the docs allow the root up to 4 m) bounding where the root / `Avatar_Hips` may travel — 1 m front, back, left, right; `Ground_Reference` is the 4 × 4 plane at Z = 0. Rules in the skill doc → "Stay inside the animation area".
+The three reference objects mark the animation area; extents and rules: `SKILL.md` → "Stay inside the animation area".
 
 ## Bone collections
 
@@ -51,8 +51,6 @@ Avatar_Hips
     Avatar_Neck / Avatar_Head
 ```
 
-A correctly exported emote GLB therefore has **63 nodes** (`Armature` + 62 bones), **1 skin**, **0 meshes**, and **62 channels per animated path**.
-
 ## Control bones — 68, all prefixed `CTRL_`
 
 | Group | Bones | Notes |
@@ -67,7 +65,7 @@ A correctly exported emote GLB therefore has **63 nodes** (`Armature` + 62 bones
 | Legs IK | `CTRL_IK_Foot`, `CTRL_IK_Foot_Roll`, `CTRL_IK_Foot_ToeTip`, `CTRL_IK_Avatar_ToeBase`, `CTRL_Avatar_Knee` (`.L`/`.R`) | Reverse-IK foot setup; default for legs (`FK > IK Leg *` = 1). Keep IK whenever the foot stays on the ground — sitting included. |
 | Fingers | `CTRL_Avatar_Hand{Thumb,Index,Middle,Ring,Pinky}{1,2,3}.{L,R}` | 30 bones; no `4` control — the tip bone is deform-only. All lock **only Y**. Local **Z** curls toward the palm (+Z on both sides of this file). Local **X** swings the finger sideways in the palm plane, on every joint. `Thumb1` local X swings the thumb across the palm: + closes it on `.L`, − on `.R`. |
 
-Rotation locks (measured 2026-10-28, `Avatar_File.blend`, Blender 5.1.1) show the axes the rig means you to use, but a script writing `rotation_quaternion` bypasses them. Stay on the free axes yourself. Axis table and the bug this caused: the skill doc's RULE "Elbows and knees hinge on local X — fingers curl on local Z".
+A script writing `rotation_quaternion` bypasses the rotation locks: stay on the free axes yourself (`SKILL.md` → "Elbows and knees hinge on local X — fingers curl on local Z").
 
 ## Custom properties (measured defaults)
 
@@ -79,7 +77,7 @@ On **`CTRL_Avatar_UpperBody`** — note the **double space** in the `IsoRot` key
 | `"FK > IK Arm R"` | `0.0` | 0 = FK, 1 = IK |
 | `"FK > IK Leg L"` | `1.0` | legs default to **IK** |
 | `"FK > IK Leg R"` | `1.0` | legs default to **IK** |
-| `"IsoRot Arm  FK L"` | `1.0` | 1 = the FK arm turns **with** the torso: after an 80° forward bend of `CTRL_FK_Avatar_Spine` a hanging arm points backward. 0 = it keeps its world orientation and still hangs down. Measured 2026-10-28; the docs' name "Isolate Rotation" suggests the opposite. |
+| `"IsoRot Arm  FK L"` | `1.0` | 1 = the FK arm turns **with** the torso: after an 80° forward bend of `CTRL_FK_Avatar_Spine` a hanging arm points backward. 0 = it keeps its world orientation and still hangs down. The docs' name "Isolate Rotation" suggests the opposite. |
 | `"IsoRot Arm  FK R"` | `1.0` | same as L |
 
 On **`CTRL_Avatar_Head`**:
@@ -88,7 +86,7 @@ On **`CTRL_Avatar_Head`**:
 | --- | --- | --- |
 | `"Inherit Rotation"` | `0.0` | 0 = head keeps world orientation when the torso leans; raise it (or rotate the head yourself) to make the head follow the spine |
 
-Keyframe every property you change: `pb.keyframe_insert('["FK > IK Leg L"]', frame=f)`. The docs describe these attributes as "FK/IK Blend", "Isolate Rotation FK Blend" and "Isolate Rotation"; the strings above are the literal keys in the file.
+Keyframe every property you change: `pb.keyframe_insert('["FK > IK Leg L"]', frame=f)`. The docs call these "FK/IK Blend", "Isolate Rotation FK Blend" and "Isolate Rotation"; the strings above are the literal keys.
 
 ## Rest / idle measurements (world metres, `Starting_Pose` at frame 0)
 
@@ -98,7 +96,7 @@ Keyframe every property you change: `pb.keyframe_insert('["FK > IK Leg L"]', fra
 | `Avatar_Head` | `(0.000, 0.029, 1.718)` |
 | `Avatar_LeftHand` | `(0.286, −0.024, 0.912)` |
 
-The **rest pose** of the armature is an A/T-pose. The **idle** the runtime blends from is the `Starting_Pose` action (arms down). Always start and end your clip from `Starting_Pose` values, not from the identity/rest transform.
+The **rest pose** of the armature is an A/T-pose. The **idle** the runtime blends from is the `Starting_Pose` action (arms down).
 
 ## Face geometry (measured on the ShapeA / ShapeB head meshes, standing idle)
 
@@ -114,7 +112,7 @@ Aiming a hand at "head bone + 0.12 up" lands on the forehead. For any hand-to-fa
 
 ## Mirroring: legs yes, upper body no
 
-The docs state that mirroring behaviour on shoulders, arms, hands and fingers is not possible. Measured (Blender 5.1.1, 2026-10-07) by posing the `.L` controls, running **Pose ▸ Copy Pose / Paste X-Flipped**, and comparing world positions of the downstream deform bones against a perfect mirror:
+The docs state that mirroring behaviour on shoulders, arms, hands and fingers is not possible. Measured by posing the `.L` controls, running **Pose ▸ Copy Pose / Paste X-Flipped**, and comparing world positions of the downstream deform bones against a perfect mirror:
 
 | Controls | Paste X-Flipped | Fix after pasting (the rig animator's rule) |
 | --- | --- | --- |
@@ -125,9 +123,11 @@ Why: the right-leg bone frames are the mirror of the left ones, which is what X-
 
 Equivalent if you set the `.R` values directly from the raw `.L` values instead of pasting: upper body `(w, x, y, z)` → `(w, −x, −y, z)` and location `(x, y, −z)`; legs `(w, x, −y, −z)` and location `(−x, y, z)`. That lands within ~1 mm for the arms and ~5–10 cm for FK legs rather than exactly, because Paste X-Flipped also compensates the small roll differences between left and right rest bones and a raw sign flip does not. In a script, evaluate the pose (`view_layer.update()`) before pasting — the flipped paste is computed from the evaluated pose. `Starting_Pose` itself follows the same relation (`CTRL_FK_Avatar_Arm.L` idles at quaternion `(0.78, −0.08, 0.21, 0.51)`, `.R` at `(0.79, 0.06, −0.21, 0.52)`), though it is not perfectly symmetric (hands ≈ 2 cm, feet ≈ 8 cm off a mirror).
 
-`mirror_side()` in `{baseDir}/references/blender-emote-patterns.md` runs the paste and the fix. When posing one joint rather than mirroring, still detect its sign programmatically (`auto_sign`, same file). In the upper body the elbow, wrist tilt and Thumb1 signs differ between the sides (table below), and the rig file may change.
+`mirror_side()` in `{baseDir}/references/blender-emote-patterns.md` runs the paste and the fix.
 
-Measured 2026-10-28 on `Avatar_File.blend` (Blender 5.1.1): each control rotated +15° from `Starting_Pose`, checking which way the point in the last column moved. `+1` means a positive rotation about the control's local axis moves it that way. Elbow and finger metrics are the `auto_sign` ones in `{baseDir}/references/blender-emote-patterns.md`; "palm side" is the knuckle-plane normal from `hand_frame()`. Legs measured with `FK > IK Leg` = 0.
+## Joint signs
+
+When posing one joint rather than mirroring, detect its sign with `auto_sign` rather than copying this table, since the rig file may change. Each control was rotated +15° from `Starting_Pose`, checking which way the point in the last column moved. `+1` means a positive rotation about the control's local axis moves it that way. Elbow and finger metrics are the `auto_sign` ones in `{baseDir}/references/blender-emote-patterns.md`; "palm side" is the knuckle-plane normal from `hand_frame()`. Legs measured with `FK > IK Leg` = 0.
 
 | Joint (control, local axis) | L | R | Point and direction |
 | --- | --- | --- | --- |
@@ -143,4 +143,4 @@ Measured 2026-10-28 on `Avatar_File.blend` (Blender 5.1.1): each control rotated
 | Knee bend (`CTRL_FK_Avatar_Leg`, X) | −1 | −1 | ankle back (+Y) |
 | Foot down (`CTRL_FK_Avatar_Foot`, X) | +1 | +1 | toe drops |
 
-`CTRL_Avatar_Head` X / Y / Z: head down / face turns to the avatar's left (+X) / head top tilts to the avatar's right (−X), all `+1`. `CTRL_FK_Avatar_Spine` X / Z / Y: neck forward / neck to the avatar's right / chest turns to the avatar's left, all `+1`. Elbow, wrist tilt, Thumb1 and thigh-out flip between the sides; the curls do not. Re-run detection rather than copying this table if the rig file changes.
+`CTRL_Avatar_Head` X / Y / Z: head down / face turns to the avatar's left (+X) / head top tilts to the avatar's right (−X), all `+1`. `CTRL_FK_Avatar_Spine` X / Z / Y: neck forward / neck to the avatar's right / chest turns to the avatar's left, all `+1`. Elbow, wrist tilt, Thumb1 and thigh-out flip between the sides; the curls do not.

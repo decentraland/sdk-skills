@@ -3,7 +3,7 @@
 A review is the audit and stops there. A restructure starts with the audit and goes on.
 Use [module-reference.md](module-reference.md) to select the workspace. Source commands below run in
 `scenes/96,-11-htn-planner`; a consumer instead uses its game-owned `htn:check` manifests/stories and
-optional `htn:measure`. Source lint/variant tools are not installed by the minimal consumer setup.
+optional `htn:measure`.
 
 ## Audit
 
@@ -51,7 +51,7 @@ for tool details and evidence limits. The source-only paths and commands below a
    basis before comparison; seed variation alone does not excuse a regression. Repeat wall-clock measurements
    and report uncertainty when machine load is noisy. `npm test` runs the counter gate; explain intentional work
    changes before updating it with `npm run -s htn:bench -- --update-counters` (procedure:
-   [htn-guidance.md](https://github.com/decentraland/sdk7-test-scenes/blob/122a3ff2e87b7e89a6c6ea415eb140dd51716125/scenes/96,-11-htn-planner/docs/htn-guidance.md#how-an-ai-agent-checks-a-changes-cost)).
+   `docs/htn-guidance.md#how-an-ai-agent-checks-a-changes-cost`).
    Done when the declared comparison passes and counter changes are explained. Include upkeep calls/time;
    current structural totals omit its internals, so decision-only counters are not total-work savings.
 6. **Record** the before/after paths, covered state space, checks and any remaining limits in the change report;

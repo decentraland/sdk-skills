@@ -25,9 +25,10 @@ added; ask for confirmation unless the user's request already authorizes that se
 | Debug a wrong plan or unexpected execution | [debugging.md](references/debugging.md) |
 | Integrate a host or a new scene | Module README/HOW-TO and NPC reference through [module-reference.md](references/module-reference.md), then the authoring steps |
 | Contribute a source-checkout teaching example | [canonical-example.md](references/canonical-example.md) in addition to the authoring steps |
-
-Read the matching [rule reference](references/rules.md) when a design choice or finding needs explanation.
-[examples.md](references/examples.md) indexes source patterns; examples are optional references, not runtime dependencies.
+| Add a character variant, share a task, or coordinate agents | [composition.md](references/composition.md) |
+| Write a custom `PlanRunner` host with idle/wake handling | [host-scheduling.md](references/host-scheduling.md) |
+| Explain a rule; plan replanning, test cases or a cost comparison | [rules.md](references/rules.md) |
+| Find a source pattern to copy | [examples.md](references/examples.md) |
 
 ## A small domain
 
@@ -112,51 +113,54 @@ Process
    and a relevant sibling domain. Distinguish required constraints from behaviour preferences.
    For execution work, record update cadence, replan triggers and retention policy.
    Done when state changes and scheduling have owners and missing integration is explicit; label paper-host substitutes.
-2. **Root and behaviours.** Implement the strategy with the applicable rules above. Give each
-   non-top-level method a `// Contract:` describing preconditions, intended result and re-entry assumptions.
-   Keep the root's contract in the strategy header. Handle applicable partial/completed states before fresh work.
-   Done when priorities, fallback/termination and contracts match the intended host behaviour.
-3. **Check shape and ownership.** Review the rules and compile the domain. If source tooling is available,
-   run `htn:lint` using the source route in [module-reference.md](references/module-reference.md). Register new host
-   primitives/upkeep and enable `missing-contract` for authored domains; an include needs its consuming root checked too.
-   Resolve errors and explain deliberate warning exceptions. A comment-presence check does not prove its contract.
-   In a minimal consumer, report unavailable lint explicitly; a compile/build is not a lint result.
-4. **Generate and connect.** For a new game-owned domain, register its source, output and `exportName` in
-   `htn.config.json`, preserving existing targets. Run `npm run htn:generate` after editing a configured
-   `.domain` or include and verify that the intended output was generated. Wait for READY; FAILED / STALE
-   means the open preview may still run old code.
-   In the source checkout, use its one-off `htn:compile` or example-generation route instead.
-   Wire executors, sensors, the chosen schedule, `reasoning` and other selected host options. Preserve the configured export name,
-   generated source header and game-owned files. Done when generation and the relevant build pass and the host
-   can execute the behaviour, or the omitted host integration is explicitly marked unimplemented.
-5. **Independent scenarios.** Before the first execution of each case, write the complete expected status
-   and plan from the strategy, with a short reason. An intentionally empty plan is explicit. Never fill
-   placeholders or derive the oracle from the planner's actual output. Check intended results and forbidden behaviour,
-   not just successful decomposition; use applicable binding/generalization cases from [rule 13](references/rules.md#13-independent-expectations).
-   On mismatch, diagnose against the strategy;
-   change expectations only with a recorded correction to that reasoning.
-   Cover each tier's entry, relevant re-entry and a near-miss where its guard fails and the next eligible
-   branch wins. Explain an impossible near-miss under valid invariants. Require `no_plan` only for an entry
-   point designed to reject, such as a validator; keep a reactive root's fallback intact.
-   In a consumer with optional testing installed, use a game-owned `htn-tests/*.tests.ts` manifest and
-   `npm run htn:check -- <manifest>`. Domain/world paths and the `--session` output path resolve beside the manifest.
-   See [module-reference.md](references/module-reference.md) for source scenarios and testing setup.
-   For ownership, identities or exclusive stages, encode applicable rules in `<stem>.invariants.domain`
-   and give each declared invariant a valid and a violating case. Invariants supplement independent
-   expectations; they do not create them.
+2. **Root and behaviours.** Implement the strategy with the rules above. Give each non-top-level method a
+   `// Contract:` with preconditions, intended result and re-entry assumptions; the root's contract stays in the
+   strategy header. Done when priorities, fallback/termination and contracts match the intended host behaviour.
+3. **Check shape and ownership.** Compile the domain. If source tooling is available, run `htn:lint` through
+   [module-reference.md](references/module-reference.md): register new host primitives/upkeep, enable `missing-contract`
+   for authored domains, and check an include's consuming root too. Resolve errors and explain deliberate warning
+   exceptions. The contract lint only proves a comment exists.
+   In a minimal consumer, report lint as unavailable; a compile/build is not a lint result.
+4. **Generate and connect.**
+   - For a new game-owned domain, register its source, output and `exportName` in `htn.config.json`, preserving
+     existing targets.
+   - Run `npm run htn:generate` after editing a configured `.domain` or include and check that the output was generated.
+     Wait for READY; FAILED / STALE means the open preview may still run old code. (In the source checkout, use its
+     one-off `htn:compile` or example-generation route.)
+   - Wire executors, sensors, the chosen schedule, `reasoning` and other selected host options. Preserve the
+     configured export name, generated source header and game-owned files.
+
+   Done when generation and the relevant build pass and the host can execute the behaviour, or the omitted host
+   integration is explicitly marked unimplemented.
+5. **Independent scenarios.** Before the first execution of each case, write the complete expected status and plan
+   from the strategy, with a short reason (an intentionally empty plan is explicit). **Never derive the oracle from
+   the planner's output.** On mismatch, diagnose against the strategy; change expectations only with a recorded
+   correction to that reasoning.
+   - Cover each tier's entry, relevant re-entry, forbidden behaviour, and a near-miss where its guard fails and the
+     next eligible branch wins. Explain an impossible near-miss. Add the binding/generalization cases that apply
+     from [rule 13](references/rules.md#13-independent-expectations).
+   - Require `no_plan` only for an entry point designed to reject, such as a validator.
+   - In a consumer with optional testing installed, use a game-owned `htn-tests/*.tests.ts` manifest and
+     `npm run htn:check -- <manifest>`. Domain/world paths and the `--session` output path resolve beside the manifest.
+   - For ownership, identities or exclusive stages, encode rules in `<stem>.invariants.domain` and give each declared
+     invariant a valid and a violating case. Invariants supplement independent expectations.
+
    Done when cases compare against independent expectations and the facts obey their writers' state contract.
-6. **Execution across replans.** For host integration, test stable updates between decisions and a relevant
-   interruption; check plan counts, action starts and progress against the chosen schedule. Cooperating agents
-   need a shared-host story for handoffs and reservations. For ongoing work, include repeated competing jobs
-   with relevant resource limits and check completed deliveries or other intended results. Set expected outcomes and
-   progress conditions before the run. Derive exact traces independently or use semantic assertions. Include relevant contention,
-   interruption, failed actions, cleanup and re-entry. `PaperHost.dropped` models release of reservations when
-   pending cleanup steps never run. Also test the real executor/host when that integration is part of the claim.
-   Record traces through installed `htn:check --session`, or source tools when available. Consumer JSON/text
-   reports work without the optional viewer. Done when all participants make intended progress or deliberately
-   terminate; all agents waiting without an exception is not proof of success.
-7. **Client and cost.** For scene work, use the existing Preview/hot reload workflow; Creator Hub bypasses
-   npm hooks, so generate explicitly before Preview/Publish and check notices before publishing.
+6. **Execution across replans.** For host integration, set expected outcomes and progress conditions before the run,
+   as independently derived traces or semantic assertions.
+   - Test stable updates between decisions and a relevant interruption; check plan counts, action starts and progress
+     against the chosen schedule. Include relevant contention, failed actions, cleanup and re-entry.
+   - Cooperating agents need a shared-host story for handoffs and reservations. For ongoing work, include repeated
+     competing jobs with resource limits and check completed deliveries or other intended results.
+   - `PaperHost.dropped` models release of reservations when pending cleanup steps never run. Also test the real
+     executor/host when that integration is part of the claim.
+   - Record traces through installed `htn:check --session`, or source tools. Consumer JSON/text reports work without
+     the optional viewer.
+
+   Done when all participants make intended progress or deliberately terminate; all agents waiting without an
+   exception is not success.
+7. **Client and cost.** For scene work, use the existing Preview/hot reload workflow; **Creator Hub bypasses
+   npm hooks, so generate explicitly before Preview/Publish** and check notices before publishing.
    Use `unity-explorer-mcp` when an in-world check is needed. Report headless, build and client results separately.
-   For a new planner/host feature, follow [rule 16](references/rules.md#16-cost-and-outcomes): record matched cost and
-   outcome comparisons, configuration and limits. A domain edit alone does not require a benchmark campaign.
+   For a new planner/host feature, follow [rule 16](references/rules.md#16-cost-and-outcomes). A domain edit alone
+   does not require a benchmark campaign.

@@ -120,13 +120,12 @@ primitive/prefix does not. Keep per-attempt counters, own lease churn and unrela
 semantic key. A whole-world revision is suitable only if unrelated writes cannot re-arm repeated failures.
 
 A repair with no observable key change needs an explicit event or scheduled wake. This policy cannot discover
-missing dependencies. Record repeated failures for diagnosis instead of treating retries as successful progress.
+missing dependencies. Record repeated failures for diagnosis instead of treating retries as progress.
 
 Before using this policy, check initial empty/no-plan results plus ten unchanged idle updates, new work,
 resource/route unblocking, persistent action/deferred failure, a successful prefix before failure, an unrelated
 change during a long action, late/repeated cancellation and deferred
-reads of actual effects. Count root and deferred decompositions separately; measure outcomes and whole-host
-CPU/work together. These checks validate your wake dependencies, not only this adapter.
+reads of actual effects. Count root and deferred decompositions separately.
 
 A bounded periodic decision is also valid: define its interval in seconds or logical simulation ticks and
 measure it. Events can wake it earlier. Neither this example nor `replanThrottle` supplies that scheduler.
