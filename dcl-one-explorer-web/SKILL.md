@@ -23,7 +23,7 @@ client has only the state commands that need no window.
 
 **Web client**: the app frame exposes `window.engine_console_command(line)`, a promise that rejects
 on failure. Reach it through a browser you already drive (a DevTools session, a browser MCP tool).
-Without a DevTools client, `/press_key` and `/click_at` are synthetic (`"input": "synthetic"` in the
+Without a DevTools client, `/press_key`, `/click_at` and `/drag_at` are synthetic (`"input": "synthetic"` in the
 reply). The world pointer commands write engine input on every platform and need no DevTools client.
 
 **Drive harness** (the dcl-one repository, no client running): in `apps/bevy-explorer/e2e`,
@@ -95,12 +95,15 @@ debug dumps. They exist only when the client runs a scene in preview (a local sc
 ## What the help does not tell you
 
 - **Read a pointer outcome from `diagnosis`.** `/click_entity` and `/hover_entity` resolve with
-  `diagnosis` set when the aim was blocked, the entity is not live, the HUD holds the input or a
-  stage timed out. That is an answer, not a failure: quote it.
+  `diagnosis` set when the aim was blocked, the entity is not live, the HUD holds the input, the
+  press brought no `PetDown` or a stage timed out. That is an answer, not a failure: quote it.
 - **One pointer command at a time.** Another is refused while one runs, and while an
   `--event down` press is held: release it with `/click_entity <id> --event up` or
   `/hover_entity --clear`. One capture runs at a time too, and a second is refused naming the
-  `holder`.
+  `holder`. The mouse takes turns the same way: while a `/drag_at` runs, `/click_at`, `/hud_click`,
+  `/hud_fill` and another drag are refused with `cause.holder` `drag_at` (on the web each of the
+  four holds the mouse while it runs; on the desktop a drag and the pointer commands refuse each
+  other too). Retry once the holder has replied.
 - **Aim from first person.** In third person, near targets and the avatar itself get in the way of
   world aims. `/camera_mode first_person` before aiming at targets closer than a few metres, and
   `/camera_mode third_person` after. A scene's camera mode area or virtual camera refuses the
@@ -116,17 +119,25 @@ debug dumps. They exist only when the client runs a scene in preview (a local sc
   centre: aim about 1.5 m lower than the target to centre it before a `/click_at 0.5 0.5`.
 - **`/click_entity --button` takes any scene input action**, lowercase without `IA_` (`primary`,
   `jump`, `action_3`). The avatar reads the same bindings, so `forward`, `left`, `jump` and the
-  rest also move it.
+  rest also move it, under `--event down` until the `up`. `walk` is the walk key: a tap of it
+  toggles walking.
 - **`/camera_state` has no rotation.** Read yaw and pitch from the scene (a board that shows them)
   or from a photo mode pose, whose pitch looks down positive.
 - **`/debug_pointer false`** (preview) reads what the pointer targets now without pressing
   anything: `kind`, `container`, `inPlayerScene`, the distances, `entries` and the `ray`. Use it
   to tell why a click landed elsewhere. Pass `false`: with no argument it also toggles an overlay
   that then shows in every screenshot.
-- **A click no entity answers holds its press.** When the target is out of range or declares no
-  entry for the pressed button, `/click_entity` keeps the press down until `--timeout-frames`
-  runs out (about 10 s by default), and the scene sees a held pointer. Pass `--timeout-frames 60`
-  for a click you expect to be refused.
+- **A press no entity answers is released after about a scene tick**, under `--event down` too,
+  with the diagnosis `no PetDown came for the entity`. `entries` says why: no `PetDown` entry for
+  the pressed button, or one that is not `enabled` (`tooFar` past its distance). A movement
+  button moves the avatar only that long, and an unanswered `walk` press is a tap that leaves
+  walking toggled.
+- **`/drag_at` is a person's drag between two screen positions**: scene UI gets the press on one
+  element and the release on another, and an entity gets `PetDrag`, on a `synthetic` web drag
+  too. A right-button drag that starts over the world turns the camera: give it `--frames 60` or
+  more, as a release within 0.25 s of the press also toggles the camera lock, and the camera
+  then follows the mouse until the next tap. With the left-drag camera setting on, a left drag
+  over the world pans the camera as well (`/left_drag_state` reads the setting).
 - **`/click_at` parks the system cursor.** After it, the scene's pointer ray and hover follow that
   pixel, and a world `/click_entity` is refused as `blocked by entity <id>` when the parked cursor
   rests on scene UI (the id is the UI element's). Park it on the sky or the ground with another
@@ -145,6 +156,5 @@ debug dumps. They exist only when the client runs a scene in preview (a local sc
   (`--state down`, then `up`): a one-shot press sends `IA_JUMP` without lifting the avatar.
 - **Known engine gaps**: name them in the report as known and move on. A hover leave is written
   for an entity that was never entered. A controlled `UiInput` keeps the typed text after the
-  scene resets its `value`. A finished `AudioSource` sends no event and keeps `playing:true` in
-  the scene's view. On the web the scene's `PointerLock` drops as soon as the platform reports
-  the cursor unlocked.
+  scene resets its `value`. On the web the scene's `PointerLock` drops as soon as the platform
+  reports the cursor unlocked.

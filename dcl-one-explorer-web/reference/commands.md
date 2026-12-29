@@ -18,7 +18,7 @@ preview.
 | `get_scene_state` | `/scene_loading_state` | `isReady`, `state` (`loading`, `starting`, `running`, `blocked`, `broken`, `failed`, `refused`, `none`), `blockedBy`, `sceneHash`, `playerParcel`, `outOfWorld`, `stage`; `unavailable` says why a field is null. Title, SDK version and tick: `/current_scene_state` |
 | `get_scene_logs {limit, sinceSeq, severity, includeClient}` | `/scene_logs [count] [--since seq] [--severity level] [--client]` | header `latestSeq=N dropped=N source=scene` (`scene+client` with `--client`, ` omitted=N` when `count` left older lines out), then lines `<seq> [<time>] [scene] <level> <text>` or `[client:<target>]`; a text's further lines are indented four spaces. `count` is 20 by default, every line with `--since`. A scene line's time is the scene's clock, a client line's the engine's: order by `seq`. Scene lines are `info` or `error`, so `--severity error` reads every failure. With `--client`, a failure the engine reports about the scene reads twice, as `[scene] error` and `[client:scene_runner] error`: count it once |
 | `get_reticle` | `/debug_pointer false` (*preview*; with no argument it also toggles an overlay) | `kind` (`scene_entity`, `ui`, `avatar`, `nothing`), `container`, `scene`, `mesh`, `inPlayerScene`, `hitPoint`, `playerDistance`, `cameraDistance`, `entries` (each with its `hoverText`, `enabled` and `tooFar`), `rayFromScreenCenter`, `aimedByCommand`, `ray`. A pure read: no hover, no press. A screen-space UI target has null `hitPoint`, distances and `inPlayerScene`. A neighbouring scene's entity has that scene's own id as `container`, `inPlayerScene:false` and every entry out of reach |
-| `get_audio_state` | `/media_state` | video players and audio streams only; scene `AudioSource` clips have no reading |
+| `get_audio_state` | `/media_state` | the video players and audio streams, then `clips` (`clipCount` of them), one row per scene `AudioSource`: `entity`, `scene`, `clip`, what the scene asks (`requested`, `loop`), `playing` (its play has started; a queued play has not), `loadState` (`Loading`, `Loaded`, `Failed`) and `lastEvent` (the last `AudioEvent` state the scene was sent, such as `MS_READY`) |
 | `list_scene_entities` | `/scene_entities [Component]` | the live ids, filtered to those with the component (PascalCase) |
 | `get_visible_entities` | `/entity_screen_position <id> [--bounds]` per id | `x`, `y` (pixels), `normalized`, `screen`; `null` behind the camera. Frustum only, no occlusion |
 | `get_entity_details` (a board's text) | `/inspect_component <id> TextShape` (components: `/entity_components <id>`) | the component's fields (`text`) |
@@ -33,10 +33,11 @@ preview.
 | `move_to {x, y, z, lookAt}` | `/move_player_to x y z [duration] --camera-target x y z [--avatar-target x y z] --wait [--timeout-seconds S]` (*preview*) | `position`, `parcel`, `settled`, `settleMs`, `warning` (the move, the landing or the stillness). Settled means landed and still for 0.25 s, not the scene ready. The camera target is aimed from the feet |
 | `set_camera_mode {mode}` | `/camera_mode first_person\|third_person\|drone` | `before`, `after`, `changed`, at once; the camera then blends (`/camera_state` `blending`). Refused with `cause.holder` `photo_mode`, or `scene` with the scene's `scene`, `sceneHash` and the `mode` it holds |
 | `set_camera_pose {x, y, z, lookAt*, fov, timeoutSec}` | `/photo_mode --position x y z [--look-at x y z] [--fov F] [--timeout-seconds S]` | the photo mode state with `placed` (where it landed), `settled`, `settleMs`, `fov` (10 to 120 degrees); opens photo mode first. `--timeout-seconds` is 5 by default. Refused past 50 m from the player (`cause.limit` `reach`), while a scene holds the camera (`cause.holder` `scene`), out of world, or while another pose lands (`cause.holder` `photo_mode --position`). `/photo_mode off` hands the camera back |
+| `camera_look {deltaX, deltaY, seconds}` | `/drag_at x1 y1 x2 y2 --normalized --button right --frames 60`, starting over the world | the drag's reply (the pointer table), which does not say how far the camera turned: the drag's length is in pixels, not `camera_look`'s unit, so read the turn from the scene and adjust. Under 0.25 s from press to release it also toggles the camera lock |
 | `send_chat` | `/chat nearby "<text>"` | |
 | `reload_scene` | `/reload --current --wait` | `reloaded`, `settled`, `sceneState`, `ticksWaited`, `renderedFrames`, `hint`, `warning` |
 | `trigger_emote` | `/emote <urn\|slot> [--loop] [--upper-body]` | |
-| `walk {..., seconds, kind, jump}` to a point | `/walk_player_to x y z [timeout-seconds]` | `arrived at (x, y, z)`, or the failure `walk failed or timed out`; read the distance from `/world_state`. It walks through the movement controller without the forward input action, so the scene's `IA_FORWARD` stays where it was. A walk for a time at a gait is the keys instead (the last table) |
+| `walk {..., seconds, kind, jump, ignoreInputModifiers}` to a point | `/walk_player_to x y z [timeout-seconds] [--ignore-input-modifiers]` | `arrived at (x, y, z)`, or the failure `walk failed or timed out`; read the distance from `/world_state`. It walks through the movement controller without the forward input action, so the scene's `IA_FORWARD` stays where it was. A scene `InputModifier` that disables movement fails the walk; `--ignore-input-modifiers` (*preview*) walks through it and leaves the scene's modifier in place. A walk for a time at a gait is the keys instead (the last table) |
 
 ## The pointer and input
 
@@ -44,8 +45,9 @@ preview.
 | --- | --- | --- |
 | `click_entity {entityId, button, eventType, timeoutSec}` | `/click_entity <id> [--bounds] [--button <action>] [--event click\|down\|up] [--timeout-frames N]` | `hit` (`entity`, `container`, `scene`, `playerDistance`, `cameraDistance`, or `null`), `entries`, `events[]` (`event`, `button`, `tick`), `diagnosis`. A hit on an avatar or on another scene's entity has `entity` and `container` 4294967295 |
 | `hover_entity {entityId, seconds}` | `/hover_entity <id> [--bounds] [--frames N]`; `/hover_entity --clear` ends any aim | as the click; `--frames` at most 1800 |
-| `press_input {action, holdSeconds, entityId}` | `/click_entity <id> --button <action> --event down`, then `--event up`; with no entity, `/press_key <code> [--state down\|up]` | the click's reply |
+| `press_input {action, holdSeconds, entityId}` | `/click_entity <id> --button <action> --event down`, then `--event up`; with no entity, `/press_key <code> [--state down\|up]` | the click's reply. A `down` the entity does not answer is already released (`no PetDown came for the entity`), and its `up` fails with `no press is held` |
 | `click_at {x, y}` | `/click_at x y --normalized [--button left\|right\|middle]` | `x`, `y`, `normalized`, `button`, `screen`; on the web `input` (`trusted` or `synthetic`) |
+| `ui_drag {fromX, fromY, toX, toY, durationFrames}` | `/drag_at x1 y1 x2 y2 --normalized [--frames N] [--button left\|right\|middle]` | `from`, `to` (pixels), `normalized`, `frames` (20 by default, 1 to 600), `button`, `screen`; on the web `input`. It replies once the release has been played. Always the real mouse, by position: there is no `path` option, and a drag that starts over the world goes to the world (an entity's `PetDrag`, or the camera) |
 
 `--button` names: `pointer` (default), `primary`, `secondary`, `forward`, `backward`, `right`,
 `left`, `jump`, `walk`, `action_3` to `action_6`, `modifier`. The scene gets them as
@@ -53,9 +55,10 @@ preview.
 
 Diagnoses are resolved replies with `diagnosis` set, not failures: `blocked by entity <id>`
 (another collider first), `entity not live`, `input held by the HUD`,
-`timed out waiting for target|hover|tick|release`. A click no entity answers (out of range, or
-no entry for the button) holds its press until the timeout: pass `--timeout-frames 60` for a
-click you expect to be refused.
+`no PetDown came for the entity`, `timed out waiting for target|hover|tick|release`. A press no
+entity answers is played, then released after about a scene tick, and replies
+`no PetDown came for the entity`: `entries` shows whether the entity has a `PetDown` entry for
+the button, and whether it is `enabled` (`tooFar` past its distance).
 
 ## Tools with no console line
 
@@ -63,13 +66,12 @@ Run the step another way, or report it as not runnable on this client.
 
 | Unity tool | What to do instead |
 | --- | --- |
-| `walk` for a time at a gait | `/press_key KeyW --state down`, wait, `/press_key KeyW --state up`, with `ShiftLeft` held to run or `ControlLeft` to walk (neither: jog), and `Space` held about 0.35 s to jump; or `/click_entity <id> --button forward --event down` and `up`, which also moves the avatar. These are the forward input action itself: a step that expects `IA_FORWARD` untouched needs `/walk_player_to`. Read the result from `/world_state` |
-| `look_at`, `camera_look` | `/move_player_to` with `--camera-target` (*preview*); a photo mode pose for a view only |
-| `sweep_pointer` | none: report it |
-| `ui_list`, `ui_click`, `ui_set_text`, `ui_scroll`, `ui_drag`, `ui_hover` | scene UI has no id-level command. Find the element in a `/screenshot` and press it with `/click_at`; type with `/press_key`. Verify through the scene's log or a board, and say the step ran by position. The pointer is then the real mouse, so hovers follow a human's: an element's ancestors are entered too, a parked hover ends when the cursor moves, and a click after a hover reads `enter > down > up` with no extra leave. Steps that check those tools' own options (`force`, `leave` with nothing parked, argument refusals) do not apply: report them as not applicable |
+| `walk` for a time at a gait | `/press_key KeyW --state down`, wait, `/press_key KeyW --state up`, with `ShiftLeft` held to run or `ControlLeft` to walk (neither: jog), and `Space` held about 0.35 s to jump; or `/click_entity <id> --button forward --event down` and `up`, which also moves the avatar while the entity answers the press (logs its `PetDown`). These are the forward input action itself: a step that expects `IA_FORWARD` untouched needs `/walk_player_to`. They obey a scene's `InputModifier`: a step with `ignoreInputModifiers: true` is `/walk_player_to` to a point that far in the direction, with `--ignore-input-modifiers`. Read the result from `/world_state` |
+| `look_at` | `/move_player_to` with `--camera-target` (*preview*); a photo mode pose for a view only |
+| `sweep_pointer` | none: report it. The nearest gesture is a left-button `/drag_at` across the entity on screen, which moves the cursor where `sweep_pointer` turns the camera; when a step runs that way, say so |
+| `ui_list`, `ui_click`, `ui_set_text`, `ui_scroll`, `ui_hover` | scene UI has no id-level command. Find the element in a `/screenshot` and press it with `/click_at`; type with `/press_key`. Verify through the scene's log or a board, and say the step ran by position. The pointer is then the real mouse, so hovers follow a human's: an element's ancestors are entered too, a parked hover ends when the cursor moves, and a click after a hover reads `enter > down > up` with no extra leave. Steps that check those tools' own options (`force`, `leave` with nothing parked, argument refusals) do not apply: report them as not applicable |
 | `ui_scroll` and its clamp | park the cursor on the list with `/click_at` and scroll with `/press_key PageDown` / `PageUp` (or `ArrowDown` / `ArrowUp`). The engine writes the offset to the scroll element as `UiScrollResult` each time it moves: after the first scroll `/scene_entities UiScrollResult` names the element, and `/inspect_component <id> UiScrollResult` reads `value`. A scroll into a clamp leaves `value` as it was |
 | `get_reticle`'s `cursor` pixel | `/debug_pointer` reports no cursor pixel. Check the consistency the other way round: `/click_at` at an entity's `/entity_screen_position`, then `/debug_pointer false` must name that entity |
-| `get_audio_state` for `AudioSource` | none: verify through the scene's own log |
 
 ## Differences by design
 
