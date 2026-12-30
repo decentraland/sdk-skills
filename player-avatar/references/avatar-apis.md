@@ -74,6 +74,7 @@ AvatarShape.create(entity, {
 	id: 'mannequin-0001',
 	name: 'Display',
 	wearables: ['urn:decentraland:matic:collections-v2:0x...:0'],
+	emotes: [], // required by the type
 	showOnlyWearables: true,
 })
 ```

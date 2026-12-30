@@ -9,7 +9,7 @@ import { Color4, Vector3 } from '@dcl/sdk/math'
 
 ## Scope
 
-- **Clients**: desktop, and mobile from app 1.16.5; older mobile apps keep the regular sky, sun and fog. The Creator Hub's Bevy editor shows them only while the scene runs or is paused (**lighting-environment** → *Gotchas*).
+- **Clients**: desktop, and mobile from app 1.16.3; older mobile apps keep the regular sky, sun and fog. The Creator Hub's Bevy editor shows them only while the scene runs or is paused (**lighting-environment** → *Gotchas*).
 - **Root entity only**: write them to `engine.RootEntity`. On any other entity they do nothing.
 - Every field is optional; an unset field keeps its time-of-day default.
 - **The three are independent**: set any one of them on its own; each resets on its own when deleted.
@@ -132,7 +132,7 @@ Sun.createOrReplace(engine.RootEntity, { intensity: 0, visible: false })
 EnvironmentFog.createOrReplace(engine.RootEntity, { color: black })
 ```
 
-Scene lights do not render on desktop *Low* (**lighting-environment** → *Light Limits*), so a dark scene must stay playable from emissive materials alone. Mobile apps before 1.16.5 ignore the components and keep the regular sky.
+Scene lights do not render on desktop *Low* (**lighting-environment** → *Light Limits*), so a dark scene must stay playable from emissive materials alone. Mobile apps before 1.16.3 ignore the components and keep the regular sky.
 
 ## Back to the default sky and lighting
 

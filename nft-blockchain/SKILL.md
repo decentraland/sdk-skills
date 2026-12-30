@@ -18,7 +18,7 @@ Frame styles: `NftFrameType.*` (classic, baroque, gold, metal, wood, minimal, pi
 
 ## Check Player Wallet
 
-Use `getPlayer()` from `@dcl/sdk/src/players` to get the player's Ethereum address via `player.userId`. Before any blockchain interaction, return early on `!player || player.isGuest`: guest players don't have a connected wallet.
+Use `getPlayer()` from `@dcl/sdk/src/players` to get the player's Ethereum address via `player.userId`. Return early on `!player`. Guests have a wallet address too, so token checks work for them as for anyone; don't exclude `isGuest` players from reads (**player-avatar** → *Player Profile Data*).
 
 ## Signed Requests
 

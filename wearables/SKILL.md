@@ -43,18 +43,21 @@ Body-hugging wearables need a GLB per body shape: `AvatarShape_B.blend` → `Bas
 | `skin` | 5,000 (5 textures) |
 | `eyes`, `eyebrows`, `mouth` | PNG only, square with alpha, up to 1024 × 1024 (no mesh) |
 
+- Up to 10% over a triangle budget is a warning, more is an error.
 - **Hiding another slot adds its budget.** An `upper_body` that hides `lower_body` (a jumpsuit) may use 3,000. A helmet that hides every head category may use 4,000.
-- ≤ **2 materials** (not counting `AvatarSkin_MAT`), or 3 when one uses emission or alpha, and ≤ **2 textures**, square, ≤ **1024 px**. A `skin` may use 5 of each.
-- **Size:** at most 2.42 m wide, 2.42 m tall and 1.4 m deep. ≤ 12 spring bones.
+- ≤ **2 materials** (not counting `AvatarSkin_MAT`), or 3 when one uses emission or alpha, and ≤ **2 textures**, square, ≤ **1024 px**, power-of-two (other sizes warn), PNG or JPEG at 8 bits per channel. A `skin` may use 5 of each.
+- **Size:** at most 2.42 m wide, 2.42 m tall and 1.4 m deep. More than 12 spring bones is a warning.
+- **Hide the base head or hands only when the GLB models them**, both hands included: otherwise the avatar ends at the neck or wrist, and the item gets an error. An `upper_body` that reaches the lower legs should hide `lower_body`.
 - A `skin` must hide `mask`, `eyewear`, `earring`, `tiara`, `top_head`, `hat` and `helmet`.
 - No normal or roughness maps; the avatar uses a toon shader. Bake detail and AO into the base color. Emission goes in its own material; prefer alpha clip over alpha blend.
 - `hands_wear` is for hand accessories and items that replace the hands, skinned to the avatar armature. A held prop (a sword, a tool) draws a validator warning and may be rejected in curation.
-- These are the limits of the validator that decentraland.org/create runs on every upload. It wins where the [docs page](https://docs.decentraland.org/creator/wearables-and-emotes/wearables/creating-wearables/) gives other numbers.
+- No QR code in any texture or thumbnail: any readable one is an error.
+- These are the limits of the validator that runs on every upload. An **error** blocks publishing, a **warning** does not. Full list of checks: [Automatic review](https://docs.decentraland.org/creator/wearables-and-emotes/publishing-collections/automatic-review).
 
 ## Special materials and categories
 
 - **Hair / facial hair** tinted by the player's hair color: paint in grayscale and include `Hair` in the material name (e.g. `M_Hair_Short`). Leave `Hair` out of materials that shouldn't tint.
-- **Skin** is tinted only if the material is named exactly `AvatarSkin_MAT` (grayscale texture). A wearable that shows skin (bare arms) keeps that material on those faces.
+- **Skin** is tinted when the material name contains `skin`; use the base meshes' `AvatarSkin_MAT` (grayscale texture), and keep `skin` out of the names of materials that shouldn't tint. A wearable that shows skin (bare arms) keeps that material on those faces.
 - **Eyes / eyebrows / mouth:** transparent PNG, 1024 px at most. A grayscale mask PNG with the `_mask` suffix limits where the tint applies. Upload both files in one zip.
 - **Hats:** add a short hair to the hat mesh and hide the `hair` category so long hair doesn't clip through.
 - **Dangling parts** (ponytails, earrings, capes) can sway with extra bones named `*springbone*`: see [Spring bones](https://docs.decentraland.org/creator/wearables-and-emotes/wearables/spring-bones/). A scene wearable (a `.glb` the scene dresses players in) gets no spring-bone parameters: its extra bones sway with fixed defaults (**player-avatar** → `references/scene-wearables.md`).
@@ -101,13 +104,13 @@ bpy.ops.export_scene.gltf(
 )
 ```
 
-A 1,230-tri suit with two 1024 px JPEG textures is about 270–280 KB. Use PNG only for a texture that needs alpha. The limit is **3 MB** per item (9 MB for a `skin`).
+A 1,230-tri suit with two 1024 px JPEG textures is about 270–280 KB. Use PNG only for a texture that needs alpha. The limit is **3 MB** per item, thumbnail included (9 MB for a `skin`).
 
 **Verify each GLB** before uploading: parse the JSON chunk and check the node count (64 for a single-mesh wearable) and every limit in *Categories and limits*. The Builder shows the same triangle, material and texture counts under **Properties** after upload.
 
 ## Thumbnail
 
-PNG with a **transparent background**, 256 × 256 or larger (at most 1024 px and 1 MB), showing the wearable only: no avatar body and no extra graphics (the Curation Committee rejects those). Render with `film_transparent = True` at a 3/4 view and hide the body meshes. Keep the editable `.blend` and build script in a `blender/` folder.
+Square PNG with a **transparent background**, 256 × 256 or larger (at most 1024 px and 1 MB), showing the wearable only: no avatar body and no extra graphics (the Curation Committee rejects those). Render with `film_transparent = True` at a 3/4 view and hide the body meshes. Keep the editable `.blend` and build script in a `blender/` folder.
 
 ## Upload (regular wearables)
 
@@ -115,6 +118,6 @@ PNG with a **transparent background**, 256 × 256 or larger (at most 1024 px and
 2. Choose the body shape, name (32 characters at most, no `:`), rarity (`unique` 1 · `mythic` 10 · `exotic` 50 · `legendary` 100 · `epic` 1,000 · `rare` 5,000 · `uncommon` 10,000 · `common` 100,000) and category; add the thumbnail.
 3. In the item editor: add the other body-shape representation, set **overrides** (categories and base body parts it hides), description (64 characters) and tags (20 at most). Overrides are defaults; players can change them in the backpack.
 4. Preview it on avatars of both body shapes and play a few emotes to catch skinning problems. Then use **See in Decentraland** on the collection to try it in-world on Sepolia.
-5. Publishing goes through the Curation Committee.
+5. **Publish.** The button stays disabled while an item has an error. After the fee is paid, an automated review runs more checks: it renders each item on both bodies and looks for clipping, broken skinning and missing textures. A collection with no errors is normally approved automatically; some go to a curator (up to 48 h), always when it holds a smart wearable or a linked wearable. On an error, fix the item and click **Request review again** (at most 5 automated reviews per day across all your collections), or **Request curator review** if the finding is wrong. The fee is not refunded, and a paid item cannot be removed from the collection, so preview thoroughly first. Steps and exceptions: [Publishing collections](https://docs.decentraland.org/creator/wearables-and-emotes/publishing-collections).
 
 Docs: [Uploading wearables](https://docs.decentraland.org/creator/wearables-and-emotes/manage-collections/uploading-wearables/).

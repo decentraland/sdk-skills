@@ -49,4 +49,4 @@ When planning runtime, device, or Storage checks, read [Verification](verificati
 
 [guide]: https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/0,-1-scene-feedback/QUESTION_GUIDE.md
 [bank]: https://github.com/decentraland/sdk7-test-scenes/blob/main/scenes/0,-1-scene-feedback/QUESTION_BANK.md
-[playtests]: https://docs.decentraland.org/creator/scenes-sdk7/designing-the-experience/playtests
+[playtests]: https://docs.decentraland.org/creator/create-a-scene/measure/playtests

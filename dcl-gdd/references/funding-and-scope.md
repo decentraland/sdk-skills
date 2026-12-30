@@ -91,7 +91,7 @@ Do not quote a Reward amount for a scene, estimate a creator's share, or make a 
 conditional on the Fund. Cycle dates, mid-Cycle joining, transfers and payouts:
 [Creator Fund: Program Rules](https://docs.decentraland.org/creator/earn-in-decentraland/program-rules).
 Every earning route side by side — Wearables and Emotes, the Fund, Creator Success, tips and
-in-scene payments: [How to make money in Decentraland](https://docs.decentraland.org/creator/earn-in-decentraland).
+in-scene payments: [How to make money in Decentraland](https://docs.decentraland.org/creator/earn-in-decentraland/earn).
 
 ## Estimate and shape scope
 

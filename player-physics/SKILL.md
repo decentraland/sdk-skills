@@ -83,12 +83,11 @@ Desktop client values. Launches in the Bevy preview (the Creator Hub's default) 
 
   [UNVERIFIED in source: that the emote keeps playing while the collider lifts the player was seen in one scene, desktop.]
 
-## Mobile does not move exactly like desktop
+## Check movement on mobile
 
-Capsule size, step height, jump arc, gravity, run speed and air control were aligned with desktop in a first pass only.
+The mobile app has its own controller, tuned to match the desktop client.
 
-- Give every collider at least 1 cm of thickness (thinner ones collide only from above).
-- **Never fence a play area or kill boundary with an invisible collider alone** (it may not block): back it with a `TriggerArea` + `movePlayerTo` or visible geometry.
+- Mobile apps before 1.16.2 do not block the player with some invisible colliders, and collide with colliders thinner than 1 cm only from above. While those players matter, back an invisible fence with a `TriggerArea` + `movePlayerTo`, and give colliders 1 cm of thickness.
 - Leave a margin on step and ledge heights and on landing zones after an impulse or knockback, and verify precision platforming on a device.
 
 All movement and collision differences: `{baseDir}/../sdk-scenes/references/mobile-parity.md`.

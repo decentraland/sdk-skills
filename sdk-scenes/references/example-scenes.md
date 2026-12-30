@@ -8,7 +8,7 @@ The Decentraland docs keep a curated, machine-readable index of SDK7 example sce
 ## How to use it
 
 1. Fetch `catalog.json` and filter `examples[]` (top-level array) by `category` and `tags` for the mechanic at hand. Reuse its tag vocabulary when searching.
-2. Read the entry's `highlights[]`: each has `title`, `description`, `context` (project-specific dependencies and limits) and `references[]` whose `url`s point at exact files and line ranges **pinned to a commit SHA** — read those lines, not the whole repo. Half the entries have them: all 15 community games, the 5 DAO games, plus `npc-toolkit`, `spreadsheet-data`, `reward-claim-dispenser` and `clap-to-claim-dispenser`. For the other 24 it is `[]` — read the repo at `source` instead.
+2. Read the entry's `highlights[]`: each has `title`, `description`, `context` (project-specific dependencies and limits) and `references[]` whose `url`s point at exact files and line ranges **pinned to a commit SHA** — read those lines, not the whole repo. About half the entries have them: all 15 community games, 5 of the 7 DAO games (not `raft-game` or `venetian-hunt`), plus `ground-navigation-lab`, `spreadsheet-data`, `reward-claim-dispenser` and `clap-to-claim-dispenser`. For the rest it is `[]` — read the repo at `source` instead.
 3. Point the user at the closest example and adapt its pattern to their scene. Treat it as a reference, not code to paste: check every API it uses against the topic skill (examples can lag the SDK), and keep the scene's own structure.
 4. Before copying any code or asset, check `license`: `{ status: 'unknown' }` means the catalog has **not identified** terms (not that none exist) — check upstream first; `{ status: 'identified', name, url }` names them. Several published games are **CC BY-NC-ND 4.0** (no derivatives): learn from them, don't copy them.
 
@@ -23,7 +23,7 @@ Entry fields: `id`, `name`, `description`, `category`, `tags`, `source` (repo UR
 | `getting-started` | `sdk7-scene-template` — clean TypeScript starting point |
 | `published-games` | released games (below) |
 | `gameplay-interaction` | input modifier, particles, pointer lock, raycasts and collider layers, trigger areas, Zombie Attack (complete game with enemies and scoring) |
-| `ui-camera-player` | spectate mode, UI safe areas, virtual cameras, UI animations (sprite sheets, loading indicators), NPC Toolkit (no longer recommended: use the NPC Smart Item, **npcs**) |
+| `ui-camera-player` | spectate mode, UI safe areas, virtual cameras, UI animations (sprite sheets, loading indicators) |
 | `multiplayer-data-services` | Multiplayer Server leaderboard, sdk-mini-games (`@dcl-sdk/mini-games`: player queues, scoreboards) |
 | `external-services` | `spreadsheet-data` (scene data from a published spreadsheet), third-party **guest book**, **leaderboard** and **player authentication** (an external HTTP service verifying who sent a request) |
 | `audio-video-environment` | audio visualization, dynamic lights, skybox control, video streaming |
@@ -31,7 +31,7 @@ Entry fields: `id`, `name`, `description`, `category`, `tags`, `source` (repo UR
 | `scene-management-feedback` | Scene Feedback (`playtest-feedback`; **scene-feedback**) |
 | `rewards` | `reward-claim-dispenser`, `clap-to-claim-dispenser` — give players a wearable through a Rewards campaign. No topic skill covers Rewards yet: read the entry's `highlights[]` references. |
 
-**Most of the catalog is official (`maintenance: "decentraland"`).** Three GitHub owners count as official — `decentraland`, `decentraland-scenes` (`npc-toolkit`) and `dcl-regenesislabs`, which the docs label **Decentraland DAO** (`cozy-farm`, `dead-surge`, `kick-off`, `my-dear-pet`, `tower-of-madness`). The rest are **community, and all of them published games**: `shroom-zoom`, `goal-legends`, `monster-recon`, `prime-drive`, `the-fortune-teller`, `clean-the-club`, `astro-crew`, `flag-tag`, `pigeon-deluxe`, `alien-scrapyard`, `fastlane-bowling`, `sky-chaser`, `slay-the-steps`, `bloom-garden`, `slide-penguin`. Outside `published-games`, every entry is official.
+**Most of the catalog is official (`maintenance: "decentraland"`).** Two GitHub owners count as official: `decentraland` and `dcl-regenesislabs`, which the docs label **Decentraland DAO** (`cozy-farm`, `dead-surge`, `kick-off`, `my-dear-pet`, `raft-game`, `tower-of-madness`, `venetian-hunt`). The rest are **community, and all of them published games**: `shroom-zoom`, `goal-legends`, `monster-recon`, `prime-drive`, `the-fortune-teller`, `clean-the-club`, `astro-crew`, `flag-tag`, `pigeon-deluxe`, `alien-scrapyard`, `fastlane-bowling`, `sky-chaser`, `slay-the-steps`, `bloom-garden`, `slide-penguin`. Outside `published-games`, every entry is official.
 
 Topic skills already link `sdk7-scene-template` (**create-scene**), `ui-animations` (**build-ui**), `video-streaming` (**audio-video**) and `mini-games-library` (**multiplayer-sync**); the rest, including the two `rewards` entries, are reached only through this catalog.
 
@@ -48,6 +48,8 @@ Topic skills already link `sdk7-scene-template` (**create-scene**), `ui-animatio
 | Shroom Zoom, Tower of Madness, Slide Penguin | platforming: trigger-gated raycast bounces, impulses, asset preloading, camera tour |
 | Monster Recon, My Dear Pet | collection loops, trigger chases, movement easing |
 | Cozy Farm | timed growth stages, repeated hierarchies |
+| Venetian Hunt | prop hunt: server-assigned roles and timed phases, server-validated shots, prop disguises synced to other players |
+| Raft Game | single-player survival: gathering, crafting, building, with a phone-first UI |
 | Dead Surge | wave survival, enemy steering, pooled reward text |
 | Kick Off, Pigeon Deluxe | charged-input kicks; timed delivery with an avatar-mounted pointer |
 | Slay the Steps | custom avatars, Marketplace API, raycast color wheel |

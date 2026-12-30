@@ -177,7 +177,7 @@ To deploy to a World, use **deploy-worlds**.
 | | Genesis City | Worlds |
 | --- | --- | --- |
 | **Requirement** | Own LAND parcels | Own DCL NAME or ENS domain |
-| **Parcel limits** | Enforced (entity/triangle budgets per parcel) | Not constrained by LAND |
+| **Size limits** | File size and count per parcel block the publish; triangle, entity and other budgets are recommendations (**optimize-scene** → *Scene Limits*) | Storage budget of the World's owner (**deploy-worlds**); same recommendations |
 | **Max size** | 100×100 parcels (**sdk-scenes** → *Size cap*) | 100×100 parcels |
 | **Visibility** | Shown on the Genesis City map | Listed on Places page (opt-out available) |
 | **Sky image** | Up to 1024x512 | Up to 4096x2048 with a `*_skybox` file name (**lighting-environment** → `references/sky-sun-fog.md`) |

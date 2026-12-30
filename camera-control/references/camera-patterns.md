@@ -236,7 +236,7 @@ export function worldToScreen(cam: Entity, point: Vector3): { x: number; y: numb
 }
 ```
 
-- Set `fov` on every VirtualCamera the scene projects through (SKILL.md → *Field of view*). Mobile apps before 1.16.5 show about 60° whatever the scene sets; if those players matter, keep framing margins wide.
+- Set `fov` on every VirtualCamera the scene projects through (SKILL.md → *Field of view*). Mobile apps before 1.16.3 show about 60° whatever the scene sets; if those players matter, keep framing margins wide.
 - A camera with `lookAtEntity` is aimed by the engine and its `Transform.rotation` is not the shown rotation: compute the look-at rotation yourself (`Quaternion.lookRotation`) and use that.
 - During a `defaultTransition` blend the shown camera is between the two poses: skip or fade screen-space markers until it ends.
 - **Off-screen arrows** (at most one or two, the most urgent per side): a point with `behind`, or `x`/`y` outside 0..1, gets an arrow on the nearest screen edge: take the direction from the centre `(x − 0.5, y − 0.5)` as it is (the clamped `z` keeps the signs right for a point behind the camera, so never negate it), scale it so its larger component reaches the edge, and clamp away from the corners. A point straight behind gives a zero direction: put its arrow on the bottom edge instead of dividing by zero.

@@ -143,4 +143,4 @@ choices visible, and apply an already approved concrete plan without asking agai
 
 [invitation]: https://aapor.org/standards-and-ethics/institutional-review-boards/
 [incentives]: https://doi.org/10.29115/SP-2016-0003
-[playtests]: https://docs.decentraland.org/creator/scenes-sdk7/designing-the-experience/playtests
+[playtests]: https://docs.decentraland.org/creator/create-a-scene/measure/playtests

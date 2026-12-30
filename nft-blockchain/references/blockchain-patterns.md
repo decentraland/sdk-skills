@@ -81,7 +81,7 @@ executeTask(async () => {
 executeTask(async () => {
 	try {
 		const userData = getPlayer()
-		if (!userData || userData.isGuest) return
+		if (!userData) return
 
 		// ...create `requestManager` and `contract` as above
 
@@ -268,7 +268,7 @@ function sendTip(amount: number) {
   executeTask(async () => {
     try {
       const player = getPlayer()
-      if (!player || player.isGuest) return
+      if (!player) return
 
       const balance = await crypto.mana.myBalance()
       if (balance < amount) { console.log('Insufficient MANA'); return }

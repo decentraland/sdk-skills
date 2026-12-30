@@ -42,8 +42,8 @@ validate scores or game rules. Check the service's exposed data, access, rate li
 
 ## Identity and reward delivery
 
-- `getPlayer()` supplies profile data and distinguishes a wallet address from a locally generated guest
-  identifier; blockchain operations need the actual public key. Scene entry/exit events keep a roster
+- `getPlayer()` supplies profile data and a wallet address for every player, guests included; `isGuest`
+  marks guests on desktop only. Scene entry/exit events keep a roster
   current. Implementation: `player-avatar`,
   [User Data](https://github.com/decentraland/docs/blob/5a25e287f0440486196afa2bb3067608249547a8/creator/sdk7/interactivity/user-data.md).
 - The [Rewards Service](https://github.com/decentraland/docs/blob/5a25e287f0440486196afa2bb3067608249547a8/creator/rewards/overview.md)

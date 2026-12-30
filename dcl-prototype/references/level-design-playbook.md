@@ -23,7 +23,7 @@ real headroom), not real-world sizes; that rule also covers spaces that force fi
 
 If people will share this space, try the relevant interaction with another avatar: can both see,
 approach and leave it? This is a spatial check, not proof of production networking or capacity.
-Use the SDK's [preview workflow](https://docs.decentraland.org/creator/scenes-sdk7/getting-started/preview-scene).
+Use the SDK's [preview workflow](https://docs.decentraland.org/creator/create-a-scene/debug/preview-scene).
 
 ## What can the player decide here?
 
@@ -96,6 +96,6 @@ level-design report. [Playtesting](https://book.leveldesignbook.com/process/bloc
   from Unity, Godot or another engine supply design ideas, not a creator toolchain: do not infer working darkness, occlusion
   or multiplayer behaviour from them.
 - Fit the first playable route inside the actual scene boundary, including approaches and return paths, and check the current
-  [scene limits](https://docs.decentraland.org/creator/scenes-sdk7/optimizing/scene-limitations) before multiplying scenery.
+  [scene limits](https://docs.decentraland.org/creator/create-a-scene/optimize/scene-limitations) before multiplying scenery.
 - Verify what matters in Explorer and record the client used; one client does not establish the others, and an export, render
   or successful build is not a movement or visibility pass. If a connection is unavailable, state what remains unobserved.

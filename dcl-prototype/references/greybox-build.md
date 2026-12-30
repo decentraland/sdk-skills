@@ -71,8 +71,8 @@ as built from the docs, no verified reference behind it.
 prototype graduates toward a slice, wrong for an experiment.
 
 Background, when the owner is new to the SDK:
-[SDK 101](https://docs.decentraland.org/creator/scenes-sdk7/getting-started/sdk-101) ·
-[vibe-coding docs](https://docs.decentraland.org/creator/scenes-sdk7/getting-started/vibe-coding).
+[SDK 101](https://docs.decentraland.org/creator/create-a-scene/get-started/sdk-101) ·
+[vibe-coding docs](https://docs.decentraland.org/creator/create-a-scene/get-started/vibe-coding).
 
 ## What gets faked, concretely
 

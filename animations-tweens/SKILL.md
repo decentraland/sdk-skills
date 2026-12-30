@@ -155,11 +155,14 @@ engine.addSystem(() => {
 
 **Delay a tween without a timer.** Make the first leg a zero-motion `Move` (`start` and `end` both the start position, `duration` = the delay) and the real tween the next leg, so staggered starts need no timer per item. Or create the tween with `playing: false`, which holds its start value, and flip `playing` later. On mobile keep holds longer than a few frames.
 
-**Who runs the sequence.** The desktop client runs sequences itself. On mobile the SDK runs them from inside the scene, writing each leg as a new `Tween` when the previous one completes. Everything above still works there, but:
+**Who runs the sequence.** The desktop client runs sequences itself. On mobile the SDK runs them from inside the scene, writing each leg as a new `Tween` when the previous one completes. There:
 
-- **Each leg starts a scene tick or more after the previous one ends**, so a sequence runs longer than the sum of its durations and a loop hitches at the seam. Time follow-up logic on `tweenSystem.tweenCompleted(entity)`, never on summed durations.
+- **Each leg starts a scene tick or more after the previous one ends**, so a sequence runs longer than the sum of its durations and a loop hitches at the seam. Never time follow-up logic on summed durations.
+- **`TL_YOYO` reverses only the last leg of a multi-leg sequence**, not the whole path, and throws `Invalid tween` when that leg is a `MoveRotateScale`. For a there-and-back path, list the return legs in `sequence` and use `TL_RESTART`.
 - **A looping tween replays its own `currentTime` every cycle**, so it cannot serve as a phase offset; see `{baseDir}/references/animation-patterns.md` → *Same motion for every player*.
 - **Delete the `TweenSequence` along with the `Tween`** when the motion ends or is replaced. A leftover sequence (an empty looping one included) reverses or restarts the next `Tween` you write on that entity.
+
+**`tweenCompleted` on a sequence differs per client:** desktop reports only the end of the whole sequence (never, when it loops), mobile the end of each leg. To run code after a leg, use no `TweenSequence`: start the next `Tween` yourself each time `tweenSystem.tweenCompleted(entity)` is true.
 
 Other mobile gaps: `{baseDir}/../sdk-scenes/references/mobile-parity.md`.
 

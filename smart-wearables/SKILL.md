@@ -164,8 +164,10 @@ Create one `AssetLoad` entity in `main()` listing the emote `.glb` and the sound
 4. Builder → **Collections** → a collection → **New item** → drop the zip. It's detected as a smart wearable from `wearable.json`.
 5. The Builder asks for a **video showcase** (`.mp4`, up to 250 MB; keep it to about 15 s) shown in the marketplace. Tell the user to record one before uploading.
 6. In the item editor: check hides/replaces overrides, description, tags.
-7. **See in Decentraland** on the collection to test on Sepolia: abilities away from the preview parcels, and every gated call. Then publish the collection (Curation Committee review).
+7. **See in Decentraland** on the collection to test on Sepolia: abilities away from the preview parcels, and every gated call. Then publish the collection. After the automated review (**wearables** → *Upload*), a curator always approves a smart wearable.
+
+**The review reads the code** and rejects a wearable that sends player data to outside hosts, asks for signatures or transactions with no visible reason, downloads and runs remote code, moves the player or opens links on its own, or pushes ads. Start those actions only from the player's input, declare every permission used, and tell the user before adding analytics or a third-party backend.
 
 Tell the user which effects only the wearer sees or hears, and that host scenes can disable the wearable.
 
-Docs: [Smart wearables](https://docs.decentraland.org/creator/sdk7/projects/smart-wearables/) · [Uploading smart wearables](https://docs.decentraland.org/creator/wearables-and-emotes/manage-collections/uploading-smart-wearables/) · [Creating wearables](https://docs.decentraland.org/creator/wearables-and-emotes/wearables/creating-wearables/).
+Docs: [Smart wearables](https://docs.decentraland.org/creator/wearables-and-emotes/wearables/smart-wearables) · [Uploading smart wearables](https://docs.decentraland.org/creator/wearables-and-emotes/manage-collections/uploading-smart-wearables/) · [Creating wearables](https://docs.decentraland.org/creator/wearables-and-emotes/wearables/creating-wearables/).
