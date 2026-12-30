@@ -95,12 +95,12 @@ engine.addSystem(() => {
 ```
 
 - **`interactionType` is a sibling of `eventType` and `eventInfo`.** Inside `eventInfo` it is silently ignored and the event defaults to `InteractionType.CURSOR`.
-- `PET_PROXIMITY_ENTER` / `PET_PROXIMITY_LEAVE` entries also take `interactionType: InteractionType.PROXIMITY`, and `button: InputAction.IA_POINTER` or `IA_ANY`: with any other button they never fire (desktop only).
+- `PET_PROXIMITY_ENTER` / `PET_PROXIMITY_LEAVE` entries also take `interactionType: InteractionType.PROXIMITY`, and `button: InputAction.IA_POINTER`, in the entry and in the call that reads it (desktop only). With `IA_ANY` only `isTriggered(InputAction.IA_ANY, …)` sees the event, never `getInputCommand` on the entity; with any other button it never fires.
 - Use `inputSystem.getInputCommand()` instead of `isTriggered` to read the `hit` data.
 
 ## Proximity Interactions
 
-A door on a pivot, opened with E when nearby. `onProximityUp` is called the same way. `onProximityEnter` and `onProximityLeave` (desktop only) need `button: InputAction.IA_POINTER` or `IA_ANY`: with `IA_PRIMARY` they never fire.
+A door on a pivot, opened with E when nearby. `onProximityUp` is called the same way. `onProximityEnter` and `onProximityLeave` (desktop only) need `button: InputAction.IA_POINTER`: with the default (`IA_ANY`) or any other button the callback never runs.
 
 ```typescript
 import { engine, GltfContainer, InputAction, pointerEventsSystem, Transform, Tween } from '@dcl/sdk/ecs'
@@ -283,8 +283,8 @@ engine.addSystem(() => {
 ```typescript
 {
   direction: Vector3.Forward(), // helpers; the raw component takes the `$case` form above
-  maxDistance: 16,
-  queryType: RaycastQueryType.RQT_HIT_FIRST,  // first hit (NOT necessarily closest); RQT_QUERY_ALL = all; RQT_NONE = skip
+  maxDistance: 16, // mobile casts at least 1000 m: also check hit.length
+  queryType: RaycastQueryType.RQT_HIT_FIRST,  // closest hit; RQT_QUERY_ALL = all, unordered; RQT_NONE = skip
   originOffset: Vector3.create(0, 0.5, 0),     // offset from entity world origin (parent chain applied)
   collisionMask: ColliderLayer.CL_PHYSICS | ColliderLayer.CL_CUSTOM1,
   continuous: false // true = every frame, false = one-shot

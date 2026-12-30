@@ -18,7 +18,7 @@ Frame styles: `NftFrameType.*` (classic, baroque, gold, metal, wood, minimal, pi
 
 ## Check Player Wallet
 
-Use `getPlayer()` from `@dcl/sdk/src/players` to get the player's Ethereum address via `player.userId`. Before any blockchain interaction, return early on `!player || player.isGuest`: guest players don't have a connected wallet.
+Use `getPlayer()` from `@dcl/sdk/src/players` to get the player's Ethereum address via `player.userId`. Return early on `!player`. Guests have a wallet address too, so token checks work for them as for anyone; don't exclude `isGuest` players from reads (**player-avatar** → *Player Profile Data*).
 
 ## Signed Requests
 
@@ -76,6 +76,7 @@ Code for every toolkit row below, with argument order and units: `{baseDir}/refe
 | ERC20 allowance | `crypto.currency.*` (check / set allowance) |
 | Transfer an NFT, manage approvals | `crypto.nft.transfer()`, `crypto.nft.*` |
 | Check NFT ownership / token gating | `crypto.nft.checkTokens()` |
+| Sell your own Wearable or Emote for Credits, or open the in-game Shop | `openExplorerUiAndWait` (**scene-runtime** → `references/explorer-ui.md`) |
 | Buy from marketplace | `crypto.marketplace.executeOrder()` |
 | List NFT for sale | `crypto.marketplace.createOrder()` |
 | Cancel a listing, check authorization | `crypto.marketplace.cancelOrder()`, `crypto.marketplace.*` |

@@ -76,8 +76,8 @@ real version drops in. Reuse feature evidence for the intended client and releas
 client, an active rollout or a missing or conflicting answer, check the affected entry in the
 [Desktop vs Mobile Feature Gap tracker](https://github.com/decentraland/godot-explorer/issues/2402)
 (the link the template hands the owner in §6) and the
-[official missing-features inventory](https://docs.decentraland.org/creator/build-for-mobile/mobile-client/missing-features).
-For mechanics that fail silently on mobile (Draco GLBs, thin colliders, `Animator` blends of more
+[official missing-features inventory](https://docs.decentraland.org/creator/create-a-scene/plan/missing-features).
+For mechanics that fail silently on mobile (Draco GLBs, proximity enter/leave, `Animator` blends of more
 than two clips, tapping among several on-screen targets, which needs a scene camera), check `{baseDir}/../sdk-scenes/references/mobile-parity.md`.
 Do not infer a rollout's availability from an older release. If a needed source will not open,
 keep any still-applicable evidence and mark the unresolved claim `TBD:`; do not guess.

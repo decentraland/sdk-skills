@@ -125,7 +125,7 @@ MainCamera.getMutable(engine.CameraEntity).virtualCameraEntity = undefined
 - **It is read only when the camera becomes the active `MainCamera.virtualCameraEntity`.** Changing it on the active camera, or re-assigning the same entity, does nothing. To zoom, make one VirtualCamera per zoom level and switch between them.
 - Higher (e.g. 90) shows more and adds a sense of speed: racing and vehicles. Lower (e.g. 35-45) zooms in and flattens perspective: aiming down sights, cinematic shots. Very wide values distort at the frame edges, so keep a fixed framing camera near 60 unless the distortion is the point.
 
-**Mobile:** apps before 1.16.5 ignore `fov` (always about 60°); for players on those, emulate zoom by moving the camera along the aim line. Under a scene VirtualCamera taps land where the finger is, while under the player camera a tap on the world fires no pointer event. Whether a hide-avatars `AvatarModifierArea` hides the local avatar under a scene camera is disputed, so check on a device. Details and other gaps: `{baseDir}/../sdk-scenes/references/mobile-parity.md`.
+**Mobile:** apps before 1.16.3 ignore `fov` (always about 60°); for players on those, emulate zoom by moving the camera along the aim line. Under a scene VirtualCamera taps land where the finger is, while under the player camera a tap on the world fires no pointer event. Whether a hide-avatars `AvatarModifierArea` hides the local avatar under a scene camera is disputed, so check on a device. Details and other gaps: `{baseDir}/../sdk-scenes/references/mobile-parity.md`.
 
 ### Handing control back
 

@@ -59,9 +59,9 @@ versions share saved progress, so plan compatibility
 
 Details and sources: [identity and reward delivery](platform-implementation-notes.md#identity-and-reward-delivery).
 
-- Players arrive with platform identity and avatar data. A guest identifier is not a wallet identity, and
-  blockchain actions need the wallet. Guest recovery, migration and purchase retention are not
-  established: check the login and claim flow before promising recovery or excluding guests.
+- Players arrive with platform identity and avatar data. Guests have a wallet address too, tied to their
+  device; a desktop guest can add an email to the account. Whether progress or purchases survive that
+  upgrade is not established: check before promising recovery or excluding guests.
 - Player data can fill a roster, invite someone to an empty role or welcome an avatar. The role and its
   permissions belong to game state, not to the displayed name.
 - **Rewards Service** delivers wearables and emotes, with transactions and anti-abuse checks. It does not
@@ -142,7 +142,7 @@ run only for the wearer, so nearby players do not see the same experience. Build
 [smart-wearables](../../../smart-wearables/SKILL.md).
 
 **Other portable experiences** sit behind a client feature flag, and
-[the docs](https://docs.decentraland.org/creator/sdk7/projects/portable-experiences) say current
+[the docs](https://docs.decentraland.org/creator/create-a-scene/plan/portable-experiences) say current
 versions do not support them: do not plan a game on one. An effect inside the creator's own scene
 may be an alternative.
 

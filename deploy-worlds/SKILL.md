@@ -20,6 +20,8 @@ Scenes deployed to Worlds share one storage budget across all Worlds owned by th
 - Every **2,000 MANA** held in the wallet grants another **100 MB**.
 - **ENS-domain Worlds** have a fixed limit of **36 MB** that cannot be expanded. Whitelisted Worlds have a fixed cap too.
 
+Separately, a scene in a World may hold at most 10,000 files, whatever its parcels.
+
 Check usage in the Creator Hub (**Manage** → **Worlds** tab, **View Details →** for a breakdown; a World's **Scenes** tab has **Manage Storage**), or in the **Worlds** tab of the [Builder](https://decentraland.org/builder/worlds).
 
 If the budget is exceeded (e.g. after selling or transferring assets), there is a **48-hour grace period** to free space before Worlds become inaccessible. Regain access by acquiring more MANA/NAMEs/LAND or undeploying scenes.

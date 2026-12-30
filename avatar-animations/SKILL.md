@@ -196,6 +196,13 @@ A clip can carry an animated prop or bone-driven particles, which other players 
 | **Filename** | must end **`_emote.glb`** (case-insensitive) |
 | Textures (props) | **embedded in the GLB**. An external texture file never loads for a scene emote: the emote plays nothing, with no error, while the hover prompt and click still work. A build step that externalizes or dedupes textures across GLBs must skip `*_emote.glb`. |
 
+**For an emote uploaded to the Builder** (to sell or equip; a scene emote skips these checks), the validator also measures (publishing steps: **wearables** → *Upload*):
+
+- Clip name: starts with a capital, only letters, digits and `_`, each word capitalised (`Rainbow_Dance`).
+- Hips: more than 1 m horizontally from the centre of the area warns, more than 1.5 m is an error. Vertically from the first frame: 1 m warns, 4 m is an error.
+- Frame rate outside 25–35 fps warns, and so can a sampling rate of 2 or 3. A looping emote whose last frame differs from the first warns.
+- 3 MB includes the thumbnail and audio. A social emote has at most 3 outcomes.
+
 Conventional location: `assets/animations/`. The glTF animation's *name* is irrelevant to the runtime (prop clips excepted); the file path is the identifier.
 
 **Exporting by hand** in Blender's glTF exporter: **Include > Limit to > Visible Objects**, **Data > Armature > Export Deformation Bones Only**, **Animation > Sampling Animations**. The Decentraland Tools add-on's **Validate Emote** operator checks most of this table (30 fps, ≤ 300 frames, exactly one armature action, first/last-frame keys on deform channels) before it will export.

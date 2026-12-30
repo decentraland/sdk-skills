@@ -142,7 +142,7 @@ Move the light, not its brightness. Give each fire light a short random `Move` t
 A permanent time of day needs no code: `skyboxConfig.fixedTime` in `scene.json` (top-level, or inside `worldConfiguration` for a World). Locations, time values and precedence: `{baseDir}/../create-scene/references/scene-json.md` → *Skybox fixed time*. A `SkyboxTime` component on `engine.RootEntity` overrides either JSON value at runtime.
 
 - While a fixed time applies, the player's own time-of-day setting in the Explorer menu is locked.
-- **Mobile ignores `skyboxConfig.fixedTime`.** For a fixed time there, also create `SkyboxTime` on `engine.RootEntity` in `main()` and keep it. Other mobile gaps: `{baseDir}/../sdk-scenes/references/mobile-parity.md`.
+- **Mobile ignores `skyboxConfig.fixedTime`.** For a fixed time there, also create `SkyboxTime` on `engine.RootEntity` in `main()` and keep it. Avoid about 04:16–06:18 and 18:56–21:07 there: the app has no sun or moon light at those hours, so models look flat. Other mobile gaps: `{baseDir}/../sdk-scenes/references/mobile-parity.md`.
 
 ### Change Time Dynamically
 
@@ -176,7 +176,7 @@ Three components override the environment, written to `engine.RootEntity` only a
 - `Sun`: sun and moon light: color, intensity, a fixed direction, or hiding the discs and lens flare.
 - `EnvironmentFog`: fog color and density.
 
-On mobile they need app 1.16.5+, and the look still differs from desktop in places; older apps keep the regular sky, so never make them gameplay-critical.
+On mobile they need app 1.16.3+, and the look still differs from desktop in places; older apps keep the regular sky, so never make them gameplay-critical.
 
 **No-code route: the Creator Hub *Skybox* smart item** (Smart Items → `utils`, `search_catalog` "Skybox"; not the older "Screen Skybox" video item). Prefer it when the scene is edited in the Creator Hub and the creator wants to tune the sky themselves. Write the components in code for gradients keyed on time of day or values driven by game state.
 
@@ -187,7 +187,7 @@ On mobile they need app 1.16.5+, and the look still differs from desktop in plac
 
 ### Hiding the scene edge on a large open scene
 
-Content outside the parcels is not drawn, and `EnvironmentFog` does not reach mobile apps before 1.16.5, so a flat water or plain scene shows a hard rim.
+Content outside the parcels is not drawn, and `EnvironmentFog` does not reach mobile apps before 1.16.3, so a flat water or plain scene shows a hard rim.
 
 - Ring the scene with a cylinder GLB just inside the boundary (about 99 % of the scene width) textured with a haze-coloured, alpha-blended gradient.
 - Keep everything that should look far away inside the ring: an object "flying off into the distance" shrinks and slows as it nears the ring until it vanishes, instead of crossing the edge.

@@ -48,6 +48,5 @@ or establishes behaviour in other clients.
 ## Setup references
 
 Only when setup or recovery is needed; read current instructions rather than copying endpoint values into this skill:
-[Vibe Coding with AI](https://docs.decentraland.org/creator/scenes-sdk7/getting-started/vibe-coding) ·
-[Creator Hub AI Assistant](https://docs.decentraland.org/creator/scene-editor/extend-with-code/ai-assistant). They describe
-specific supported clients, not identical MCP support across all DCL clients.
+[Vibe Coding with AI](https://docs.decentraland.org/creator/create-a-scene/get-started/vibe-coding), Creator Hub AI
+Assistant included. It describes specific supported clients, not identical MCP support across all DCL clients.

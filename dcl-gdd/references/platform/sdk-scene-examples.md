@@ -36,7 +36,7 @@ Choose a game task: [nearby actions and sight](#nearby-actions-and-sight-queries
   and `maxPlayerDistance`; its values and keyboard labels may not suit touch. Proximity is not a shared
   occupancy lock, and an obstacle can still intervene.
 - **Raycasts** (a sight check, aimed tool or obstacle probe):
-  [raycasting docs](https://docs.decentraland.org/creator/scenes-sdk7/interactivity/raycasting) describe
+  [raycasting docs](https://docs.decentraland.org/creator/create-a-scene/interactivity/raycasting) describe
   `raycastSystem`; `77,-1-raycast-unit-tests` (`src/raycast.test.ts`) exercises four direction modes with
   empty hit lists. Art without a collider does not block a ray. Choose layers, distance and query
   frequency; continuous queries have a cost. Occlusion, field of view and damage rules are scene logic.
@@ -47,8 +47,10 @@ Choose a game task: [nearby actions and sight](#nearby-actions-and-sight-queries
   `TweenSequence` and continuous modes, including combined move/rotate/scale. A tween changes
   presentation; item collision, ownership and gameplay state need their own rules. For players standing
   on one, see [platforms](#riding-moving-platforms).
-- **On mobile** a `TweenSequence` plays with a short pause between legs and at the loop point: time
-  follow-up logic on `tweenSystem.tweenCompleted`, not summed durations, and test loops on a phone.
+- **On mobile** a `TweenSequence` plays with a short pause between legs and at the loop point, so
+  never time follow-up logic on summed durations. `tweenSystem.tweenCompleted` fires after each leg there
+  but only at the end of the whole sequence on desktop: when logic must follow a leg, start each `Tween`
+  yourself instead (**animations-tweens**). Test loops on a phone.
 - **GLB animation completion** (a machine back to idle, a one-shot chained into a loop):
   `73,-9-animation-finish` polls `Animator.get()` for a non-looping clip's `playing` going from true to
   false, tracking a stop requested by the scene separately. The
@@ -296,7 +298,7 @@ only for smart wearables, so missing flags in a normal LAND/World example are no
 
 - `TouchScreenControls` configures the native joystick, crosshair and action buttons while the player is
   in the scene (visibility, icons, main action). Placement follows the client's layout; no effect on
-  desktop/VR ([touch controls](https://docs.decentraland.org/creator/scenes-sdk7/interactivity/touch-screen-controls)).
+  desktop/VR ([touch controls](https://docs.decentraland.org/creator/create-a-scene/interactivity/click-events/touch-screen-controls)).
 - `InputModifier` restricts movement; `AvatarLocomotionSettings` changes movement parameters;
   `movePlayerTo` requests a local destination; `Physics` applies forces. Writing the live player's
   `Transform` does not move the avatar.

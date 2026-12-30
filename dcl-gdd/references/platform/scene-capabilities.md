@@ -17,7 +17,7 @@ Choose a game task: [view and controls](#choose-a-view-and-control-the-action) Â
 ## Choose a view and control the action
 
 **Camera** (`camera-control`: `CameraModeArea`, `VirtualCamera`, `MainCamera`;
-[docs](https://docs.decentraland.org/creator/scenes-sdk7/3d-content-essentials/camera)). First-person
+[docs](https://docs.decentraland.org/creator/create-a-scene/players-and-npcs/camera)). First-person
 inspection, an angled kitchen, an isometric-style board, a side-view 2.5D stage or an observer: the scene
 can hold first or third person in an area, or author position, rotation, following and field of view.
 These are applications of the controls, not genre modes; a side view also needs movement bounds and input
@@ -30,7 +30,7 @@ design.
   GLTF cameras do not become SDK cameras. Check occlusion, control and touch.
 
 **Touch actions** (`advanced-input`: `TouchScreenControls`;
-[docs](https://docs.decentraland.org/creator/scenes-sdk7/interactivity/touch-screen-controls)). One nearby
+[docs](https://docs.decentraland.org/creator/create-a-scene/interactivity/click-events/touch-screen-controls)). One nearby
 workstation action can change icon between pick up, use and put down. Choose actions that work without
 hover, keyboard shortcuts or right-click. The scene can change icons, select a main action or hide native
 controls; positions follow the client's layout, and nothing changes on desktop/VR. A custom HUD
@@ -44,12 +44,12 @@ pointer capture, so plan recovery.
 ## Move players, move objects, detect contact
 
 - **Slow areas, guided moments, launch pads** (`player-avatar`, `advanced-input`, `player-physics`;
-  [player physics](https://docs.decentraland.org/creator/scenes-sdk7/interactivity/player-physics)): the scene
+  [player physics](https://docs.decentraland.org/creator/create-a-scene/players-and-npcs/player-physics)): the scene
   can restrict input, adjust locomotion, move the local player or apply forces. Each has its own control
   and recovery needs; arbitrary character-controller behaviour is not established.
   Tune launch pads, wind and knockback on the default push rules, which every client applies.
 - **Player physics is not item physics.** Impulses and forces act on the local player.
-  [Colliders](https://docs.decentraland.org/creator/scenes-sdk7/3d-content-essentials/colliders) block the
+  [Colliders](https://docs.decentraland.org/creator/create-a-scene/build-the-space/colliders) block the
   player and give pointer hit shapes; they do not make items bounce. For thrown plates use an authored
   trajectory or a scene-managed simulation ([inspected example](sdk-scene-examples.md#item-simulation-evidence)),
   and design ownership, collision rules, [sharing](dcl-capability-links.md#shared-scene-state) and a
@@ -71,7 +71,7 @@ pointer capture, so plan recovery.
 
 ## Make actions and outcomes readable
 
-- **Scene HUDs** (`build-ui`; [onscreen UI](https://docs.decentraland.org/creator/scenes-sdk7/2d-ui/onscreen-ui)):
+- **Scene HUDs** (`build-ui`; [onscreen UI](https://docs.decentraland.org/creator/create-a-scene/ui/onscreen-ui)):
   orders, responses, counters and feedback, adapting to screen size and safe areas. It is not browser DOM or
   exclusive full screen: Explorer UI can appear above it, the player can hide scene UI, and a full-screen
   pointer handler can take input meant for the world. Validate touch targets and overlap with client
@@ -84,15 +84,15 @@ pointer capture, so plan recovery.
   finished stage. Hiding does not disable collisions or actions, and on mobile it does not reach a hidden
   parent's children ([route](sdk-scene-examples.md#world-labels-and-visible-groups)).
 - **Night, candles and local light** (`lighting-environment`;
-  [skybox](https://docs.decentraland.org/creator/scenes-sdk7/interactivity/skybox-control),
-  [lights](https://docs.decentraland.org/creator/scenes-sdk7/3d-content-essentials/lights)): relightable safe
+  [skybox](https://docs.decentraland.org/creator/create-a-scene/build-the-space/skybox-control),
+  [lights](https://docs.decentraland.org/creator/create-a-scene/build-the-space/lights)): relightable safe
   spots, a route cue, a searchlight. Scene time and `SkyboxTime` change global lighting; complete darkness or
   candle-only visibility is not established. Point/spot `LightSource` components illuminate; a lamp inside a
   GLTF or an emissive surface does not. Detection is scene logic, separate from the light.
 - **Graphics profiles** can disable lights or shadows: give another readable cue, or record the
   dependency. An emissive cue can remain useful even when dynamic lighting is reduced. Author at most 8
   lights, 2 of them shadow-casting ([lighting evidence](sdk-scene-examples.md#lighting-evidence)).
-- **Sky, sun and fog:** `Skybox`, `Sun` and `EnvironmentFog` (SDK 7.32.0+; desktop, and mobile app 1.16.5+)
+- **Sky, sun and fog:** `Skybox`, `Sun` and `EnvironmentFog` (SDK 7.32.0+; desktop, and mobile app 1.16.3+)
   set sky colours or an image, sunlight and fog; the Creator Hub's **Skybox** smart item does it without
   code. A sky image shows fine horizon detail only in a World
   ([publishing](dcl-platform-facts.md#publishing-access-and-population)).
@@ -158,10 +158,10 @@ pointer capture, so plan recovery.
 
 ## Client differences and open coverage
 
-**Mobile:** movement, collision and moving platforms differ, Smart Items are not officially supported, and
-YouTube/Google Drive video URLs do not play. Check the interaction in
+**Mobile:** a tap on the world does not click what it touches under the player's camera, proximity enter
+and leave never fire, and YouTube/Google Drive video URLs do not play. Check the interaction in
 [mobile parity](../../../sdk-scenes/references/mobile-parity.md) and the
-[official gap list](https://docs.decentraland.org/creator/build-for-mobile/mobile-client/missing-features).
+[official gap list](https://docs.decentraland.org/creator/create-a-scene/plan/missing-features).
 These limit an interaction, not a genre, and a feature missing from the list is not proof of support.
 
 Needs a focused lookup when relevant: custom shaders/post-processing beyond the documented overrides;

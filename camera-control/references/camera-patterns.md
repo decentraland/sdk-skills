@@ -206,7 +206,7 @@ Also keep the camera inside the scene bounds: the desktop client clamps a Virtua
 When scenery hides the player (a pillar, a crane, a fence between subject and camera), swap it for a translucent copy while it blocks the view. Works with the player's own third-person camera too, since `engine.CameraEntity`'s position is readable.
 
 1. **Prepare the copies up front.** For each model that may block, author a translucent variant GLB (same mesh, a faded material) and load it at start on a hidden entity (`VisibilityComponent` `visible: false`), so the swap is instant. Only swap once the copy's `GltfContainerLoadingState` is `FINISHED`; until then leave the original showing.
-2. **Sample every ~55 ms (~85 ms on phones).** Cast two or three rays (feet, chest, head heights) from the subject toward `Transform.get(engine.CameraEntity).position` with `RQT_QUERY_ALL` and a `maxDistance` of the distance to the camera. Cast from the subject outward, so a camera already inside a wall still detects it. Stamp each with a `timestamp` and use only results whose stamp matches the latest request.
+2. **Sample every ~55 ms (~85 ms on phones).** Cast two or three rays (feet, chest, head heights) from the subject toward `Transform.get(engine.CameraEntity).position` with `RQT_QUERY_ALL` and a `maxDistance` of the distance to the camera, and drop hits whose `length` is greater (the mobile app casts at least 1000 m, so it also returns scenery behind the camera). Cast from the subject outward, so a camera already inside a wall still detects it. Stamp each with a `timestamp` and use only results whose stamp matches the latest request.
 3. **Mark each hit's `entityId`** as an occluder with the time of the hit. Hide the original and show its copy (`VisibilityComponent` on both; copy the original's `Transform`).
 4. **Restore 0.18 s after the last hit**, so the swap doesn't flicker as the player moves along an edge, and restore everything when the camera is within ~2.5 m of the subject (nothing can be between them) or a cutscene takes over.
 
@@ -236,7 +236,7 @@ export function worldToScreen(cam: Entity, point: Vector3): { x: number; y: numb
 }
 ```
 
-- Set `fov` on every VirtualCamera the scene projects through (SKILL.md → *Field of view*). Mobile apps before 1.16.5 show about 60° whatever the scene sets; if those players matter, keep framing margins wide.
+- Set `fov` on every VirtualCamera the scene projects through (SKILL.md → *Field of view*). Mobile apps before 1.16.3 show about 60° whatever the scene sets; if those players matter, keep framing margins wide.
 - A camera with `lookAtEntity` is aimed by the engine and its `Transform.rotation` is not the shown rotation: compute the look-at rotation yourself (`Quaternion.lookRotation`) and use that.
 - During a `defaultTransition` blend the shown camera is between the two poses: skip or fade screen-space markers until it ends.
 - **Off-screen arrows** (at most one or two, the most urgent per side): a point with `behind`, or `x`/`y` outside 0..1, gets an arrow on the nearest screen edge: take the direction from the centre `(x − 0.5, y − 0.5)` as it is (the clamped `z` keeps the signs right for a point behind the camera, so never negate it), scale it so its larger component reaches the edge, and clamp away from the corners. A point straight behind gives a zero direction: put its arrow on the bottom edge instead of dividing by zero.

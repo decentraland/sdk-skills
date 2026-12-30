@@ -80,8 +80,8 @@ const player = getPlayer() // synchronous; may be null
 if (player) console.log(player.name, player.userId, player.isGuest)
 ```
 
-- `userId`: the player's Ethereum wallet address (or guest ID).
-- `isGuest`: `true` if the player hasn't connected a wallet. Check it before any wallet-dependent feature (**nft-blockchain**).
+- `userId`: the player's wallet address, in lowercase. Guests have one too: a real wallet tied to their device, so keying progress on it works, but it does not follow them to another device.
+- `isGuest`: on desktop, `true` until the guest adds an email to the account. The mobile app reports `false` for its guests, so never gate rewards or saves on it alone.
 - `player.wearables` and `player.emotes` are copies of the profile: mutating them changes nothing on the avatar (see *Dress the Player*).
 - **Claimed NAME** is not on `getPlayer()`. `getUserData({})` (`~system/UserIdentity`) and `getPlayerData({ userId })` (`~system/Players`) return it as `data.hasClaimedName` (`@dcl/sdk` 7.36.0+), but only the Bevy web client fills it. The desktop and mobile clients never set it, so `undefined` means unknown, not "no NAME".
 

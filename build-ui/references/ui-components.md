@@ -282,8 +282,6 @@ Texture `src` paths are relative to the scene root (`'images/panel.png'`), not `
 />
 ```
 
-Older mobile apps ignore `color` tint and alpha on `uvs` crops: `{baseDir}/../sdk-scenes/references/mobile-parity.md`.
-
 **`uvs` apply only in `stretch` mode.** `nine-slices` and `center` draw the whole texture and ignore `uvs` on desktop and mobile, so an atlas sprite cannot be nine-sliced. A panel that must stretch and lives in an atlas is three `stretch` elements in a row, each with its own `uvs`: the two end caps at their native width × the UI's scale, the middle with `flexGrow: 1` taking the rest. For a panel that stretches both ways, ship it as its own nine-slice PNG instead.
 
 **An empty slot keeps its place.** A slot in a row or grid with nothing to show keeps its box and drops only its background: `uiBackground={hasIcon ? iconBackground : undefined}` in coded UI; in editable UI, put the image on a child of the fixed-size slot and gate the child with an `active` display layer. `display: 'none'` on the slot itself collapses it and shifts every later sibling (and a `space-between` row re-spaces). Never pass `texture: { src: '' }` for "no image": leave the texture out.
