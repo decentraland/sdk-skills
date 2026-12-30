@@ -155,7 +155,7 @@ engine.addSystem(() => {
 
 **Delay a tween without a timer.** Make the first leg a zero-motion `Move` (`start` and `end` both the start position, `duration` = the delay) and the real tween the next leg, so staggered starts need no timer per item. Or create the tween with `playing: false`, which holds its start value, and flip `playing` later. On mobile keep holds longer than a few frames.
 
-**Who runs the sequence.** The desktop client runs sequences itself. On mobile the SDK runs them from inside the scene, writing each leg as a new `Tween` when the previous one completes. There:
+**Who runs the sequence.** The desktop client runs sequences itself. On mobile (app 1.16.6 and earlier, checked 2026-12) the SDK runs them from inside the scene, writing each leg as a new `Tween` when the previous one completes. There:
 
 - **Each leg starts a scene tick or more after the previous one ends**, so a sequence runs longer than the sum of its durations and a loop hitches at the seam. Never time follow-up logic on summed durations.
 - **`TL_YOYO` reverses only the last leg of a multi-leg sequence**, not the whole path, and throws `Invalid tween` when that leg is a `MoveRotateScale`. For a there-and-back path, list the return legs in `sequence` and use `TL_RESTART`.

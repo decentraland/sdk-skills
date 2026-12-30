@@ -166,7 +166,7 @@ Create one `AssetLoad` entity in `main()` listing the emote `.glb` and the sound
 6. In the item editor: check hides/replaces overrides, description, tags.
 7. **See in Decentraland** on the collection to test on Sepolia: abilities away from the preview parcels, and every gated call. Then publish the collection. After the automated review (**wearables** → *Upload*), a curator always approves a smart wearable.
 
-**The review reads the code** and rejects a wearable that sends player data to outside hosts, asks for signatures or transactions with no visible reason, downloads and runs remote code, moves the player or opens links on its own, or pushes ads. Start those actions only from the player's input, declare every permission used, and tell the user before adding analytics or a third-party backend.
+**The review reads the code** and rejects a wearable that sends player data to outside hosts, asks for signatures or transactions with no visible reason, downloads and runs remote code, moves the player or opens links on its own, or pushes ads. Never run remote code. Start signatures, transactions, movement and links only from the player's input. Declare every permission used, and tell the user before adding analytics or a third-party backend.
 
 Tell the user which effects only the wearer sees or hears, and that host scenes can disable the wearable.
 

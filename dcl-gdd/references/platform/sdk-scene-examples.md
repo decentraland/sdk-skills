@@ -47,8 +47,10 @@ Choose a game task: [nearby actions and sight](#nearby-actions-and-sight-queries
   `TweenSequence` and continuous modes, including combined move/rotate/scale. A tween changes
   presentation; item collision, ownership and gameplay state need their own rules. For players standing
   on one, see [platforms](#riding-moving-platforms).
-- **On mobile** a `TweenSequence` plays with a short pause between legs and at the loop point: time
-  follow-up logic on `tweenSystem.tweenCompleted`, not summed durations, and test loops on a phone.
+- **On mobile** a `TweenSequence` plays with a short pause between legs and at the loop point, so
+  never time follow-up logic on summed durations. `tweenSystem.tweenCompleted` fires after each leg there
+  but only at the end of the whole sequence on desktop: when logic must follow a leg, start each `Tween`
+  yourself instead (**animations-tweens**). Test loops on a phone.
 - **GLB animation completion** (a machine back to idle, a one-shot chained into a loop):
   `73,-9-animation-finish` polls `Animator.get()` for a non-looping clip's `playing` going from true to
   false, tracking a stop requested by the scene separately. The

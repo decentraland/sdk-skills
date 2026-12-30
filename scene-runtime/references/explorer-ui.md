@@ -15,6 +15,8 @@
 | `REJECTED_FEATURE_DISABLED` (4) | The client has that panel turned off, or the `ui` value is not a panel it knows |
 | `REJECTED_NO_USER_GESTURE` (5) | Not called from a player interaction |
 
+**The mobile app has no `openExplorerUi`** (app 1.16.6, checked 2026-12), so on a phone the call throws and `openExplorerUiAndWait` rejects: no result comes back. Catch it and show the same fallback as for a panel that did not open, or the button does nothing for mobile players.
+
 ## What counts as a gesture
 
 - a click on a 3D entity (`pointerEventsSystem.onPointerDown` / `onPointerUp`);
@@ -39,7 +41,7 @@ From `@dcl/sdk/ecs`, the same enum in `ExplorerUiEventsResult`: `EU_SETTINGS` (0
 Pass only the item's urn: the Explorer looks up the price and handles the payment. **Purchases are real** and spend the player's Credits. Same gesture rule as every panel.
 
 ```typescript
-import { ExplorerUi, ItemPurchase, openExplorerUiAndWait } from "@dcl/sdk/explorer-ui";
+import { ExplorerUi, ItemPurchase, OpenExplorerUiResult, openExplorerUiAndWait } from "@dcl/sdk/explorer-ui";
 import { InputAction, pointerEventsSystem } from "@dcl/sdk/ecs";
 
 // urn:decentraland:matic:collections-v2:<contract>:<itemId>
@@ -48,20 +50,31 @@ const ITEM_URN = "urn:decentraland:matic:collections-v2:0x1234567890abcdef123456
 pointerEventsSystem.onPointerDown(
   { entity: shopCounter, opts: { button: InputAction.IA_POINTER, hoverText: "Buy" } },
   async () => {
+    let outcome;
     try {
-      const outcome = await openExplorerUiAndWait(
+      outcome = await openExplorerUiAndWait(
         { ui: ExplorerUi.EU_ITEM_PURCHASE, itemPurchase: { urn: ITEM_URN } },
         { collect: [ItemPurchase], timeoutMs: 600_000 },
       );
-      if (outcome.$case === "notOpened") return showMarketplaceLink();
-      const result = outcome.events.find((e) => e.channel === "itemPurchase");
-      if (result?.event.status?.$case === "purchased") giveThankYouEffect();
     } catch (error) {
-      console.error("purchase flow failed", error);
+      // Every mobile player lands here: the mobile app has no openExplorerUi
+      console.error("purchase panel unavailable", error);
+      showMarketplaceLink(); // openExternalUrl to the item's Marketplace page
+      return;
     }
+    if (outcome.$case === "notOpened") {
+      // Already open (a double click): leave the live purchase alone
+      if (outcome.openResult !== OpenExplorerUiResult.WAS_ALREADY_OPEN) showMarketplaceLink();
+      return;
+    }
+    const status = outcome.events.find((e) => e.channel === "itemPurchase")?.event.status?.$case;
+    if (status === "purchased") giveThankYouEffect();
+    else if (status === "failed") showHint("The purchase didn't go through"); // the client may show nothing
   },
 );
 ```
+
+- **The mobile app has none of these three panels**: there the Marketplace link is the only way to buy, so never leave it out.
 
 - The item must be on **primary sale** (sold by its creator). A secondary listing, an unlisted item or a malformed urn reports `failed` with nothing shown to the player.
 - `status.$case` is `purchased`, `dismissed` or `failed`. `dismissed` does not prove nothing was bought: a purchase still processing when the player closes the window reports it too.
@@ -89,6 +102,7 @@ pointerEventsSystem.onPointerDown(
       }
     } catch (error) {
       console.error("openExplorerUiAndWait failed", error);
+      showHint("Open the backpack from the menu"); // the mobile app has no openExplorerUi
     }
   },
 );

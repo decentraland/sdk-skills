@@ -283,7 +283,7 @@ engine.addSystem(() => {
 ```typescript
 {
   direction: Vector3.Forward(), // helpers; the raw component takes the `$case` form above
-  maxDistance: 16,
+  maxDistance: 16, // mobile casts at least 1000 m: also check hit.length
   queryType: RaycastQueryType.RQT_HIT_FIRST,  // closest hit; RQT_QUERY_ALL = all, unordered; RQT_NONE = skip
   originOffset: Vector3.create(0, 0.5, 0),     // offset from entity world origin (parent chain applied)
   collisionMask: ColliderLayer.CL_PHYSICS | ColliderLayer.CL_CUSTOM1,

@@ -10,11 +10,14 @@ Companion to **optimize-scene** → *Low-FPS settings prompt*. Offers a button t
 - **Prompt once per session**, with a Dismiss button. A recurring popup on a struggling machine makes it worse.
 - **`openExplorerUi` first in the button handler.** The click is the player gesture the call needs; anything awaited before it pushes the call out of the window (**scene-runtime** → *openExplorerUi*). Treat the result as a rough signal, not a measurement.
 
+- **Desktop only.** The mobile app has no `openExplorerUi`, so the button would throw there: never show the prompt when `isMobile()`.
+
 ## Code
 
 ```tsx
 import { engine, EngineInfo, ExplorerUi } from '@dcl/sdk/ecs'
 import { openExplorerUi } from '~system/RestrictedActions'
+import { isMobile } from '@dcl/sdk/platform'
 import { Color4 } from '@dcl/sdk/math'
 import ReactEcs, { Button, Label, ReactEcsRenderer, UiEntity } from '@dcl/sdk/react-ecs'
 
@@ -28,7 +31,7 @@ let firstWindow = true
 
 engine.addSystem(() => {
   const info = EngineInfo.getOrNull(engine.RootEntity)
-  if (!info || tipAlreadyShown) return
+  if (!info || tipAlreadyShown || isMobile()) return
   if (info.sceneHidden) {
     // Loading screen up: start over, and skip the first window after it
     windowStartFrame = -1

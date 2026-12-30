@@ -71,7 +71,7 @@ When the server grants rewards itself (on a completion, on rejoin retries), keep
 - **Lock before the first `await`.** Check and add the in-flight key in the same synchronous block, then re-read the reward's status after every `await`. A lock taken after `await EnvVar.get(...)` lets two triggers (a completion and a rejoin retry) both pass the check and both POST.
 - **Persist `claiming` before the request, and send only if that save resolved `true`.** On load, turn a leftover `claiming` into `failed` and retry it later: the crash may have come before or after the provider saw the request.
 - **Turn on the provider's per-player limit too** (a dispenser's "limit assignments"), so a request that went through but timed out cannot grant twice on retry.
-- Decide guest status from server data (`PlayerIdentityData`); a player the server has not seen yet counts as a guest and keeps the reward `earned` until a later check.
+- Decide guest status from server data (`PlayerIdentityData`); a player the server has not seen yet counts as a guest and keeps the reward `earned` until a later check. The mobile app reports its guests as `isGuest: false`, so the check misses them: cap rewards per wallet as well.
 
 ## Self-healing resend across two backends
 
