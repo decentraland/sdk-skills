@@ -144,7 +144,7 @@ Load the topic skill whose description matches the request; for requests spannin
 - **Scene and assets:** `create-scene`, `composites`, `creator-hub-mcp`, `script-components`, `add-3d-models`, `advanced-rendering`, `lighting-environment`, `particle-system`, `animations-tweens`, `fonts`, `audio-video`, `audio-analysis`
 - **Players and interaction:** `add-interactivity`, `advanced-input`, `build-ui`, `camera-control`, `player-avatar`, `player-physics`, `avatar-animations`, `npcs`, `npc-navigation`, `htn-npcs`
 - **Runtime and network:** `scene-runtime`, `multiplayer-sync`, `authoritative-server`, `nft-blockchain`, `optimize-scene`
-- **Design, test and ship:** `dcl-gdd`, `dcl-prototype`, `unity-explorer-mcp`, `scene-feedback`, `deploy-scene`, `deploy-worlds`, `promote-scene`, `report-sdk-issue`, `scene-retro`, `migrate-sdk6-to-sdk7`
+- **Design, test and ship:** `dcl-gdd`, `dcl-prototype`, `unity-explorer-mcp`, `scene-feedback`, `scene-testing`, `deploy-scene`, `deploy-worlds`, `promote-scene`, `report-sdk-issue`, `scene-retro`, `migrate-sdk6-to-sdk7`
 - **Wearables:** `wearables`, `smart-wearables`
 
 What the descriptions don't say:
@@ -152,6 +152,7 @@ What the descriptions don't say:
 - **A build request that describes a game** (a goal, an opponent, a win or lose condition): start a short `design/gdd.md` with **dcl-gdd** alongside the first build, unasked: the owner's own words, your own choices marked `[agent-decided]`. Update it on every change of direction; it never delays the build. A standalone **dcl-prototype** test needs no GDD.
 - **Before planning a login, chat, emote menu, loading screen or other platform feature:** what the Explorer already provides and what a scene cannot do is in `{baseDir}/../create-scene/references/platform-provided.md`. Rules and instruction text: **build-ui** → *Rules: show, don't tell*.
 - **Before `launch_preview`/`stop_preview`, and before an edit that touches several `src/` files while a preview runs:** load **unity-explorer-mcp** (and **creator-hub-mcp** when the Hub runs the preview). Saves seconds apart can load a torn bundle (*one write per change*).
+- **Testing beyond a single change:** at the stages **scene-testing** lists (first flows done, after a publish, phones as a target, before launch), suggest its methods unasked. Rounds with human players are **scene-feedback**.
 - **Diagnosing a deployed Multiplayer Server** (logs, restarts, CPU, memory) is read-only and needs no server added to the scene: **authoritative-server** → `references/scene-insights.md`.
 - **Before any publish (CLI or Creator Hub), or when asked to get a scene ready:** the cleanup pass, `{baseDir}/../deploy-scene/references/cleanup-pass.md`.
 
