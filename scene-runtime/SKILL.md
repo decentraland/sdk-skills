@@ -300,7 +300,7 @@ pointerEventsSystem.onPointerDown(
 
 Treat only `OPENED` as success: on anything else (another panel already on screen is a normal case), show the information another way or tell the player what to open.
 
-Read `{baseDir}/references/explorer-ui.md` for the panel and result enums, exactly what counts as a gesture, *openExplorerUiAndWait -- Wait Until the Panel Closes* (`@dcl/sdk/explorer-ui`: continue the scene after the player is done), and `ExplorerUiEventsResult` (follow the panels your scene opened). To offer the settings panel on a low frame rate: **optimize-scene** → *Low-FPS settings prompt*.
+Read `{baseDir}/references/explorer-ui.md` for the panel and result enums, exactly what counts as a gesture, *openExplorerUiAndWait -- Wait Until the Panel Closes* (`@dcl/sdk/explorer-ui`: continue the scene after the player is done), and `ExplorerUiEventsResult` (follow the panels your scene opened). It also covers opening the in-game Shop and selling a Wearable or Emote for Credits (`EU_ITEM_PURCHASE`). To offer the settings panel on a low frame rate: **optimize-scene** → *Low-FPS settings prompt*.
 
 ## Timers
 

@@ -10,7 +10,7 @@
 |---|---|
 | `UNSPECIFIED` (0) | Default |
 | `OPENED` (1) | Success |
-| `WAS_ALREADY_OPEN` (2) | Another panel is on screen. The panels share one slot and the player may have opened that one by hand, so this is a normal outcome, not a bug |
+| `WAS_ALREADY_OPEN` (2) | Another panel is on screen. The fullscreen panels share one slot and the player may have opened that one by hand, so this is a normal outcome, not a bug |
 | `REJECTED_NOT_CURRENT_SCENE` (3) | The player is not in this scene |
 | `REJECTED_FEATURE_DISABLED` (4) | The client has that panel turned off, or the `ui` value is not a panel it knows |
 | `REJECTED_NO_USER_GESTURE` (5) | Not called from a player interaction |
@@ -28,7 +28,46 @@ Hover, movement keys, `main()`, timers and trigger areas are not gestures. The w
 
 From `@dcl/sdk/ecs`, the same enum in `ExplorerUiEventsResult`: `EU_SETTINGS` (0), `EU_MAP` (1), `EU_BACKPACK` (2), `EU_CAMERA_REEL` (3), `EU_COMMUNITIES` (4), `EU_PLACES` (5), `EU_EVENTS` (6).
 
-The types also carry `EU_ITEM_PURCHASE` (7), and from SDK **7.35.2** `EU_SHOP` (8) and `EU_SHOP_NAMES` (9). The desktop explorer has these behind remote feature switches, and a client with the switch off or without the flow answers `REJECTED_FEATURE_DISABLED` (item purchase answered it to every call when last tried). Expect that answer and keep a fallback that always works (a web shop through `openExternalUrl`).
+`EU_SHOP` (8) opens the in-game Shop and `EU_SHOP_NAMES` (9) its Names section, where the player claims a NAME (SDK **7.35.2+**). The scene is not told what was bought there.
+
+`EU_ITEM_PURCHASE` (7) opens the purchase confirmation for one Wearable or Emote, paid with Credits: *Sell a Wearable or Emote* below.
+
+**In local preview the desktop client answers `REJECTED_FEATURE_DISABLED` to all three**, because these features are switched on for the live client only. Test them in the published scene, and keep a fallback for clients without them (a Marketplace link through `openExternalUrl`).
+
+## Sell a Wearable or Emote (`EU_ITEM_PURCHASE`)
+
+Pass only the item's urn: the Explorer looks up the price and handles the payment. **Purchases are real** and spend the player's Credits. Same gesture rule as every panel.
+
+```typescript
+import { ExplorerUi, ItemPurchase, openExplorerUiAndWait } from "@dcl/sdk/explorer-ui";
+import { InputAction, pointerEventsSystem } from "@dcl/sdk/ecs";
+
+// urn:decentraland:matic:collections-v2:<contract>:<itemId>
+const ITEM_URN = "urn:decentraland:matic:collections-v2:0x1234567890abcdef1234567890abcdef12345678:0";
+
+pointerEventsSystem.onPointerDown(
+  { entity: shopCounter, opts: { button: InputAction.IA_POINTER, hoverText: "Buy" } },
+  async () => {
+    try {
+      const outcome = await openExplorerUiAndWait(
+        { ui: ExplorerUi.EU_ITEM_PURCHASE, itemPurchase: { urn: ITEM_URN } },
+        { collect: [ItemPurchase], timeoutMs: 600_000 },
+      );
+      if (outcome.$case === "notOpened") return showMarketplaceLink();
+      const result = outcome.events.find((e) => e.channel === "itemPurchase");
+      if (result?.event.status?.$case === "purchased") giveThankYouEffect();
+    } catch (error) {
+      console.error("purchase flow failed", error);
+    }
+  },
+);
+```
+
+- The item must be on **primary sale** (sold by its creator). A secondary listing, an unlisted item or a malformed urn reports `failed` with nothing shown to the player.
+- `status.$case` is `purchased`, `dismissed` or `failed`. `dismissed` does not prove nothing was bought: a purchase still processing when the player closes the window reports it too.
+- The confirmation has its own slot, shared by all scenes, so it can open while a fullscreen panel is up.
+- The result is known only to the client. Before granting anything of value, check ownership on a server (**authoritative-server** → *Never trust the client*).
+- Without the helper, read the grow-only `ExplorerItemPurchaseResult` on `engine.RootEntity` like `ExplorerUiEventsResult` below. Test scene: [`79,-5-item-purchase`](https://github.com/decentraland/sdk7-test-scenes/tree/main/scenes/79,-5-item-purchase).
 
 ## openExplorerUiAndWait -- Wait Until the Panel Closes
 
@@ -72,7 +111,7 @@ openExplorerUiAndWait(ui: Exclude<ExplorerUi, ExplorerUi.EU_ITEM_PURCHASE>): Pro
 
 type OpenExplorerUiRequest =
   | { ui: Exclude<ExplorerUi, ExplorerUi.EU_ITEM_PURCHASE>; itemPurchase?: undefined }
-  | { ui: ExplorerUi.EU_ITEM_PURCHASE; itemPurchase: { urn: string } } // gated per client, see Panels
+  | { ui: ExplorerUi.EU_ITEM_PURCHASE; itemPurchase: { urn: string } }
 type StopCondition = AnyChannel | Variant
 type WaitOptions<C> = {
   timeoutMs?: number

@@ -28,29 +28,9 @@
     "lastChecked": "2026-12-30"
   },
   "featureFlags": {
-    "explorer-alfa-scene-item-purchase": {
-      "state": "on for decentraland.org (the referer the desktop client sends), off for localhost (local preview)",
-      "gates": "EU_ITEM_PURCHASE / ItemPurchase (openExplorerUiAndWait item purchase, sdk7-test-scenes 79,-5-item-purchase); also the docs pages added by docs PR #274 (sell-items.md, event-listeners.md, earn/README.md), merged 2026-12-03 while this flag was off",
-      "lastChecked": "2026-12-30"
-    },
-    "explorer-alfa-credits-wearable-purchase": {
-      "state": "on for decentraland.org (the referer the desktop client sends), off for localhost (local preview)",
-      "gates": "EU_ITEM_PURCHASE (buy-with-credits modal); also the docs pages added by docs PR #274 (sell-items.md, event-listeners.md, earn/README.md), merged 2026-12-03 while this flag was off",
-      "lastChecked": "2026-12-30"
-    },
-    "explorer-alfa-user-credits": {
-      "state": "on for decentraland.org (the referer the desktop client sends), off for localhost (local preview)",
-      "gates": "EU_ITEM_PURCHASE (player credits); also the docs pages added by docs PR #274 (sell-items.md, event-listeners.md, earn/README.md), merged 2026-12-03 while this flag was off",
-      "lastChecked": "2026-12-30"
-    },
     "creatorhub-ai-prompt-sharing": {
       "state": "off",
       "gates": "Creator Hub opt-in sharing of AI assistant conversations (dcl-one #827, #2074); also dcl-one #2220 (consent card, Stop and delete), #2370, #2495",
-      "lastChecked": "2026-12-30"
-    },
-    "explorer-alfa-in-game-shop": {
-      "state": "on for decentraland.org (the referer the desktop client sends), off for localhost (local preview)",
-      "gates": "ExplorerUi.EU_SHOP (8) / EU_SHOP_NAMES (9) from a scene and the in-game Shop itself (dcl-one #3008, da9b2d2f84; unity-explorer FeaturesRegistry FeatureId.InGameShop). Also used by docs PR #274 event-listeners.md 'Open the in-game shop'. The @dcl/sdk@7.35.2 release (2026-12-02) ships only this and an inspector bump, so it stays off the Release Notes page until the flag turns on",
       "lastChecked": "2026-12-30"
     },
     "scene-credits-server-side": {

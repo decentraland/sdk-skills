@@ -76,6 +76,7 @@ Code for every toolkit row below, with argument order and units: `{baseDir}/refe
 | ERC20 allowance | `crypto.currency.*` (check / set allowance) |
 | Transfer an NFT, manage approvals | `crypto.nft.transfer()`, `crypto.nft.*` |
 | Check NFT ownership / token gating | `crypto.nft.checkTokens()` |
+| Sell your own Wearable or Emote for Credits, or open the in-game Shop | `openExplorerUiAndWait` (**scene-runtime** → `references/explorer-ui.md`) |
 | Buy from marketplace | `crypto.marketplace.executeOrder()` |
 | List NFT for sale | `crypto.marketplace.createOrder()` |
 | Cancel a listing, check authorization | `crypto.marketplace.cancelOrder()`, `crypto.marketplace.*` |
