@@ -28,14 +28,19 @@ reply). The world pointer commands write engine input on every platform and need
 
 **Drive harness** (the dcl-one repository, no client running): in `apps/bevy-explorer/e2e`,
 `pnpm run drive --scene <scene dir> --position x,y < commands.txt` serves a built scene on a
-loopback realm, boots a guest web client there as a scene preview and runs each stdin line in turn (blank and `#`
+loopback realm, boots a guest web client there and runs each stdin line in turn (blank and `#`
 lines skipped). stdout gets one JSON line per command, `{"line", "ok", "reply", "ms"}`, and a
 failed command does not stop the run. When stdin closes it writes `final.png` and `replies.jsonl`
 to `report/drive`. It takes no wait lines: to pace a script, feed stdin from a script that reads
-each reply before writing the next line. A checkout from before the harness booted a preview
-boots a plain guest session without the preview-only commands below: `/help` shows which this
-client has. Its README has
-the prerequisites. It is the only path that needs a build.
+each reply before writing the next line. On macOS the tool stays up when a FIFO on its stdin
+closes, and an interrupt keeps no report: keep its stdout, take the last `/screenshot` yourself,
+then send SIGINT.
+Before a run, check two things. `/help` must list `/move_player_to` if the script needs the
+preview-only commands below: dcl-one's `main` boots a plain guest without them (seen at
+`bcbf674133`). And `screen` in a first reply must be the size you expect: Chrome opens on
+whichever display is active, a narrow one shrinks the window and moves scene UI, and
+`CHROME_EXTRA_ARGS=--window-position=x,y` picks the display.
+Its README has the prerequisites. It is the only path that needs a build.
 
 ## The catalogue is the running client
 
@@ -96,7 +101,8 @@ debug dumps. They exist only when the client runs a scene in preview (a local sc
 
 - **Read a pointer outcome from `diagnosis`.** `/click_entity` and `/hover_entity` resolve with
   `diagnosis` set when the aim was blocked, the entity is not live, the HUD holds the input, the
-  press brought no `PetDown` or a stage timed out. That is an answer, not a failure: quote it.
+  press brought no `PetDown` or a stage timed out. That is an answer, not a failure: quote it. A
+  hover out of range has `diagnosis:null`: read `tooFar` in `entries` and the empty `events`.
 - **One pointer command at a time.** Another is refused while one runs, and while an
   `--event down` press is held: release it with `/click_entity <id> --event up` or
   `/hover_entity --clear`. One capture runs at a time too, and a second is refused naming the
@@ -136,24 +142,30 @@ debug dumps. They exist only when the client runs a scene in preview (a local sc
   element and the release on another, and an entity gets `PetDrag`, on a `synthetic` web drag
   too. A right-button drag that starts over the world turns the camera: give it `--frames 60` or
   more, as a release within 0.25 s of the press also toggles the camera lock, and the camera
-  then follows the mouse until the next tap. With the left-drag camera setting on, a left drag
-  over the world pans the camera as well (`/left_drag_state` reads the setting).
+  then follows the mouse until the next tap. Park the cursor on the drag's start with `/click_at`
+  first: the camera also turns by the cursor's jump there, which can reverse the turn. With the
+  left-drag camera setting on, a left drag over the world pans the camera as well
+  (`/left_drag_state` reads the setting).
 - **`/click_at` parks the system cursor.** After it, the scene's pointer ray and hover follow that
   pixel, and a world `/click_entity` is refused as `blocked by entity <id>` when the parked cursor
   rests on scene UI (the id is the UI element's). Park it on the sky or the ground with another
   `/click_at` first. It moves and presses in the same frame, so the previous element's hover
-  leave lands on the press's tick.
+  leave lands on the press's tick. The ray a scene reads itself (`PrimaryPointerInfo`) follows the
+  parked cursor too, even while a `/click_entity --event down` is held: park on the target before
+  a held press that the scene tracks. Parking is a real click, so the scene gets its press.
 - **The web page's HUD covers part of the window** and is not in `/screenshot` (at 1600x813, the
   lower left). Over it `/debug_pointer false` reads `kind:"nothing"` with `ray:null`; a click
   there gives the HUD the keyboard (`/world_state` `keyboardClaimed:true`, then
   `input held by the HUD` from the pointer commands). Escape does not release it; a `/click_at`
   on the world does. Before trusting a by-position click on scene UI, park the cursor there and
-  check `/debug_pointer false` reads `kind:"ui"`.
+  check `/debug_pointer false` reads `kind:"ui"`. Give the click a moment: a read a few
+  milliseconds after it can still answer `nothing`.
 - **A preview shows a `[ Preview Mode ]` panel** over the right edge of the window. Click its
   Dismiss button before pressing scene UI there.
 - **Gaits and jumps by key**: hold `ShiftLeft` with a movement key to run and `ControlLeft` to
   walk; neither is a jog. A jump while moving needs `Space` held for about 0.35 s
-  (`--state down`, then `up`): a one-shot press sends `IA_JUMP` without lifting the avatar.
+  (`--state down`, then `up`): a one-shot press then sends `IA_JUMP` without lifting the
+  avatar. Standing still, a one-shot press jumps.
 - **Known engine gaps**: name them in the report as known and move on. A hover leave is written
   for an entity that was never entered. A controlled `UiInput` keeps the typed text after the
   scene resets its `value`. On the web the scene's `PointerLock` drops as soon as the platform
