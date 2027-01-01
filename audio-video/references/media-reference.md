@@ -121,6 +121,23 @@ GltfNodeModifiers.create(myEntity, {
 })
 ```
 
+### Stretched or squashed picture
+
+Find which side is off before changing either:
+
+1. **The screen's ratio** is its mesh's width ÷ height times `scale.x / scale.y`: a `MeshRenderer` plane is 1 × 1, a GLB screen is its bounds (the Video Screen item: 1.6 × 0.9). A non-uniform scale on any parent distorts it too.
+2. **The source's ratio.** A file: `ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 clip.mp4`. A live stream (stream key, DCL Cast): ask the streamer, or log it in the deployed scene on the desktop Explorer (`ratio` stays 0 on the web Explorer, and local preview never reaches `'following'`):
+
+   ```typescript
+   import { openCast, ratio } from '@dcl/sdk/cast'
+   const cast = openCast('viewer') // reads the room's tracks from the explorer, no server request
+   cast.onChange((s) => { if (s.tag === 'following') console.log('source ratio', ratio(s)) }) // 0 = unknown
+   ```
+
+3. **Match them.** Resize the screen (width = height × source ratio), crop the source with a plane's `uvs` (**advanced-rendering** → *Default UVs on box and plane primitives*), or fix the source: in OBS, **Settings → Video** with Base (Canvas) and Output (Scaled) Resolution both 1920×1080 or 1280×720, and a 16:9 window shared rather than a 16:10 laptop display or a portrait phone. A screen that follows a live stream's shape on its own: `cast-and-admin-screens.md` → *Screen shape*.
+
+When both ratios match and a very large screen still looks wide, the audience sees it from close and well below: tilt it toward them.
+
 ### Video Events
 
 ```typescript

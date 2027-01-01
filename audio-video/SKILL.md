@@ -23,7 +23,7 @@ description: "Sound and video in Decentraland scenes (AudioSource, AudioStream, 
 | `sound-recipes.md` | layering recordings into a creature, drone, hum or wingbeat |
 | `reaper-rpp.md` | generating a REAPER project as text (headless path) |
 | `ambience-design.md` | wiring a whole soundscape: sparse opening, silence and stingers, camera-attached loops, biome zones, one-shots synced to animation, creature voices |
-| `media-reference.md` | component fields, audio and video event APIs, video materials, video on a GLB, confirming the preview loop bug |
+| `media-reference.md` | component fields, audio and video event APIs, video materials, video on a GLB, a stretched picture, confirming the preview loop bug |
 | `media-patterns.md` | a shared radio; a scheduled show; any seek, `src` switch or cue driven by video time |
 | `cast-and-admin-screens.md` | code with `@dcl/sdk/cast`, or an Admin Tools video screen |
 
@@ -156,6 +156,7 @@ Key fields: `src` (URL or local path), `playing`, `loop`, `volume`, `playbackRat
 
 **Setup:** an entity with `MeshRenderer.setPlane()`, a `VideoPlayer`, and `Material.Texture.Video({ videoPlayerEntity })` applied to its material. Use `Material.setBasicMaterial` (recommended, better performance) or `Material.setPbrMaterial` with emissive for a brighter screen. For a non-primitive shape (curved screens), swap the material of a GLTF model with `GltfNodeModifiers`. Code for each: `{baseDir}/references/media-reference.md`.
 
+- **The picture fills the mesh's UVs whatever the source's shape.** No client letterboxes or crops, and `Material.Texture.Video` has no tiling or offset, so a source whose aspect ratio differs from the screen's is stretched or squashed. Give the screen the source's ratio (`scale` 16 × 9 on a plane for 1920×1080), or make the source match the screen. The Creator Hub Video Screen item is a fixed 16:9 plane (1.6 × 0.9 m at scale 1), and neither it nor Admin Tools fits it to what it plays. When a picture looks stretched or squashed, read `{baseDir}/references/media-reference.md` → *Stretched or squashed picture* before changing anything.
 - **Several screens, one video:** share one `VideoPlayer` by using the same `videoPlayerEntity` in each `Material.Texture.Video()`. To switch what a whole venue shows (scheduled show, intermission loop, the Admin Tools screen), point each screen's texture at another player entity and leave the players running; start screens on an unlit black material so they are not grey before any video exists.
 - **Monitor playback** with `videoEventsSystem.registerVideoEventsEntity(entity, callback)`, or poll `videoEventsSystem.getVideoState(entity)` (`{baseDir}/references/media-reference.md` → *Video Events*).
 - **Restarting a playing video from 0 takes two updates.** Writing `position: 0` again does not seek: the Unity Explorer applies `position` only when `playing` flips, and the Bevy Explorer only when `position` moves ≥ 0.5 s from the last value it was given. Write `playing: false, position: -1`, then in a later tick, ~200 ms on, `playing: true, position: 0`. Two writes in the same tick collapse into one update.
