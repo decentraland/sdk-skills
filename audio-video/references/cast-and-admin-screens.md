@@ -48,7 +48,7 @@ cast.send({ do: 'slide', to: 'next' })
 
 **Budget per handle**: tracks once a second and slide packets four times a second (both local to the explorer), each server read (stream key, presenters) at most once a minute, one write at a time. Several handles share one subscription to the `presentation` comms topic.
 
-**Screen shape**: `ratio(state)` is the slide size while a presentation shows, else the stream's size where the explorer reports it (Unity does, the web Explorer does not), else `0`. `contain([w, h], ratio)` returns the largest `[w, h]` of that ratio inside the box. `show(screen, false)` leaves the scale alone; calling it on a fitted screen restores its original size.
+**Screen shape**: `ratio(s)` takes a `'following'` state (narrow `s.tag` first) and returns width ÷ height of the slide while a presentation shows, else of the stream where the explorer reports its size (Unity does, the web Explorer does not), else `0`. `contain([w, h], ratio)` returns the largest `[w, h]` of that ratio inside the box. `show(screen, false)` leaves the scale alone; calling it on a fitted screen restores its original size. `show()` also writes `src` (the stream once the handle follows, `''` on `close()`), so on a screen Admin Tools drives, where an admin may pick a URL instead, set `Transform.scale` x/y to `contain(originalBox, ratio(s))` yourself in `onChange`.
 
 ## Admin Tools video screen
 
